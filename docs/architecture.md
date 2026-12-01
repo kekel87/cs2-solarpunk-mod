@@ -16,6 +16,7 @@ docs/references/          recherches (code du jeu, mods existants)
 docs/plans/               plans en cours (NNN-nom.md) ; recette-AAAA-MM-JJ.md = cahier de recette
 assets/                   sources des modèles 3D (scripts Blender : vehicles/, buildings/)
 scripts/memory/           outils du graphe de mémoire
+scripts/cs2/              mode Claude (lancement discret) et patch debug du jeu, plan 011
 src/SolarpunkMod/         le mod : SolarpunkMod.csproj, Mod.cs (IMod), Properties/ (publication Paradox Mods)
   Info/                   panneau d'info : SolarpunkInfoUISystem (calcul + bindings), CityInfoLocale (textes en/fr),
                           DistrictLocator / SolarpunkDistrictSection / TravelModeClassifier (section « Solarpunk » du panneau district)

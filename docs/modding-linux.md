@@ -12,7 +12,7 @@
 - ProtonDB **Gold** [C] — https://www.protondb.com/app/949230. Saccades au début (cache shaders),
   UI parfois minuscule, Proton 9+ conseillé.
 - Risque : l'install du launcher Paradox peut échouer (erreurs 2726 / 1603) [C].
-  Contournement en option de lancement Steam [C], à vérifier en 1.6 [S] :
+  Contournement en option de lancement Steam [C], en service dans la ligne du 01/12/2026 (jeu 1.6.4f1) :
   `eval $( echo "%command%" | sed -E "s#Launcher/dowser.exe#Cities2.exe#g" )`
   (https://steamcommunity.com/sharedfiles/filedetails/?id=3064452556)
 
@@ -62,12 +62,13 @@ Fragile : une MAJ du jeu qui change la version Unity / Entities oblige à refair
 ## Lancer, arrêter, désactiver
 
 - Lancement : `flatpak run com.valvesoftware.Steam steam://rungameid/949230`. Options de lancement
-  Steam posées : `--developerMode --uiDeveloperMode`.
+  Steam : voir « Mode Claude » ci-dessous (la ligne relevée le 01/12/2026 ne porte plus
+  `--developerMode --uiDeveloperMode`, posées en octobre).
 - Rechargement à chaud : seulement l'**UI**. Un build qui réécrit `Mods/SolarpunkMod` recharge
   l'interface en jeu (`UI.log` : `Reloading media 0`) ; le **DLL C# ne se recharge pas** (`OnLoad`
   une fois par lancement) → relancer le jeu pour tester la simulation [C].
-- Lancer le jeu (Steam en Flatpak, pas de commande `steam`) : `flatpak run com.valvesoftware.Steam
-  steam://rungameid/949230` [C].
+- Lancer le jeu (Steam en Flatpak) : `flatpak run com.valvesoftware.Steam steam://rungameid/949230` [C] ;
+  les outils `cs2-dev` passent par le lanceur `~/.local/bin/steam` (voir « Mode Claude »).
 - Détecter le jeu : `pgrep -f "[C]ities2.exe"` (sans les crochets, `pgrep -f` matche sa propre
   commande).
 - Plein écran **fenêtré** conseillé sous Proton (Alt-Tab).
@@ -77,10 +78,32 @@ Fragile : une MAJ du jeu qui change la version Unity / Entities oblige à refair
 - Écran Options → Mods : la chaîne d'outils y apparaît « Non installé ». À ignorer sous Linux,
   **ne pas cliquer Installer**.
 
+## Mode Claude : tests en fond, sans son (plan 011)
+
+- Les outils `cs2-dev` (plugin `cs2-modding`) lancent le jeu par `steam steam://rungameid/949230` :
+  lanceur `~/.local/bin/steam` = `exec flatpak run com.valvesoftware.Steam "$@"` [C, 01/12/2026].
+- Options de lancement Steam (01/12/2026) : si `~/Jeux/cs2-claude-mode` existe, `PULSE_SINK=cs2-silence`
+  et fenêtre 640×360 ; sinon lancement normal. Steam Flatpak ne voit que `~/Jeux` : le drapeau est là.
+- `scripts/cs2/claude-mode.sh on|off|status` : drapeau, sortie son muette PipeWire `cs2-silence`, et
+  `Settings.coc` du joueur mis de côté (`~/.local/state/cs2-dev/Settings.coc.player`) et remplacé par une
+  copie en `"displayMode": "Window"` + résolution 640×360. Le jeu applique `displayMode` après le démarrage
+  (`GraphicsSettings.ApplyResolution`) et écrase la taille demandée au lancement ; sans la ligne, il retombe
+  en plein écran [C, 01/12/2026]. `off` remet le fichier du joueur (réglages changés en jeu entre-temps perdus).
+- Fermeture propre : `UnityEngine.Application.Quit()` par l'`eval` de `unity-devtools`, puis `detach`.
+- `scripts/cs2/debug-patch.sh extract|apply|revert|status` : `UnityPlayer.dll` de développement (même
+  version Unity que le jeu, ≠ toolchain : 2022.3.71f1 en 1.6.4f1) + `player-connection-debug=1`.
+  Une mise à jour Steam remet le retail : `status`, puis `extract` (si la version Unity a changé) et `apply`.
+- `stop` des outils `cs2-dev` (secours) ne ferme pas proprement : `wine taskkill` ne voit pas `Cities2.exe` (Wine
+  hors du conteneur Flatpak), arrêt forcé après 60 s, réglages non sauvegardés [C, 01/12/2026].
+- Panne du 01/12/2026 : jeux morts au lancement, `libz.so.1` / `libdl.so.2` introuvables dans
+  `steam-runtime-launch-client` après une mise à jour de `org.freedesktop.Platform` 26.08. Réparé par
+  `flatpak repair --system` (root) [C].
+
 ## Code décompilé du jeu
 
-- Dépôt git local `~/Documents/dev/cs2-decompile` : un commit par version du jeu (actuel : 1.6.2f1),
-  chemins `src/Game/…`. Registre de la machine : `~/.cs2-modding/setup.md`.
+- Dépôt git local `~/Documents/dev/cs2-decompile` : un commit par version du jeu (dernier commit :
+  1.6.2f1, alors que le jeu est en 1.6.4f1 depuis la mise à jour Steam du 11/11/2026, vérifié le
+  01/12/2026), chemins `src/Game/…`. Registre de la machine : `~/.cs2-modding/setup.md`.
 - Outil : **ilspycmd 9.1.0.7988** local (le SDK .NET 8 refuse ilspycmd 11, même avec
   `--allow-roll-forward`).
 - Copie lisible du bundle UI du jeu : `ui/index.js` (140104 lignes), pour lire les composants
@@ -99,10 +122,13 @@ Fragile : une MAJ du jeu qui change la version Unity / Entities oblige à refair
   - `Logs/` (un fichier par logger : `Modding.log`, `SolarpunkMod.Mod.log`…), `Player.log` [C]
 
 **Sur la machine de l'humain** [C] : Steam **Flatpak**, jeu dans une bibliothèque secondaire.
-- Racine de bibliothèque : `~/Jeux/SteamLibrary` (jeu, `compatdata/949230`, et une copie de
-  Proton Experimental, préfixe `11.0-100`)
+- Racine de bibliothèque : `~/Jeux/SteamLibrary` (jeu, `compatdata/949230` en préfixe `11.0-100`,
+  Proton 11.0 de même préfixe). Proton Experimental (préfixe `11.0-100` aussi, celui qu'utilise
+  `debug-patch.sh`) est dans la bibliothèque du Flatpak :
+  `~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/` [C, 01/12/2026]
 - Le script toolchain se lance donc avec `STEAM_ROOT=~/Jeux/SteamLibrary`
-- Unity du jeu : `2022.3.62f2` (lu dans `UnityModsProject.zip`)
+- Unity du jeu : `2022.3.71f1` en 1.6.4f1 (lu sur `Cities2.exe` et `UnityPlayer.dll`) ; toolchain et
+  éditeur du préfixe : `2022.3.62f2` (lu dans `UnityModsProject.zip`) [C, 01/12/2026]
 
 ## Prefabs
 
@@ -137,6 +163,7 @@ Modèles générés par scripts Python Blender (`assets/vehicles`, `assets/build
 - Options de lancement [C] : `-startEditor` ; `-continuelastsave` (`GameManager.cs:413-439`).
   `flatpak run com.valvesoftware.Steam -applaunch 949230 -startEditor`.
 - Le jeu **plante** sur la capture d'écran du jeu ou Alt+Tab : utiliser la capture d'écran Fedora.
+  La capture par `unity-devtools` (build Development) n'a pas fait planter le jeu le 01/12/2026.
 - Les « Erreurs système » `Cannot abort request with ID` viennent de l'UI du jeu, sans gravité.
 - Build en échec `Invalid MIT-MAGIC-COOKIE-1 key` (post-processing) : le `XAUTHORITY` du terminal pointe
   vers une ancienne clé Xwayland (session rouverte). Prendre la plus récente :
@@ -171,6 +198,14 @@ Inventaire tenu à jour à chaque ajout. Abréviations :
 | Éditeur Unity Windows 2022.3.62f2 | `$U/drive_c/Program Files/Unity 2022.3.62f2` | supprimer le dossier |
 | Clés de registre du préfixe | `HKLM\SOFTWARE\Unity Technologies\Installer\Unity 2022.3.62f2`, `HKCU\Environment\CSII_UNITYVERSION` | inoffensives pour le jeu ; `wine reg delete` si on veut |
 | Mod local du projet | `$D/Mods/SolarpunkMod` | supprimer le dossier |
+| Lanceur `steam` (outils `cs2-dev`) | `~/.local/bin/steam` | supprimer le fichier |
+| SDK .NET 10 (paquet Fedora, `unity-devtools`) | système | `dnf remove dotnet-sdk-10.0` (root) |
+| État du mode Claude et du patch debug (DLL retail et development, réglages du joueur mis de côté) | `~/.local/state/cs2-dev` | `debug-patch.sh revert` et `claude-mode.sh off` d'abord, puis supprimer le dossier |
+| Patch debug du jeu | `UnityPlayer.dll` et `boot.config` du jeu | `scripts/cs2/debug-patch.sh revert`, ou « Vérifier l'intégrité » dans Steam |
+| Drapeau et sortie son muette du mode Claude | `~/Jeux/cs2-claude-mode`, module PipeWire `cs2-silence` (chargé par `pactl`) | `scripts/cs2/claude-mode.sh off` |
+| Options de lancement Steam du jeu (ligne conditionnelle du mode Claude) | `localconfig.vdf` du Flatpak Steam (`~/.var/app/com.valvesoftware.Steam/.local/share/Steam/userdata/<id>/config/`), app 949230 | remettre une ligne simple dans Steam (Propriétés → Options de lancement), par ex. le seul `eval $( echo "%command%" \| sed -E "s#Launcher/dowser.exe#Cities2.exe#g" )` |
+| Plugin `unity-devtools` (Claude Code) et son serveur MCP (`unitydevtools.mcp` 1.4.3, par `dotnet dnx`) | `~/.claude/plugins/cache/csmodding/unity-devtools`, `~/.nuget/packages/unitydevtools.mcp` | désinstaller le plugin depuis `/plugin`, puis supprimer le dossier NuGet |
+| Clés de registre de l'éditeur 2022.3.71f1 (installé puis désinstallé le 01/12) | `HKLM\SOFTWARE\Unity Technologies\Installer` | inoffensives |
 
 🔴 **Ne jamais supprimer tout le préfixe** (`compatdata/949230`, ni via « supprimer les données de
 compatibilité » de Steam) pour faire le ménage : **les sauvegardes et réglages du jeu sont dedans**
