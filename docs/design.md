@@ -54,7 +54,7 @@ nostalgie anti-ville. Sources : `references/fiction-et-pensee-urbaine.md`.
 | 12 | **Sociétés privées de logistique douce** : des entreprises de transport (zonées ou à poser) qui exploitent vélos-cargo, triporteurs et kei trucks électriques pour livrer les commerces, à côté (ou à la place) des Local Hubs publics | Idée (05/10/2026) | Prolonge le Local Hub (plan 007) côté marché privé : une entreprise de transport du jeu (`TransportCompany`) dotée de nos véhicules. Faisabilité non vérifiée |
 | 13 | **Hub modulaire** : Local Hub en 3-4 tailles (petit plat, moyen plat, moyen urbain mitoyen, grand urbain ; la taille fixe stockage et nombre d'extensions). **Base sans rail** : marchandises reçues en camion (usines, gares), livrées en vélo / petit véhicule, **et collecte des déchets du quartier**. **Extensions** : quai marchandises (train, puis tram / métro, surface / souterrain), quai déchets, arrêt de bus (« gare routière »), composteur (module 14) | Idée retenue (05/10/2026), à planifier après la recette du soir ; remplacera les 3 variantes à voie fixe du plan 010 | Extensions = `ServiceUpgrade`, déjà utilisé pour les quais de gare (plan 008). Déchets : le jeu transfère déjà des déchets entre installations (`GarbageTransferRequest`, drapeau `RequireTransport`, `GarbageFacilityAISystem.cs:588-641`) → hub = installation de déchets sans traitement qui collecte puis expédie en camion, ou en train avec un quai déchets. À confirmer dans le décompilé. Déchets séparés de la gare fret unique (module 11) écartés : l'humain veut que le hub collecte |
 | 14 | **Compost et tri** : **points d'apport collectifs** (compost, verre, carton) collectés par la ville comme dans certaines villes réelles ; **composteur** (extension du hub ou bâtiment de parc) qui traite sur place une part des déchets du quartier ; **tri à la source** (politique de district) : moins de déchets, plus de recyclage, moins d'incinération | Idée retenue (05/10/2026), recherche à faire | Vanilla (décompilé 1.6.2) : **une seule ressource `Garbage`, aucun tri, aucun compost**. 4 installations : décharge (`m_LongTermStorage`), incinérateur (`ElectricityProducer`), centre de recyclage (`GarbageFacility` + `ResourceProducer` : déchets → ressources industrielles), déchets industriels (`m_IndustrialWasteOnly`) — `GarbageSection.cs:60-85`. Pistes : flux séparés simulés par le mod (part des déchets d'un bâtiment détournée vers compost / recyclage), produit du compost en ressource agricole ou bonus de quartier. Faisabilité non vérifiée |
-| 15 | **Pods de location sur rail** : petits véhicules personnels loués à des « parkings » près des logements ; on conduit jusqu'à une voie ferrée (train / tram / métro) et le pod passe en mode automatique à la vitesse permise par l'infrastructure | Idée long terme (05/10/2026) | Gros chantier, risqué : un véhicule du jeu est soit routier soit sur rail, pas de changement de mode en route ; le calcul d'itinéraire devrait probablement être patché (Harmony = dernier recours). Recherche avant tout plan : un véhicule sur rail peut-il emprunter plusieurs types de voie (`TrackTypes`) ? |
+| 15 | **Pods de location sur rail** : petits véhicules personnels loués à des « parkings » près des logements ; on conduit jusqu'à une voie ferrée (train / tram / métro) et le pod passe en mode automatique à la vitesse permise par l'infrastructure | Idée long terme (05/10/2026). Précédent réel noté le 01/12/2026 à la demande de l'humain : **Urbanloop** (Nancy, Université de Lorraine), petites capsules autonomes à la demande sur rails légers, à documenter dans `references/monde-reel.md` | Gros chantier, risqué : un véhicule du jeu est soit routier soit sur rail, pas de changement de mode en route ; le calcul d'itinéraire devrait probablement être patché (Harmony = dernier recours). Recherche avant tout plan : un véhicule sur rail peut-il emprunter plusieurs types de voie (`TrackTypes`) ? |
 
 Vérifié le 03/10/2026 : **aucun mod de cargo tram, métro de marchandises, vélo-cargo, climat urbain
 ni zone sans voiture par district** — détail dans `references/mods-existants.md`. Précédents
@@ -102,6 +102,7 @@ avion/ferry, à vérifier) ; véhicules de service incompressibles (normal). Wea
 |---|---|---|
 | Grid Road Generator | 151745 | Remplit un périmètre libre de rues organiques (culs-de-sac, raquettes, collectrices courbes). Dépendance pressentie du jalon 5 bis ; [GitHub](https://github.com/Ti4goc/GridRoadGenerator) sans licence |
 | Copaste | 154371 | Copier-coller et tampons de réseaux routiers |
+| Placemaker | 163638 | Remplit une zone tracée par le joueur avec des objets prêts à l'emploi (parcs, routes, plages ; 25 types, plus de 100 options de style). Repéré par l'humain le 01/12/2026, à tester : candidat pour un remplissage « macro » des espaces verts du jalon 5 bis |
 
 ### Fret ferroviaire
 
@@ -247,6 +248,10 @@ Reste vrai pour le **GDD complet** (projet claude.ai *Vibe games*) : temporalit�
 deux trajectoires, équité et climat comme systèmes de premier rang — ça ne rentre pas dans CS2.
 **Position** : la mobilité et le fret sont ce qui amuse *et* ce qui est modable → le mod. Le
 prototype web reste la maison du GDD si la flèche du temps redevient le sujet.
+
+**Si un jeu à soi voit le jour** (humain, 01/12/2026) : un jeu **macro**, pas de micro-gestion bâtiment
+par bâtiment ; le joueur trace les grandes lignes (réseaux, urbanisme) et le jeu remplit. Dans le
+mod, ça plaide pour les outils de remplissage (jalon 5 bis, Placemaker, Grid Road Generator).
 
 ## Roadmap (04/10/2026)
 
