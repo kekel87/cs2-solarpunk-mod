@@ -128,7 +128,9 @@
       "Bash(rm -rf $HOME:*)",
       "Bash(rm -rf /:*)",
       "Bash(rm -rf ~:*)",
-      "Bash(sudo:*)"
+      "Bash(sudo:*)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)"
     ]
   },
   "autoMemoryEnabled": false
