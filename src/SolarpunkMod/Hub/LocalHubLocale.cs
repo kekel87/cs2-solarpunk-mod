@@ -5,13 +5,12 @@ using Game.SceneFlow;
 namespace SolarpunkMod.Hub
 {
     /// <summary>
-    /// Toolbar names and descriptions of the Local Hubs, under the game's own keys for assets.
+    /// Names and descriptions of the Local Hub, its freight quay, our toolbar tab and the hub's
+    /// vehicles, under the game's own keys (an upgrade is titled by Assets.UPGRADE_NAME, a tab by
+    /// SubServices.NAME).
     /// </summary>
     public static class LocalHubLocale
     {
-        private const string EnglishRole = "The shops of its district buy their goods here as long as it has them in stock, with short trips instead of crossing the city; nearby shops send small delivery vehicles. It stocks the goods of a cargo station, not everything a shop sells.";
-        private const string FrenchRole = "Les commerces de son district s'y approvisionnent tant qu'il a la marchandise en stock, par de courts trajets au lieu de traverser la ville ; les commerces proches envoient de petits véhicules de livraison. Il stocke les marchandises d'une gare de fret, pas tout ce que vend un commerce.";
-
         /// <summary>The hub's own delivery vehicles, imported assets named after their prefab.</summary>
         private static readonly (string prefabName, string english, string french)[] VehicleNames =
         {
@@ -24,16 +23,24 @@ namespace SolarpunkMod.Hub
 
         public static void Register()
         {
-            var english = Entries(
-                ("Local Hub", "A neighbourhood cargo station fed by rail."),
-                ("Underground Local Hub", "A compact neighbourhood cargo station; its rail quay lies 20 m underground."),
-                ("Urban Local Hub", "A city-block cargo station with homes and offices above, built flush with the street between its neighbours; its rail quay lies 20 m underground."),
-                EnglishRole);
-            var french = Entries(
-                ("Local Hub", "Une gare de marchandises de quartier alimentée par le rail."),
-                ("Local Hub souterrain", "Une gare de marchandises de quartier compacte ; son quai ferroviaire est à 20 m sous terre."),
-                ("Local Hub urbain", "Une gare de marchandises d'îlot, logements et bureaux au-dessus, alignée sur la rue entre ses voisins ; son quai ferroviaire est à 20 m sous terre."),
-                FrenchRole);
+            var english = new Dictionary<string, string>
+            {
+                [$"SubServices.NAME[{LocalHubBuildingSystem.CategoryName}]"] = "Solarpunk",
+                [$"Assets.SUB_SERVICE_DESCRIPTION[{LocalHubBuildingSystem.CategoryName}]"] = "Buildings of the Solarpunk mod: a city without cars or trucks.",
+            };
+            var french = new Dictionary<string, string>
+            {
+                [$"SubServices.NAME[{LocalHubBuildingSystem.CategoryName}]"] = "Solarpunk",
+                [$"Assets.SUB_SERVICE_DESCRIPTION[{LocalHubBuildingSystem.CategoryName}]"] = "Les bâtiments du mod Solarpunk : une ville sans voiture ni camion.",
+            };
+
+            Add(english, french, LocalHubBuildingSystem.PrefabName,
+                ("Local Hub", "A neighbourhood cargo station. Shops nearby buy their goods here as long as it has them in stock, with short trips instead of crossing the city, delivered by cargo bikes and small electric vehicles. Goods come by the senders' trucks, or by train once it has its freight quay."),
+                ("Local Hub", "Une gare de marchandises de quartier. Les commerces proches s'y approvisionnent tant qu'il a la marchandise en stock, par de courts trajets au lieu de traverser la ville, livrés en vélo-cargo et petits véhicules électriques. Les marchandises arrivent par les camions des expéditeurs, ou par le train une fois son quai fret construit."));
+            AddUpgrade(english, french, LocalHubBuildingSystem.FreightQuayPrefabName,
+                ("Freight quay", "A train track along the back of the hub with a cargo train stop: connect the track and add the hub to a cargo train line to fill its stock by rail."),
+                ("Quai fret", "Une voie ferrée à l'arrière du hub avec un arrêt de train de marchandises : raccordez la voie et ajoutez le hub à une ligne de train cargo pour remplir son stock par le rail."));
+
             foreach (var vehicle in VehicleNames)
             {
                 english[$"Assets.NAME[{vehicle.prefabName}]"] = vehicle.english;
@@ -45,20 +52,24 @@ namespace SolarpunkMod.Hub
             localizationManager.AddSource("fr-FR", new MemorySource(french));
         }
 
-        private static Dictionary<string, string> Entries((string name, string intro) small, (string name, string intro) underground,
-            (string name, string intro) large, string role)
+        private static void Add(Dictionary<string, string> english, Dictionary<string, string> french, string prefabName,
+            (string name, string description) englishText, (string name, string description) frenchText)
         {
-            var entries = new Dictionary<string, string>();
-            Add(entries, LocalHubBuildingSystem.PrefabName, small, role);
-            Add(entries, LocalHubBuildingSystem.UndergroundPrefabName, underground, role);
-            Add(entries, LocalHubBuildingSystem.LargePrefabName, large, role);
-            return entries;
+            english[$"Assets.NAME[{prefabName}]"] = englishText.name;
+            english[$"Assets.DESCRIPTION[{prefabName}]"] = englishText.description;
+            french[$"Assets.NAME[{prefabName}]"] = frenchText.name;
+            french[$"Assets.DESCRIPTION[{prefabName}]"] = frenchText.description;
         }
 
-        private static void Add(Dictionary<string, string> entries, string prefabName, (string name, string intro) text, string role)
+        /// <summary>An upgrade is titled by its UPGRADE keys in the upgrade menu, by its NAME keys in tooltips and lists.</summary>
+        private static void AddUpgrade(Dictionary<string, string> english, Dictionary<string, string> french, string prefabName,
+            (string name, string description) englishText, (string name, string description) frenchText)
         {
-            entries[$"Assets.NAME[{prefabName}]"] = text.name;
-            entries[$"Assets.DESCRIPTION[{prefabName}]"] = $"{text.intro} {role}";
+            Add(english, french, prefabName, englishText, frenchText);
+            english[$"Assets.UPGRADE_NAME[{prefabName}]"] = englishText.name;
+            english[$"Assets.UPGRADE_DESCRIPTION[{prefabName}]"] = englishText.description;
+            french[$"Assets.UPGRADE_NAME[{prefabName}]"] = frenchText.name;
+            french[$"Assets.UPGRADE_DESCRIPTION[{prefabName}]"] = frenchText.description;
         }
     }
 }

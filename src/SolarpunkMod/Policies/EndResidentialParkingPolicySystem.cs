@@ -21,7 +21,7 @@ namespace SolarpunkMod.Policies
     {
         public const string PolicyName = "SolarpunkEndResidentialParking";
 
-        private const string Icon = "Media/Game/Policies/LotParkingFee.svg";
+        private const string Icon = "Media/Game/Policies/ParkingFee.svg";
         private const float CarReserveProbabilityChange = -0.5f;
 
         private PrefabSystem m_PrefabSystem;

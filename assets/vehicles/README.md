@@ -32,12 +32,11 @@ derniers niveaux. Le code commun est dans
 
 ## Régénérer
 
-Blender 5.2 en flatpak utilisateur. Le bac à sable flatpak demande `--filesystem` et un chemin absolu :
+Blender 5.3 système (`/usr/sbin/blender`), avec un chemin absolu :
 
 ```sh
 REPO=$(git rev-parse --show-toplevel)
-flatpak run --filesystem="$REPO" org.blender.Blender --background \
-  --python "$REPO/assets/vehicles/cargo-bike-box/build.py"
+blender --background --python "$REPO/assets/vehicles/cargo-bike-box/build.py"
 ```
 
 Le script réécrit tous les fichiers ci-dessus, puis affiche `TRIANGLES <nom> LOD0 <n> LOD1 <n>`

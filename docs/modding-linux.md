@@ -84,12 +84,18 @@ Fragile : une MAJ du jeu qui change la version Unity / Entities oblige à refair
   lanceur `~/.local/bin/steam` = `exec flatpak run com.valvesoftware.Steam "$@"` [C, 01/12/2026].
 - Options de lancement Steam (01/12/2026) : si `~/Jeux/cs2-claude-mode` existe, `PULSE_SINK=cs2-silence`
   et fenêtre 640×360 ; sinon lancement normal. Steam Flatpak ne voit que `~/Jeux` : le drapeau est là.
-- `scripts/cs2/claude-mode.sh on|off|status` : drapeau, sortie son muette PipeWire `cs2-silence`, et
-  `Settings.coc` du joueur mis de côté (`~/.local/state/cs2-dev/Settings.coc.player`) et remplacé par une
-  copie en `"displayMode": "Window"` + résolution 640×360. Le jeu applique `displayMode` après le démarrage
-  (`GraphicsSettings.ApplyResolution`) et écrase la taille demandée au lancement ; sans la ligne, il retombe
-  en plein écran [C, 01/12/2026]. `off` remet le fichier du joueur (réglages changés en jeu entre-temps perdus).
+- `scripts/cs2/claude-mode.sh on|off|status` : drapeau, sortie son muette PipeWire `cs2-silence`, patch debug
+  (`debug-patch.sh apply` / `revert`), et fenêtre du joueur mise de côté dans `~/.local/state/cs2-dev/` puis
+  remplacée par une fenêtre 640×360 à deux endroits : `launcher-settings.json` (`display_mode`,
+  `windowed_resolution`) et les clés `Screenmanager` du `user.reg` Proton (fenêtre ouverte par Unity au démarrage).
+  `off` remet les deux et la DLL retail [C, 06/12/2026].
+- `LauncherSettings.Apply` (réglages du lanceur Paradox) impose mode et résolution **par-dessus** `Settings.coc`
+  après le chargement des réglages (`SharedSettings`, déjà en 1.6.2f1) : `Settings.coc` n'est plus touché
+  [C, code 1.7.0f1 ; lancement avec cette seule écriture à vérifier au prochain test].
+  En secours, en jeu : `UnityEngine.Screen.SetResolution(640, 360, FullScreenMode.Windowed)` par l'`eval`.
 - Fermeture propre : `UnityEngine.Application.Quit()` par l'`eval` de `unity-devtools`, puis `detach`.
+- Piloter les vrais outils du jeu (poser un bâtiment, une extension) : « souris virtuelle » par l'`eval`,
+  vérifiée le 01/12/2026 ; technique et pièges dans `docs/references/base-connaissances/workflow-et-lecons.md` § 8.
 - `scripts/cs2/debug-patch.sh extract|apply|revert|status` : `UnityPlayer.dll` de développement (même
   version Unity que le jeu, ≠ toolchain : 2022.3.71f1 en 1.6.4f1) + `player-connection-debug=1`.
   Une mise à jour Steam remet le retail : `status`, puis `extract` (si la version Unity a changé) et `apply`.
@@ -102,11 +108,11 @@ Fragile : une MAJ du jeu qui change la version Unity / Entities oblige à refair
 ## Code décompilé du jeu
 
 - Dépôt git local `~/Documents/dev/cs2-decompile` : un commit par version du jeu (dernier commit :
-  1.6.2f1, alors que le jeu est en 1.6.4f1 depuis la mise à jour Steam du 11/11/2026, vérifié le
-  01/12/2026), chemins `src/Game/…`. Registre de la machine : `~/.cs2-modding/setup.md`.
+  1.7.0f1, refait le 06/12/2026). Fichiers clés du plan 012 : seul `UpgradeToolSystem.cs` a bougé
+  depuis 1.6.4f1 (paramètre d'âge des arbres de `CreateDefinitions`, sans effet sur le quai fret). Chemins `src/Game/…`. Registre de la machine : `~/.cs2-modding/setup.md`.
 - Outil : **ilspycmd 9.1.0.7988** local (le SDK .NET 8 refuse ilspycmd 11, même avec
   `--allow-roll-forward`).
-- Copie lisible du bundle UI du jeu : `ui/index.js` (140104 lignes), pour lire les composants
+- Copie lisible du bundle UI du jeu : `ui/index.js` (160377 lignes en 1.7.0f1), pour lire les composants
   `cs2/ui` et les bindings vanilla.
 
 ## Chemins sous Proton
@@ -127,7 +133,7 @@ Fragile : une MAJ du jeu qui change la version Unity / Entities oblige à refair
   `debug-patch.sh`) est dans la bibliothèque du Flatpak :
   `~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/` [C, 01/12/2026]
 - Le script toolchain se lance donc avec `STEAM_ROOT=~/Jeux/SteamLibrary`
-- Unity du jeu : `2022.3.71f1` en 1.6.4f1 (lu sur `Cities2.exe` et `UnityPlayer.dll`) ; toolchain et
+- Unity du jeu : `2022.3.71f1` en 1.6.4f1 et 1.7.0f1 (lu sur `Cities2.exe` et `UnityPlayer.dll`) ; toolchain et
   éditeur du préfixe : `2022.3.62f2` (lu dans `UnityModsProject.zip`) [C, 01/12/2026]
 
 ## Prefabs
@@ -143,14 +149,15 @@ L'éditeur d'assets sous Proton : non documenté, à tester [S].
 Modèles générés par scripts Python Blender (`assets/vehicles`, `assets/buildings`), sans dépendance
 à un asset tiers.
 
-- **Blender 5.2 en flatpak utilisateur** [C] : `flatpak remote-add --user flathub …`, puis
-  `flatpak install --user flathub org.blender.Blender`. Lancement en script :
-  `flatpak run --filesystem=<dépôt> org.blender.Blender --background --python <chemin absolu>/build.py`.
+- **Blender** : 5.3 système (`/usr/sbin/blender`) depuis le 06/12/2026, le flatpak n'est plus utilisé [C]. Lancement
+  en script : `blender --background --python <chemin absolu>/build.py`.
 - **Export FBX pour CS2** [C] : l'importeur lit les sommets bruts. Baker la rotation −90° X et
   l'échelle ×100 dans le maillage avant export (comme l'add-on CS2-Exporter-for-Blender), export
   `axis_up` Y / `forward` −Z, `FBX_SCALE_ALL`. Sinon : Bounds ±0,004 (100× trop petit, couché).
 - **Noms** : pas de `_` dans le nom d'asset (l'importeur coupe dessus) ; suffixes de textures
-  `_BaseColor`, `_ControlMask`, `_MaskMap`, `_Normal`, `_LOD1`.
+  `_BaseColor`, `_ControlMask`, `_MaskMap`, `_Normal`, `_LOD1`. Le LOD1 a **ses propres textures**
+  (`<Nom>_LOD1_BaseColor.png`…, copie de l'atlas par les kits) : sans elles il est sans texture, tout bleu de
+  loin ; à vérifier en jeu après réimport (`base-connaissances/assets-3d.md`).
 - **Import** : Steam flatpak ne voit que `~/Jeux` → déposer dans `~/Jeux/cs2-import/<NomAsset>/`
   (`Z:\home\kekel\Jeux\cs2-import` côté jeu). Éditeur → Asset Importer → « Prefab existant dans le
   projet » → `EU_DeliveryVan01` pour un véhicule (**pas** `MotorbikeDelivery01` : ActivityPropPrefab à

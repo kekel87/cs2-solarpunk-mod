@@ -2,6 +2,7 @@
 # Units: metres, Z up, front = -Y. Wheels touch z = 0.
 import math
 import os
+import shutil
 
 import bmesh
 import bpy
@@ -403,6 +404,16 @@ def triangles(o):
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 
+def copy_textures_to_lod(out_dir, name, level):
+    """
+    The importer only gives a mesh the textures of its own LOD level (AssetImportPipeline
+    CreateGeometriesAndSurfaces compares their "_LOD<n>"), so a LOD shares the atlas by copy.
+    """
+    for suffix in ("_BaseColor", "_ControlMask", "_MaskMap", "_Normal"):
+        shutil.copyfile(os.path.join(out_dir, f"{name}{suffix}.png"),
+                        os.path.join(out_dir, f"{name}_LOD{level}{suffix}.png"))
+
+
 def build(out_dir, name, make, target, distance=1.0):
     """
     Runs a vehicle script: model, colour previews, then the importer set: one joined mesh with a
@@ -430,6 +441,7 @@ def build(out_dir, name, make, target, distance=1.0):
     bpy.context.view_layer.objects.active = lod1
     bpy.ops.object.modifier_apply(modifier="decimate")
     export_fbx([lod1], os.path.join(out_dir, f"{name}_LOD1.fbx"))
+    copy_textures_to_lod(out_dir, name, 1)
     print("TRIANGLES", name, "LOD0", triangles(lod0), "LOD1", triangles(lod1))
     print("UV_CHECK", name, "LOD0 faces outside their cell", faces_outside_their_cell(lod0),
           "LOD1", faces_outside_their_cell(lod1))

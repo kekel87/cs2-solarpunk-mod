@@ -12,8 +12,8 @@
 
 1. **Génération** par script Python Blender (`assets/<type>/<nom>/build.py`, kit commun
    `assets/vehicles/common/vehicle_kit.py`, `assets/buildings/common/building_kit.py`). Aucune
-   géométrie tierce (dépôt public). Blender 5.2 flatpak utilisateur :
-   `flatpak run --filesystem="$REPO" org.blender.Blender --background --python "$REPO/…/build.py"` [V].
+   géométrie tierce (dépôt public). Blender 5.3 système (`/usr/sbin/blender`, le flatpak n'est plus là
+   le 06/12/2026) : `blender --background --python "$REPO/…/build.py"` [V].
 2. **Export FBX baké** [V, vu en jeu 05/10] : l'importeur lit les sommets bruts → rotation **−90° X**
    et échelle **×100** intégrées au maillage, `axis_up=Y`, `axis_forward=-Z`, `FBX_SCALE_ALL`
    (comme l'add-on CS2-Exporter-for-Blender, qui fait exactement notre export). Sinon : couché et
@@ -46,7 +46,7 @@
 - **Suffixes de textures** (`Colossal.AssetPipeline/Constants.cs`) : `_BaseColor`, `_ControlMask`,
   `_MaskMap`, `_Normal`, `_Emissive` ; LOD : `<Nom>_LOD1.fbx` [V].
 - **Textures** : PNG 8 bits, **carrées, puissance de 2, 512–4096, toutes à la même résolution** ;
-  LOD0 et LOD1 **partagent** les textures [V recherche 05/10].
+  LOD0 et LOD1 ont **chacun** leurs textures (`<Nom>_LOD1_BaseColor.png`…), voir LOD plus bas [V code 06/12].
   - `_BaseColor` : A = opacité, seuil 50 %.
   - `_MaskMap` : R métal, G vernis (coat), B inutilisé, A brillance (smoothness). Linéaire.
   - `_ControlMask` : R/G/B = masques de couleur 1/2/3, mutuellement exclusifs (multiplication),
@@ -58,7 +58,11 @@
 - **UV** dans 0..1, **marge entre îlots** (wiki *Buildings*) [V].
 - **LOD** : le jeu **ne génère pas** de LOD par défaut (`LODPostProcessor` = Skip pour LOD1/LOD2, sauf
   option d'import) → fournir `_LOD1` (< 50 % des triangles du LOD0) ; LOD2 optionnel ≤ 500 triangles
-  [V recherche 05/10]. Le README véhicules disait « sans LOD fourni, le jeu en génère un » : **faux**,
+  [V recherche 05/10]. 🔴 **Le LOD1 ne partage PAS les textures du LOD0** : l'importeur ne donne à un
+  maillage que les textures de **son** niveau (`AssetImportPipeline.cs` ≈ 1290, `item3.lod == item2.lod`).
+  Sans `<Nom>_LOD1_BaseColor.png`, etc., la surface du LOD1 est vide (56 octets dans `ImportedData`) et
+  l'objet vu de loin s'affiche d'une couleur unie (hub tout bleu, 06/12/2026). Les kits copient
+  désormais l'atlas en `_LOD1_*` (`copy_textures_to_lod`) [V code ; S en jeu]. Le README véhicules disait « sans LOD fourni, le jeu en génère un » : **faux**,
   à corriger dans `assets/vehicles/README.md` (hors périmètre de cette base).
 - **Recoloration** : composant **Color Properties** sur le **RenderPrefab** du mesh principal ; Color
   Sets de 3 couleurs (élément 0 = R, 1 = G, 2 = B du `_ControlMask`) ; l'alpha des couleurs règle
@@ -104,3 +108,14 @@ fragiles et les confirmer en jeu.
   compacts alignés sur la rue ; inclus dans l'Expansion Pass Waterfronts / Ultimate Edition).
   Retour humain sur un premier grand hub 8×10 isolé : « un petit building collé aux bordures qui
   s'insère dans un groupe d'immeubles moyens » (05/10, voir decision-025 du graphe).
+
+## Pistes d'amélioration des modèles (01/12/2026, [S] : rien d'essayé, rien décidé)
+
+> Relayé à la demande de l'humain (graphe : `recherche-3d-textures-pistes-2026-12-01`). Aucune source lue ici.
+
+- **Formes** : garder Blender et nos scripts `build.py`. **Textures** : bibliothèque ambientCG (CC0) et génération
+  d'images locale (FLUX.2 klein) à explorer ; **TRELLIS.2** (image vers 3D) seulement en option ; **Hunyuan 3D exclu**
+  (licence problématique dans l'UE).
+- Machine : AMD Radeon RX 7900 XT 20 Go (Navi 31, `lspci` 01/12) : toute génération locale passe par une pile AMD.
+- Garde-fou : dépôt public, **rien de non libre de droits** (CLAUDE.md) ; vérifier la licence de chaque texture et de
+  chaque modèle d'IA avant de commiter un résultat.

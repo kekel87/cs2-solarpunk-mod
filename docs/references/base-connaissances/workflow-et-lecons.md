@@ -42,9 +42,10 @@
   (compteurs agrégés, pas une ligne par entité).
 - Ne pas empiler plus de lots non recettés : le coût de diagnostic croît avec le nombre de
   changements simultanés.
-- Outils de vérification en jeu non installés au 05/10 : patch de débogage (`~/.cs2-modding/setup.md` :
-  `Debug patch: (none)`), plugin `unity-devtools`, Scene Explorer. Les installer ferait passer des
-  [S] en [V] sans attendre l'humain (`PLUGIN/cs2-modding-setup/references/debug-patching-linux.md`).
+- Outils de vérification en jeu : non installés au 05/10 (`Debug patch: (none)`), **installés le 01/12/2026**
+  (patch de débogage permanent, plugin `unity-devtools`, « mode Claude » 640×360 sans son : decision-031 et
+  decision-032 du graphe, `docs/modding-linux.md` § Mode Claude). Un [S] passe en [V] par une capture ou
+  une lecture ECS sans attendre l'humain ; pour poser un bâtiment par les vrais outils : § 8.
 
 ## 4. Agents en parallèle
 
@@ -83,3 +84,55 @@
 Plusieurs agents qui compilent : `flock /tmp/claude-1000/solarpunk-build.lock dotnet build
 -p:UseSharedCompilation=false`. Sans cette option, le serveur de compilation `VBCSCompiler` reste en
 vie, garde le verrou et bloque les builds suivants (débloquer : `dotnet build-server shutdown`).
+
+## 8. Piloter les vrais outils du jeu : la « souris virtuelle » (01/12/2026)
+
+> Vérifié en jeu le 01/12/2026 (mode Claude + `unity-devtools`, `eval` C#), plan 012. Graphe :
+> `recherche-souris-virtuelle-unity-devtools-2026-12-01`, `decision-035`.
+
+- **But** : poser un bâtiment, une extension, une route par le vrai `ObjectToolSystem` / outil d'amélioration, sans
+  fenêtre au premier plan. Évite le projet C# d'« assistant de test » (accepté mais non créé, `decision-035`).
+- **Séquence qui marche** : (1) `InputManager.m_HasFocus = true` (sinon le jeu croit la souris hors fenêtre :
+  `RaycastFlags.UIDisable`, l'outil efface son aperçu à chaque image) ; (2) caméra centrée sur la cible, curseur au
+  centre par `InputState.Change(Mouse.current.position, …)` ; (3) `ToolSystem.ActivatePrefabTool(prefab)` ; pour une
+  extension, `ToolSystem.selected = hôte` d'abord ; (4) clic par `InputSystem.QueueStateEvent(Mouse.current,
+  MouseState.WithButton(Left, true))`, relâché par un second `QueueStateEvent`. `InputState.Change` sur `leftButton`
+  est refusé (contrôle bitfield) [V 01/12].
+- **Pourquoi pas `applyMode = Apply` à la main** : `ToolSystem.applyMode` lit l'outil actif au début de l'image
+  (`m_LastTool`) ; un mode posé entre deux images est perdu [V].
+- **Pose « nue » par `CreationDefinition` `Permanent`** : crée le bâtiment sans sous-réseaux ni validation
+  (collisions ignorées : terminal posé sur un échangeur, dans la mer). Bon pour un test de composants, pas pour un
+  test de placement [V 01/12].
+- **Pièges** : coordonnées Unity depuis le **bas** de l'écran ; un clic tombant sur l'interface agit sur elle (a ouvert
+  le panneau d'Anarchy, `mouseOverUI` vrai, clic du quai perdu : fermer les panneaux avant) ; ranger l'outil dans la
+  même commande que le relâchement efface un aperçu non validé ; une entité `Temp` n'est qu'un aperçu (vérifier
+  l'absence de `Game.Tools.Temp`) ; le fil principal du jeu reste parfois ~15 s dans du code natif (réessayer).
+
+### 8.1 Séquences `eval` vérifiées (06/12/2026, 1.7.0f1, plan 012 lot D)
+
+> Chaque ligne = un appel `eval` séparé : le jeu doit faire passer des images entre deux.
+
+- **Caméra** : `var c = (Game.CameraController)world.GetExistingSystemManaged<Game.Rendering.CameraUpdateSystem>().activeCameraController; c.pivot = new UnityEngine.Vector3(x, y, z); c.zoom = 300f;`
+  La caméra glisse vers la cible : attendre qu'elle soit posée avant de viser.
+- **Viser un point du monde** : `UnityEngine.Camera.main.WorldToScreenPoint(new UnityEngine.Vector3(x, y, z))` donne
+  la position du curseur (origine en bas à gauche). Viser le centre de l'écran avec une caméra inclinée tombe à côté.
+- **Clic** : `UnityEngine.InputSystem.InputSystem.QueueStateEvent(UnityEngine.InputSystem.Mouse.current, new UnityEngine.InputSystem.LowLevel.MouseState { position = p }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left, true))`,
+  puis le même sans `WithButton` dans un second appel.
+- **Bâtiment** : `PrefabSystem.TryGetPrefab(new Game.Prefabs.PrefabID("BuildingPrefab", nom), out var p)`,
+  `ToolSystem.ActivatePrefabTool(p)`, clic. Pour qu'il s'accroche à la route, viser à ~28 m de l'axe de la route.
+  Contrôle : `Building.m_RoadEdge` non nul et pas de `Game.Tools.Temp`.
+- **Extension** : `ToolSystem.selected = hôte`, `ActivatePrefabTool(extension)` (`PrefabID("BuildingExtensionPrefab", nom)`),
+  curseur sur l'hôte, clic. Contrôle : `InstalledUpgrade` de l'hôte à 1 [V 06/12, quai fret posé].
+- **Réseau** : `ActivatePrefabTool` d'un `RoadPrefab` / `TrackPrefab` (`"Twoway Train Track"`), puis un clic par point.
+  Points posés : `NetToolSystem.GetControlPoints(out var dep)`, `dep.Complete()`, `.Length`.
+  `m_State` reste `Default` pendant le tracé : ce n'est pas un échec.
+- **Ranger l'outil** : `ToolSystem.activeTool = world.GetExistingSystemManaged<Game.Tools.DefaultToolSystem>()`.
+- **Ville de test** : `MapTilePurchaseSystem.UnlockMapTiles()` débloque toutes les tuiles, mais leur entretien vide
+  la caisse. Il faut aussi `CityConfigurationSystem.unlockMapTiles = true` et `unlimitedMoney = true`.
+  `unlockAll = true` plus `UnlockAllSystem.Enabled = true` débloque les menus.
+- **Piège des icônes** : dans une ville neuve, ce qui est encore verrouillé (composant `Locked` activé) s'affiche en
+  **silhouette sombre**, nos prefabs comme ceux du jeu. Ce n'est pas une icône cassée : vérifier avec `unlockAll`.
+- **Photo nette** : `UnityEngine.Screen.SetResolution(1920, 1080, FullScreenMode.Windowed)` le temps de la capture,
+  puis retour en 640×360. `CaptureScreenshot(…, 4)` agrandit sans rien rendre de plus lisible.
+- **Limite** : relier une voie au rail extérieur par clics reste hors de portée (autoroute à traverser, pentes,
+  ponts). Ce test reste à la recette humaine, ou passe par une sauvegarde de test.

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Colossal.Entities;
 using Game;
-using Game.Areas;
 using Game.Buildings;
 using Game.Citizens;
 using Game.Common;
@@ -21,14 +20,14 @@ using UnityEngine;
 namespace SolarpunkMod.Hub
 {
     /// <summary>
-    /// Shops of a district holding a Local Hub buy from the hub while it has the goods. The game would
+    /// Shops near a Local Hub buy from the hub while it has the goods. The game would
     /// not take a cargo station as a shop's seller (ResourceBuyerSystem only accepts renters), so this
     /// system makes the sale itself, the way ResourceBuyerSystem does with a storage seller, before the
     /// game starts looking for a seller: the shop pays, then fetches the goods with a real vehicle.
-    /// Near the hub, small vehicles replace the game's truck: closest, the hub sends the goods on cargo
-    /// bikes, several to an order if needed (what they cannot carry is not sold: the shop orders it
-    /// again later, smaller and more often); a bit farther, the shop's own van fetches them.
-    /// Anything else (no hub, goods out of stock) is left to the game.
+    /// Small vehicles replace the game's truck: closest, the hub sends the goods on cargo bikes, several
+    /// to an order if needed (what they cannot carry is not sold: the shop orders it again later,
+    /// smaller and more often); a bit farther, the shop's own van fetches them.
+    /// Anything else (no hub in range, goods out of stock) is left to the game.
     /// </summary>
     public partial class HubSaleSystem : GameSystemBase
     {
@@ -48,7 +47,7 @@ namespace SolarpunkMod.Hub
         private ComponentLookup<PrefabRef> m_PrefabRefLookup;
         private ComponentLookup<StorageCompanyData> m_StorageCompanyDataLookup;
 
-        private readonly Dictionary<Entity, List<Entity>> m_HubsByDistrict = new Dictionary<Entity, List<Entity>>();
+        private readonly List<Entity> m_Hubs = new List<Entity>();
         // Goods already sold this pass, not yet loaded on a vehicle the game can count.
         private readonly Dictionary<(Entity hub, Resource resource), int> m_SoldThisPass = new Dictionary<(Entity, Resource), int>();
         private readonly List<(DeliveryTruckSelectItem bike, int load)> m_CargoBikePlan = new List<(DeliveryTruckSelectItem, int)>();
@@ -71,7 +70,6 @@ namespace SolarpunkMod.Hub
                 ComponentType.ReadOnly<Building>(),
                 ComponentType.ReadOnly<Game.Companies.StorageCompany>(),
                 ComponentType.ReadOnly<PrefabRef>(),
-                ComponentType.ReadOnly<CurrentDistrict>(),
                 ComponentType.Exclude<Deleted>(),
                 ComponentType.Exclude<Temp>());
             // Shops that just decided to buy: the game has not started looking for a seller yet.
@@ -151,10 +149,8 @@ namespace SolarpunkMod.Hub
                     continue;
 
                 var property = EntityManager.GetComponentData<PropertyRenter>(buyer).m_Property;
-                if (!EntityManager.TryGetComponent<CurrentDistrict>(property, out var district)
-                    || !m_HubsByDistrict.TryGetValue(district.m_District, out var hubs)
-                    || !EntityManager.TryGetComponent<Game.Objects.Transform>(property, out var shopTransform)
-                    || !TryPickHub(hubs, resource, request.m_AmountNeeded, shopTransform.m_Position, out var hub, out var available, out var distance))
+                if (!EntityManager.TryGetComponent<Game.Objects.Transform>(property, out var shopTransform)
+                    || !TryPickHub(resource, request.m_AmountNeeded, shopTransform.m_Position, smallVehicleRadius, out var hub, out var available, out var distance))
                     continue;
 
                 var amount = math.min(request.m_AmountNeeded, available);
@@ -169,7 +165,7 @@ namespace SolarpunkMod.Hub
                 }
 
                 var van = default(DeliveryTruckSelectItem);
-                var useVan = distance <= smallVehicleRadius && m_DeliveryVehicles.TryPickVan(resource, amount, out van);
+                var useVan = m_DeliveryVehicles.TryPickVan(resource, amount, out van);
                 if (useVan)
                     amount = math.min(amount, van.m_Capacity);
 
@@ -250,42 +246,34 @@ namespace SolarpunkMod.Hub
             m_TradingStartFrameIndex = m_SimulationSystem.frameIndex,
         };
 
-        /// <summary>Lists are kept from pass to pass, emptied rather than reallocated.</summary>
+        /// <summary>The list is kept from pass to pass, emptied rather than reallocated.</summary>
         private bool FindHubs()
         {
-            foreach (var hubs in m_HubsByDistrict.Values)
-                hubs.Clear();
-            var found = false;
+            m_Hubs.Clear();
             using var buildings = m_HubQuery.ToEntityArray(Allocator.Temp);
             foreach (var building in buildings)
             {
-                if (!m_BuildingSystem.IsHub(EntityManager.GetComponentData<PrefabRef>(building).m_Prefab))
-                    continue;
-                var district = EntityManager.GetComponentData<CurrentDistrict>(building).m_District;
-                if (district == Entity.Null)
-                    continue;
-                if (!m_HubsByDistrict.TryGetValue(district, out var hubs))
-                    m_HubsByDistrict[district] = hubs = new List<Entity>();
-                hubs.Add(building);
-                found = true;
+                if (m_BuildingSystem.IsHub(EntityManager.GetComponentData<PrefabRef>(building).m_Prefab))
+                    m_Hubs.Add(building);
             }
-            return found;
+            return m_Hubs.Count > 0;
         }
 
         /// <summary>
-        /// The nearest hub of the district that can serve at least half the request, as the game asks
+        /// The nearest hub within the radius that can serve at least half the request, as the game asks
         /// of any seller (ResourceBuyerSystem.ProcessResourceBuyer), net of goods already promised to
         /// vehicles on their way.
         /// </summary>
-        private bool TryPickHub(List<Entity> hubs, Resource resource, int amountNeeded, float3 shopPosition,
+        private bool TryPickHub(Resource resource, int amountNeeded, float3 shopPosition, float radius,
             out Entity hub, out int available, out float distance)
         {
             hub = Entity.Null;
             available = 0;
-            distance = float.MaxValue;
-            foreach (var candidate in hubs)
+            distance = radius;
+            foreach (var candidate in m_Hubs)
             {
-                if (!Stores(candidate, resource))
+                var candidateDistance = math.distance(shopPosition, EntityManager.GetComponentData<Game.Objects.Transform>(candidate).m_Position);
+                if (candidateDistance > distance || !Stores(candidate, resource))
                     continue;
 
                 m_SoldThisPass.TryGetValue((candidate, resource), out var sold);
@@ -295,13 +283,9 @@ namespace SolarpunkMod.Hub
                 if (stock < math.max(amountNeeded / 2, 1))
                     continue;
 
-                var candidateDistance = math.distance(shopPosition, EntityManager.GetComponentData<Game.Objects.Transform>(candidate).m_Position);
-                if (candidateDistance < distance)
-                {
-                    hub = candidate;
-                    available = stock;
-                    distance = candidateDistance;
-                }
+                hub = candidate;
+                available = stock;
+                distance = candidateDistance;
             }
             return hub != Entity.Null;
         }

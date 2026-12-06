@@ -8,7 +8,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "vehicles", "common"))
-from vehicle_kit import (ACCENT_MASK, BODY_MASK, FRAME_MASK, LOD1_RATIO, Kit, bake_atlas,  # noqa: E402
+from vehicle_kit import (ACCENT_MASK, BODY_MASK, FRAME_MASK, LOD1_RATIO, Kit, bake_atlas, copy_textures_to_lod,  # noqa: E402
                          export_fbx, faces_outside_their_cell, joined_copy, material, reset_scene,
                          textured_material, triangles)
 
@@ -171,6 +171,7 @@ def build(out_dir, name, make, target, distance, decorate=None, street_y=-26.0):
     lod1.data.materials.append(lod0.data.materials[0])
     export_fbx([lod0], os.path.join(out_dir, name + ".fbx"))
     export_fbx([lod1], os.path.join(out_dir, f"{name}_LOD1.fbx"))
+    copy_textures_to_lod(out_dir, name, 1)
     print("TRIANGLES", name, "LOD0", triangles(lod0), "LOD1", triangles(lod1))
     print("UV_CHECK", name, "LOD0 faces outside their cell", faces_outside_their_cell(lod0),
           "LOD1", faces_outside_their_cell(lod1))

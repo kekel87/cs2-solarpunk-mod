@@ -3,7 +3,18 @@
 > Créée le 05/10/2026. Jeu **1.6.2f1** (`VersionInternal("1.6.2f1 (767.21d1) [6300.26419]")`,
 > `~/Documents/dev/cs2-decompile/src/Game/Properties/AssemblyInfo.cs:16`), moteur Unity 2022.3.71f1,
 > éditeur Unity de la chaîne d'outils 2022.3.62f2 (les deux diffèrent normalement, voir
-> `code-csharp-ecs.md`). Plugin Claude Code **cs2-modding 1.2.0** (19/09/2026, vérifié contre 1.6.2f1).
+> `code-csharp-ecs.md`). Les faits [V] du 05/10 s'appuient sur le plugin Claude Code **cs2-modding 1.2.0**
+> (19/09/2026, vérifié contre 1.6.2f1).
+>
+> **État au 01/12/2026** : jeu **1.6.4f1** (mise à jour Steam du 11/11/2026), décompilé refait en 1.6.4f1 (aucun
+> fichier clé du plan 012 n'a changé depuis 1.6.2f1, seul `GraphicsSettings.cs` bouge ; les autres [V] du 05/10 ne
+> sont pas revalidés). Plugin installé : **cs2-modding 1.5.2** (`installed_plugins.json`), qui a **retiré ses
+> fichiers de référence** depuis la 1.5.0 : `TECH/`, `MECA/` et `UIREF/` n'existent plus, restent les quatre
+> `SKILL.md` et six références (`cs2-mod-project` : build-pipeline, linux-toolchain, publishing ; `cs2-modding-setup` :
+> debug-patching-linux, debug-patching, mod-catalog ; `cs2-modding-ui` : ui-build-and-devloop). Les renvois
+> `TECH/…`, `MECA/…`, `UIREF/…` de cette base sont donc la **provenance** des faits (1.2.0), plus consultables :
+> la source de vérité est le décompilé et les `SKILL.md`. Plugin `unity-devtools` 1.4.3 installé (capture, `eval`,
+> ECS), voir `workflow-et-lecons.md` § 3 et § 8.
 >
 > Marqueurs : **[V]** vérifié (source lue, citée) · **[S]** supposé / non vérifié · date = jour de
 > la vérification. Un fait non daté vaut 05/10/2026.
@@ -26,10 +37,10 @@ modules, plus ce que notre code a établi et les leçons de nos erreurs.
 
 Chaque fichier renvoie vers le plugin par chemin. Abréviations utilisées partout :
 
-- `PLUGIN` = `~/.claude/plugins/cache/csmodding/cs2-modding/1.2.0/skills`
-- `TECH` = `PLUGIN/cs2-modding/references/technique`, `MECA` = `PLUGIN/cs2-modding/references/mechanics`
-- `UIREF` = `PLUGIN/cs2-modding-ui/references`
-- `DEC` = `~/Documents/dev/cs2-decompile/src/Game` (décompilé 1.6.2f1, `fichier.cs:ligne`)
+- `PLUGIN` = `~/.claude/plugins/cache/csmodding/cs2-modding/1.5.2/skills` (les chemins ci-dessous qui visent `TECH`, `MECA`, `UIREF` sont ceux de la 1.2.0, retirés du plugin)
+- `TECH` = `PLUGIN/cs2-modding/references/technique`, `MECA` = `PLUGIN/cs2-modding/references/mechanics` (1.2.0, **n'existent plus**)
+- `UIREF` = `PLUGIN/cs2-modding-ui/references` (1.2.0 ; seul `PLUGIN/cs2-modding-ui/references/ui-build-and-devloop.md` reste)
+- `DEC` = `~/Documents/dev/cs2-decompile/src/Game` (décompilé 1.6.4f1 depuis le 01/12/2026 ; les numéros de ligne cités datent de 1.6.2f1, `fichier.cs:ligne`)
 - `UIBUNDLE` = `~/Documents/dev/cs2-decompile/ui/index.js` (bundle UI du jeu reformaté, 140 104 lignes)
 - Registre machine du plugin : `~/.cs2-modding/setup.md`
 
@@ -40,6 +51,9 @@ prefabs, sauvegarde, mécaniques), `cs2-modding:cs2-modding-ui` (bindings, front
 dans leur domaine (leçon du 05/10, `workflow-et-lecons.md`).
 
 ## Index du plugin par module du mod
+
+> Chemins de la **1.2.0** : seuls `PLUGIN/cs2-mod-project/references/*`, `cs2-modding-setup/references/*` et `ui-build-and-devloop.md`
+> existent encore en 1.5.2. Les autres lignes servent de provenance, plus de lecture.
 
 | Module / tâche | Fichiers du plugin |
 |---|---|
@@ -67,7 +81,7 @@ dans leur domaine (leçon du 05/10, `workflow-et-lecons.md`).
 | **Build Linux** | `PLUGIN/cs2-mod-project/references/linux-toolchain.md`, `build-pipeline.md` ; chez nous : `docs/modding-linux.md` |
 | **Publication Paradox Mods** | `PLUGIN/cs2-mod-project/references/publishing.md` |
 | **Mods open source à lire pour un problème** | `PLUGIN/cs2-modding-setup/references/mod-catalog.md` ; chez nous : `docs/references/bonnes-pratiques-modding.md` |
-| **Débogueur, inspection en jeu** | `PLUGIN/cs2-modding-setup/references/debug-patching-linux.md` (patch **non installé** au 05/10 : `Debug patch: (none)` dans le registre) |
+| **Débogueur, inspection en jeu** | `PLUGIN/cs2-modding-setup/references/debug-patching-linux.md` (patch **non installé** au 05/10, **installé et permanent depuis le 01/12/2026** : `scripts/cs2/debug-patch.sh`, `docs/modding-linux.md`) |
 
 Lire un marqueur du plugin : `VOLATILE:` = vrai à 1.6.2f1, peut bouger, l'endroit à revérifier est
 nommé ; `UNVERIFIED:` = piste, à confirmer avant de bâtir dessus (`PLUGIN/cs2-modding/SKILL.md`,

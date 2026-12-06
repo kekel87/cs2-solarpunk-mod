@@ -1,6 +1,7 @@
 # Mécaniques du jeu établies et consommées par le mod
 
-> 05/10/2026, jeu 1.6.2f1. Abréviations : `README.md` (`DEC` = décompilé `src/Game`, `MECA` =
+> 05/10/2026, jeu 1.6.2f1 ; complété le 01/12/2026 (recherche hub modulaire, décompilé 1.6.4f1 : aucun fichier
+> du plan 012 n'a changé). Abréviations : `README.md` (`DEC` = décompilé `src/Game`, `MECA` =
 > références mécaniques du plugin). [V] vérifié dans le décompilé (date) · [S] supposé.
 > Résumé seulement : le détail est dans le plan cité et dans le fichier du plugin.
 
@@ -29,6 +30,19 @@
 - Véhicules du hub (lot C, codé non recetté) : nos 4 modèles importés (électriques, 20/18/45/60 km/h,
   capacités 500/1000/2000/4000), verrouillés pour le hub, repli sur la moto vanilla
   (`Hub/HubVehicleModels.cs`) ; le prefab se retrouve par nom, pas par `PrefabID` (voir `assets-3d.md`).
+- **Plafond de stock par ressource d'une gare = `StorageLimit / N`** (N = ressources échangées), pas
+  `/ 2 / N` (`StorageCompanySystem.cs:286-291, 1058`) ; sous ~100 000 par ressource, la gare réexporte ce
+  qu'elle importe (seuils `:1186-1190`). Une gare sans ligne cargo ne formule aucune requête d'import
+  (`:1222-1226`) [V 01/12 ; effet en jeu à mesurer, plan 012].
+- **Cloner un prefab de bâtiment emporte ses identités** : `Localization` (le nom du clone l'emporte sur
+  `Assets.NAME`, `NameSystem.cs:390-428`) et `BuildingProperties` + `CompanyObject` (le bâtiment devient un
+  bien à louer, une société locataire emménage : pétrole brut chez le clone Tigon, `BuildingProperties.cs:34-37,
+  48-82`, `CompanyObject.cs:32-45`). Un prefab **neuf** n'a ni l'un ni l'autre : panneau de gare cargo simple
+  (`StorageSection` affiche un stock cargo sans société) [V 01/12 ; panneau d'un hub neuf vérifié en jeu 01/12].
+- **Exigence de route d'un bâtiment créé par code** : `RequireRoad` est posé dès qu'il a des travailleurs
+  (`BuildingInitializeSystem.cs:245`), des déchets (`:236`) ou des réseaux non fournis par ses sous-réseaux
+  (`:281-283`) ; sinon une gare cargo reçoit `RequireAccess` (`:285-287`) [V 01/12]. Une **rue piétonne** comme
+  raccordement (souhait de l'humain, decision-033) : non vérifiée [S].
 - Plugin : `MECA/economy-and-companies/trade-and-restocking.md`, `economy-and-companies.md`.
 
 ## Dépôts, énergie, sélection des véhicules
@@ -65,10 +79,29 @@
   mettre `UIObjectData.m_Group` (`Rail/NonElectricRailCategorySystem.MoveNonElectricAssets`).
 - Un prefab verrouillé s'affiche grisé (`ToolbarUISystem.cs:380`) ; `Locked` est **sauvegardé** →
   ne pas verrouiller du vanilla [V plan 003].
+- **Le jeu ne rend aucune vignette à l'exécution** : `ImageSystem.GetThumbnail` renvoie `UIObject.m_Icon` si
+  renseigné, sinon `thumbnail://…`, simple recherche dans un cache d'atlas rempli par les assets du jeu
+  (`ImageSystem.cs:101-116`, `ThumbnailCache.cs:221-230`). Un prefab neuf, renommé ou cloné sans `m_Icon` a une
+  vignette **vide** ; déplacer son groupe n'y change rien [V 01/12]. Icône : `coui://ui-mods/images/<fichier>`
+  (dossier `images` du mod) ou SVG du jeu `Media/Game/Icons/<nom>.svg` (chemin à vérifier : deux icônes SVG
+  du plan 012 s'affichaient en cube noir le 01/12 [constat en jeu, cause non établie]).
+- **Locales** : un prefab sans `ServiceUpgrade` = `Assets.NAME[<nom>]` / `Assets.DESCRIPTION[<nom>]` ; **avec**
+  `ServiceUpgrade` (extension) = `Assets.UPGRADE_NAME` / `UPGRADE_DESCRIPTION` (`PrefabUISystem.cs:1498-1531`) ;
+  définir **aussi** `Assets.NAME` pour les infobulles ; un onglet = `SubServices.NAME[<nom>]`
+  (`Assets.SUB_SERVICE_DESCRIPTION` pour la description) [V 01/12].
 - Plugin : `MECA/city-state-and-progression/unlocking.md`, `TECH/custom-tools/toolbar-position.md`.
 
 ## Améliorations de service (`ServiceUpgrade`)
 
+- **Deux familles** [V 01/12, recherche hub modulaire § 1.1] : l'**extension** (`BuildingExtensionPrefab` +
+  `ServiceUpgrade`, `UIObject` obligatoire) est posée en un clic par `UpgradeToolSystem` à une position **fixe**
+  du parent (`UpgradeToolSystem.cs:255-271`), sans lot ni route ; n'étant pas un `Building`, elle ne déclenche
+  **aucune alerte d'accès** (`ConnectionWarningSystem.cs:596`). Le **sous-bâtiment** (`BuildingPrefab` +
+  `ServiceUpgrade`) a son propre lot, collé au parent par `ObjectToolSystem` (mode `Upgrade`), et hérite des
+  alertes d'accès si le parent exige route ou accès (`:608-617`). Les extensions ne sont pas dans la barre
+  d'outils (`ToolbarUISystem.cs:417`) : menu d'améliorations du parent seulement.
+- **Unicité par prefab d'extension** : un parent porte **une fois chaque** extension, mais **plusieurs
+  extensions différentes** (`UpgradeMenuUISystem.cs:348-363`) ; « une seule extension par parent » est faux.
 - `ServiceUpgrade.m_Buildings` = bâtiments hôtes acceptés (`ServiceUpgrade.cs:17`), autorisé sur
   `BuildingPrefab` (`:8-14`) ; à la pose, `ServiceUpgradeSystem` ajoute à l'**hôte** les composants
   déclarés par `IServiceUpgrade.GetUpgradeComponents` (`ServiceUpgradeSystem.cs:146-153`) [V plan 008].

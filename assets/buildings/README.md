@@ -17,8 +17,7 @@ texte) et des aperçus adaptés (3/4 avant, 3/4 arrière, dessus, masque).
 
 ```sh
 REPO=$(git rev-parse --show-toplevel)
-flatpak run --filesystem="$REPO" org.blender.Blender --background \
-  --python "$REPO/assets/buildings/local-hub/build.py"
+blender --background --python "$REPO/assets/buildings/local-hub/build.py"
 ```
 
 Sortie : `<Nom>.fbx`, `<Nom>_LOD1.fbx`, `_BaseColor`, `_ControlMask`, `_MaskMap`, `_Normal`,

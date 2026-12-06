@@ -6,6 +6,11 @@ updated: 2026-10-05
 
 # Plan 007 — Local Hub (jalon 2 « Quartier sans camion »)
 
+> **Mise à jour du 06/12/2026 (plan 012, decision 036).** La portée de la vente n'utilise **plus le district** : tout
+> commerce à moins de 600 m d'un hub y achète (rayon réglable). Les mentions « district du hub » et `CurrentDistrict`
+> plus bas décrivent l'ancienne règle. Le hub n'est plus un clone de `CargoTrainTerminal01` mais un prefab neuf à nous
+> avec une extension « Quai fret » (plan 012). Vente vue marcher en jeu le 06/12 : 3 vélos-cargo, 2 kei trucks.
+
 > **Mise à jour du 05/10/2026 (dev des lots A et B, à l'aveugle).**
 > - **Bloquant levé par une décision de l'humain (piste 1)** : le jeu refuse une gare comme vendeur
 >   d'un commerce (`ProcessResourceBuyer` exige `PropertyRenter`, `ResourceBuyerSystem.cs:587-589`,
@@ -305,8 +310,8 @@ Les étapes des lots B et C seront détaillées dans leur propre plan, après la
 - **Réécrire aussi `PathInformation.m_Distance`** (et `m_TotalCost` s'il sert) vers le hub : sinon
   `SalesEvent.m_Distance` garde le trajet vers l'ancien vendeur (`ResourceBuyerSystem.cs:~640`).
 - **Ressources du hub** : une gare ne stocke que ses `m_TradedResources`
-  (`CargoTransportStation.cs:94-101`), plafond `StorageLimit / 2 / N` par ressource
-  (`StorageCompanySystem.cs:501`). Le clone liste les ressources achetées par les commerces
+  (`CargoTransportStation.cs:94-101`), plafond `StorageLimit / N` par ressource
+  (`StorageCompanySystem.cs:286-291, 1058` ; corrigé le 01/12/2026, ce plan écrivait `/ 2 / N` d'après `:501`). Le clone liste les ressources achetées par les commerces
   (à relever dans les `IndustrialProcessData` des commerces) ; `StorageLimit` doublé si N > 10.
   Un hub de quartier couvre une partie des ressources : la description le dit au joueur.
 - **Lots B/C — quantité par voyage** : aligner `m_AmountNeeded` sur la capacité du petit véhicule

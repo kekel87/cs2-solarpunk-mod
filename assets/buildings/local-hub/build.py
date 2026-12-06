@@ -22,6 +22,7 @@ HALL_FRONT, HALL_BACK = -11.0, 7.0
 WALL_TOP = DOCK + 6.0
 TOOTH_RISE = 2.0
 PLATFORM_EDGE = 11.0            # track axis at y = 14
+TRACK_BED = (PLATFORM_EDGE, 17.5)  # left unpaved: the track sub-net lies on the ground there
 CANOPY_BACK = 19.0
 CANOPY_Z = WALL_TOP + 0.6
 
@@ -36,7 +37,8 @@ def make(kit, p):
 
 
 def ground_and_dock(kit, p):
-    kit.slab("Lot", -HALF_WIDTH, HALF_WIDTH, FRONT, BACK, 0.0, GROUND, p.paving)
+    kit.slab("Lot", -HALF_WIDTH, HALF_WIDTH, FRONT, TRACK_BED[0], 0.0, GROUND, p.paving)
+    kit.slab("LotBack", -HALF_WIDTH, HALF_WIDTH, TRACK_BED[1], BACK, 0.0, GROUND, p.paving)
     kit.slab("HallFloor", -HALL_X, HALL_X, HALL_FRONT - 1.0, HALL_BACK, GROUND, DOCK, p.concrete)
     kit.slab("Platform", -HALF_WIDTH, HALF_WIDTH, HALL_BACK, PLATFORM_EDGE, GROUND, DOCK, p.concrete)
     kit.slab("PlatformEdge", -HALF_WIDTH, HALF_WIDTH, PLATFORM_EDGE - 0.4, PLATFORM_EDGE, DOCK, DOCK + 0.02, p.safety)

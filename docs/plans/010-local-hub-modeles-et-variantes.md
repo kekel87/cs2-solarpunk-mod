@@ -1,8 +1,10 @@
 ---
-status: in-progress
+status: abandoned
 created: 2026-10-05
-updated: 2026-10-05
+updated: 2026-12-06
 ---
+
+> **Abandonné le 06/12/2026** (décision de l'humain, « ok » au /next) : remplacé par le plan 012 (prefab neuf et extension « Quai fret »). Les clones de gares entières ont échoué à la recette du 06/10 et les variantes n'ont jamais été recettées ; seul le modèle `SolarpunkLocalHub01` est repris. Graphe : `decision-038`.
 
 # Plan 010 — Local Hub : notre modèle 3D et ses variantes (train)
 

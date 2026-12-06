@@ -1,10 +1,10 @@
-using System.Collections.Generic;
 using System.Linq;
 using Colossal.Mathematics;
 using Colossal.Serialization.Entities;
 using Game;
 using Game.Economy;
 using Game.Prefabs;
+using SolarpunkMod.Station;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -12,35 +12,45 @@ using Unity.Mathematics;
 namespace SolarpunkMod.Hub
 {
     /// <summary>
-    /// The Local Hub buildings, train only: small on the surface, small underground and large urban
-    /// (underground track). With our asset pack and Tigon's Rail Infrastructure, each one is Tigon's
-    /// compact cargo train station dressed in our model, its track moved under our quay; without them
-    /// the small hub falls back to a copy of the vanilla cargo train terminal, and the other two are
-    /// not offered. Placed hubs keep their prefab name: without the mod they load as missing objects.
+    /// The Local Hub, a building of our own (plan 012): our model with only the components of a
+    /// neighbourhood cargo station, in a "Solarpunk" tab of the Transportation menu. Rail is an
+    /// extension added from its panel, the freight quay: a track along the back of the lot and a cargo
+    /// train stop, loading into the hub's storage. Built from vanilla prefabs only; without our asset
+    /// pack there is no hub, and placed hubs load as missing objects.
     /// Never updated: it only hooks the game preload, so the prefabs exist before a save is read.
     /// </summary>
     public partial class LocalHubBuildingSystem : GameSystemBase
     {
         public const string PrefabName = "SolarpunkLocalHub";
-        public const string UndergroundPrefabName = "SolarpunkLocalHubUnderground";
-        public const string LargePrefabName = "SolarpunkLocalHubLarge";
+        public const string FreightQuayPrefabName = "SolarpunkLocalHubFreightQuay";
+        public const string CategoryName = "SolarpunkCategory";
 
-        private const string TerminalTemplateName = "CargoTrainTerminal01";
-        // Tigon's Rail Infrastructure (optional): the only compact cargo train station, and a station
-        // whose track runs in a tunnel.
-        private const string CompactTemplateName = "Mini Train Oil Station";
-        private const string TunnelTemplateName = "TO_UndergroundRailStation01";
-        // Vanilla icon, so the hub does not look like the cargo terminal next to it in the toolbar.
-        private const string Icon = "Media/Game/Icons/DeliveryVan.svg";
-        private const float TunnelDepth = -20f;
+        private const string ModelName = "SolarpunkLocalHub01";
+        private const string TerminalTracksName = "CargoTrainTerminal01 Extra Tracks";
+        private const string HubIcon = "Media/Game/Icons/DeliveryVan.svg";
+        private const string FreightQuayIcon = "Media/Game/Icons/CargoTrain.svg";
+        private const string CategoryIcon = "Media/Game/Icons/Trees.svg";
 
-        // Track positions follow assets/buildings/README.md (game z = − Blender y).
-        private static readonly HubVariant Small = new HubVariant(PrefabName, "SolarpunkLocalHub01", 4, 5, -14f, 20f, false, 1, 0);
-        private static readonly HubVariant Underground = new HubVariant(UndergroundPrefabName, "SolarpunkLocalHubUnderground01", 3, 4, 0f, 40f, true, 1, 1);
-        private static readonly HubVariant Large = new HubVariant(LargePrefabName, "SolarpunkLocalHubLarge01", 4, 4, 5f, 40f, true, 2, 2);
+        // Lot of our model, street side on +z; the quay runs along the back (assets/buildings/README.md).
+        private const int LotWidth = 4;
+        private const int LotDepth = 5;
+        private const float TrackZ = -14f;
+        // Past the lot on both sides, so the player can connect the track.
+        private const float TrackHalfLength = 20f;
+
+        // Balancing from plan 012 (game-designer, 01/12/2026): goods shops sell, no mail, no raw materials.
+        private static readonly ResourceInEditor[] ShopGoods =
+        {
+            ResourceInEditor.ConvenienceFood, ResourceInEditor.Food, ResourceInEditor.Beverages,
+            ResourceInEditor.Textiles, ResourceInEditor.Paper, ResourceInEditor.Furniture,
+            ResourceInEditor.Electronics, ResourceInEditor.Pharmaceuticals, ResourceInEditor.Plastics,
+            ResourceInEditor.Chemicals,
+        };
 
         private PrefabSystem m_PrefabSystem;
-        private readonly List<PrefabBase> m_Hubs = new List<PrefabBase>();
+        private PrefabBase m_Hub;
+        // Built once per session, even when a step failed: a retry would register the same names again.
+        private bool m_Attempted;
 
         protected override void OnCreate()
         {
@@ -52,227 +62,184 @@ namespace SolarpunkMod.Hub
         {
         }
 
-        /// <summary>Whether a building prefab is one of the Local Hubs.</summary>
+        /// <summary>Whether a building prefab is the Local Hub.</summary>
         public bool IsHub(Entity prefab)
         {
-            foreach (var hub in m_Hubs)
-            {
-                if (m_PrefabSystem.TryGetEntity(hub, out var entity) && entity == prefab)
-                    return true;
-            }
-            return false;
+            return m_Hub != null && m_PrefabSystem.TryGetEntity(m_Hub, out var entity) && entity == prefab;
         }
 
-        public bool AnyHub => m_Hubs.Count > 0;
+        public bool AnyHub => m_Hub != null;
 
         protected override void OnGamePreload(Purpose purpose, GameMode mode)
         {
             base.OnGamePreload(purpose, mode);
-            if (m_Hubs.Count > 0)
+            if (m_Attempted)
                 return;
+            m_Attempted = true;
 
-            var buildings = FindBuildings(CompactTemplateName, TunnelTemplateName,
-                Small.ModelName, Underground.ModelName, Large.ModelName);
-            buildings.TryGetValue(CompactTemplateName, out var compact);
-            buildings.TryGetValue(TunnelTemplateName, out var tunnel);
-            var tunnelTrack = tunnel != null ? FindTrack(tunnel, underground: true) : null;
-            m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingPrefab), TerminalTemplateName), out var terminal);
+            var model = FindBuilding(ModelName);
+            m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingPrefab), CargoUpgradeCloner.TemplateName), out var terminal);
+            m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingExtensionPrefab), TerminalTracksName), out var terminalTracks);
+            if (model == null || terminal == null || terminalTracks == null)
+            {
+                Mod.Log.Info($"Local Hub not available, missing: {(model == null ? $"{ModelName} (Solarpunk asset pack) " : "")}" +
+                    $"{(terminal == null ? CargoUpgradeCloner.TemplateName + " " : "")}{(terminalTracks == null ? TerminalTracksName : "")}");
+                return;
+            }
 
-            Register(TryBuild(Small, compact, tunnelTrack, terminal, buildings) ?? BuildFromTerminal(terminal));
-            Register(TryBuild(Underground, compact, tunnelTrack, terminal, buildings));
-            Register(TryBuild(Large, compact, tunnelTrack, terminal, buildings));
+            if (terminal.GetComponent<UIObject>()?.m_Group is not UIAssetCategoryPrefab terminalCategory)
+            {
+                Mod.Log.Warn($"Local Hub not available: {CargoUpgradeCloner.TemplateName} is in no menu tab");
+                return;
+            }
+            var category = BuildCategory(terminalCategory);
+            if (!Register(category))
+                return;
+            var hub = BuildHub((BuildingPrefab)model, terminal, category);
+            if (!Register(hub))
+                return;
+            m_Hub = hub;
+            var freightQuay = BuildFreightQuay(terminalTracks, hub);
+            if (freightQuay != null)
+                Register(freightQuay);
         }
 
-        /// <summary>Building prefabs by name: imported assets cannot be found by PrefabID, which also compares their asset hash.</summary>
-        private Dictionary<string, PrefabBase> FindBuildings(params string[] names)
+        /// <summary>Imported assets cannot be found by PrefabID, which also compares their asset hash.</summary>
+        private PrefabBase FindBuilding(string name)
         {
-            var found = new Dictionary<string, PrefabBase>();
             using var query = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<BuildingData>(), ComponentType.ReadOnly<PrefabData>());
             using var entities = query.ToEntityArray(Allocator.Temp);
             foreach (var entity in entities)
             {
-                var name = m_PrefabSystem.GetPrefabName(entity);
-                if (names.Contains(name) && !found.ContainsKey(name))
-                    found[name] = m_PrefabSystem.GetPrefab<PrefabBase>(entity);
+                if (m_PrefabSystem.GetPrefabName(entity) == name)
+                    return m_PrefabSystem.GetPrefab<PrefabBase>(entity);
             }
-            return found;
+            return null;
         }
 
-        private PrefabBase TryBuild(HubVariant variant, PrefabBase compact, ObjectSubNetInfo tunnelTrack, PrefabBase terminal,
-            Dictionary<string, PrefabBase> buildings)
+        /// <summary>Our tab in the Transportation menu, next to the cargo terminal's.</summary>
+        private static UIAssetCategoryPrefab BuildCategory(UIAssetCategoryPrefab terminalCategory)
         {
-            var missing = new List<string>();
-            if (compact == null)
-                missing.Add($"{CompactTemplateName} (Tigon's Rail Infrastructure)");
-            if (!buildings.TryGetValue(variant.ModelName, out var model))
-                missing.Add($"{variant.ModelName} (Solarpunk asset pack)");
-            if (variant.IsUnderground && tunnelTrack == null)
-                missing.Add($"{TunnelTemplateName} tunnel track (Tigon's Rail Infrastructure)");
-            if (missing.Count > 0)
-            {
-                Mod.Log.Info($"Local Hub: {variant.PrefabName} not built, missing {string.Join(", ", missing)}");
-                return null;
-            }
+            var category = PrefabBase.Create<UIAssetCategoryPrefab>(CategoryName);
+            category.m_Menu = terminalCategory.m_Menu;
+            var uiObject = category.AddComponent<UIObject>();
+            uiObject.m_Icon = CategoryIcon;
+            uiObject.m_Priority = terminalCategory.GetComponent<UIObject>().m_Priority + 1;
+            return category;
+        }
 
-            var templateTrack = FindTrack(compact, underground: false);
-            if (templateTrack == null)
-            {
-                Mod.Log.Warn($"Local Hub: {variant.PrefabName} not built, no train track in {CompactTemplateName}");
-                return null;
-            }
+        /// <summary>
+        /// A new prefab with our model's meshes and lot, and only the components a neighbourhood cargo
+        /// station needs: no track (the freight quay brings it), no markers or areas (pedestrians and
+        /// trucks use the street front, like a shop), no company renting it.
+        /// </summary>
+        private static BuildingPrefab BuildHub(BuildingPrefab model, PrefabBase terminal, UIGroupPrefab category)
+        {
+            var hub = PrefabBase.Create<BuildingPrefab>(PrefabName);
+            hub.m_Meshes = model.m_Meshes;
+            hub.m_LotWidth = LotWidth;
+            hub.m_LotDepth = LotDepth;
 
-            var hub = compact.Clone(variant.PrefabName);
-            hub.Remove<ObsoleteIdentifiers>();
-            hub.Remove<AssetPackItem>();
-            hub.Remove<ObjectSubAreas>();
-            hub.Remove<BuildingTerraformOverride>();
-            var building = (BuildingPrefab)hub;
-            building.m_Meshes = ((ObjectGeometryPrefab)model).m_Meshes;
-            building.m_LotWidth = variant.LotWidth;
-            building.m_LotDepth = variant.LotDepth;
-            StockShopGoods(hub, variant, terminal);
-            DressUp(hub, variant);
+            hub.AddComponentFrom(terminal.GetComponent<ServiceObject>());
+            hub.AddComponentFrom(terminal.GetComponent<CityServiceBuilding>());
 
-            var trackY = variant.IsUnderground ? TunnelDepth : 0f;
-            MoveTrack(hub, variant, variant.IsUnderground ? tunnelTrack : templateTrack, trackY);
-            var stopOffset = new float3(0f, trackY, variant.TrackZ - templateTrack.m_BezierCurve.a.z);
-            var kept = KeepFunctionalSubObjects(hub, stopOffset);
-            Mod.Log.Info($"Local Hub: {variant.PrefabName} built from {CompactTemplateName} + {variant.ModelName}, " +
-                $"track at z={variant.TrackZ} y={trackY}, kept sub-objects: {string.Join(", ", kept)}");
+            var placeable = hub.AddComponent<PlaceableObject>();
+            placeable.m_ConstructionCost = 60000;
+            placeable.m_XPReward = 120;
+
+            var consumption = hub.AddComponent<ServiceConsumption>();
+            consumption.m_Upkeep = 6000;
+            consumption.m_ElectricityConsumption = 2000;
+            consumption.m_WaterConsumption = 200;
+            consumption.m_GarbageAccumulation = 100;
+
+            var workplace = hub.AddComponent<Workplace>();
+            workplace.m_Workplaces = 8;
+            workplace.m_Complexity = WorkplaceComplexity.Simple;
+            workplace.m_EveningShiftProbability = 0.25f;
+            workplace.m_NightShiftProbability = 0f;
+
+            var station = hub.AddComponentFrom(terminal.GetComponent<CargoTransportStation>());
+            station.m_TradedResources = (ResourceInEditor[])ShopGoods.Clone();
+            // No trucks of its own: goods arrive by train or by the senders' trucks.
+            station.transports = 0;
+
+            hub.AddComponent<StorageLimit>().storageLimit = 120000 * ShopGoods.Length;
+
+            var uiObject = hub.AddComponent<UIObject>();
+            uiObject.m_Group = category;
+            uiObject.m_Icon = HubIcon;
+            Mod.Log.Info($"Local Hub: {PrefabName} built on {ModelName}, components: {string.Join(", ", hub.components.Select(component => component.GetType().Name))}");
             return hub;
         }
 
         /// <summary>
-        /// Tigon's compact station only trades oil: give the hub the goods and storage of the vanilla
-        /// cargo train terminal, which shops can use.
+        /// The extension added from the hub's panel: a train track along the back of the lot and the
+        /// vanilla integrated cargo train stop on it, taken from the cargo terminal's extra tracks.
         /// </summary>
-        private static void StockShopGoods(PrefabBase hub, HubVariant variant, PrefabBase terminal)
+        private static PrefabBase BuildFreightQuay(PrefabBase terminalTracks, BuildingPrefab hub)
         {
-            if (terminal == null
-                || !terminal.TryGet<CargoTransportStation>(out var terminalStation)
-                || !hub.TryGet<CargoTransportStation>(out var hubStation))
+            var templateTrack = terminalTracks.GetComponent<ObjectSubNets>().m_SubNets
+                .FirstOrDefault(subNet => subNet.m_NetPrefab is TrackPrefab track && track.m_TrackType == Game.Net.TrackTypes.Train);
+            var templateStop = terminalTracks.GetComponent<ObjectSubObjects>().m_SubObjects
+                .FirstOrDefault(subObject => subObject.m_Object.Has<TransportStop>());
+            if (templateTrack == null || templateStop == null)
             {
-                Mod.Log.Warn($"Local Hub: {variant.PrefabName} keeps {CompactTemplateName}'s goods, no {TerminalTemplateName} to copy from");
-                return;
-            }
-            hubStation.m_TradedResources = (ResourceInEditor[])terminalStation.m_TradedResources.Clone();
-            if (terminal.TryGet<StorageLimit>(out var terminalStorage) && hub.TryGet<StorageLimit>(out var hubStorage))
-                hubStorage.storageLimit = terminalStorage.storageLimit * variant.StorageFactor;
-        }
-
-        /// <summary>The template's train track, the one in a tunnel or the one on the surface.</summary>
-        private static ObjectSubNetInfo FindTrack(PrefabBase template, bool underground)
-        {
-            if (!template.TryGet<ObjectSubNets>(out var subNets) || subNets.m_SubNets == null)
-                return null;
-            return subNets.m_SubNets.FirstOrDefault(subNet =>
-                subNet.m_NetPrefab is TrackPrefab track && track.m_TrackType == Game.Net.TrackTypes.Train
-                && subNet.m_BezierCurve.a.y < TunnelDepth / 2 == underground);
-        }
-
-        /// <summary>
-        /// Puts the train track straight along our quay, past the lot on both sides to connect it;
-        /// an underground hub takes the tunnel track (and its required net pieces) instead.
-        /// </summary>
-        private static void MoveTrack(PrefabBase hub, HubVariant variant, ObjectSubNetInfo trackSource, float trackY)
-        {
-            var subNets = hub.GetComponent<ObjectSubNets>();
-            foreach (var subNet in subNets.m_SubNets)
-            {
-                if (!(subNet.m_NetPrefab is TrackPrefab track) || track.m_TrackType != Game.Net.TrackTypes.Train)
-                    continue;
-                var start = new float3(-variant.TrackHalfLength, trackY, variant.TrackZ);
-                var end = new float3(variant.TrackHalfLength, trackY, variant.TrackZ);
-                subNet.m_NetPrefab = trackSource.m_NetPrefab;
-                subNet.m_Upgrades = trackSource.m_Upgrades;
-                subNet.m_BezierCurve = new Bezier4x3(start, math.lerp(start, end, 1f / 3f), math.lerp(start, end, 2f / 3f), end);
-            }
-        }
-
-        /// <summary>
-        /// Keeps the transport stops (moved along with the track) and the markers vehicles use; drops
-        /// the template's decor, which belongs to its own model. Returns what was kept, for the log.
-        /// </summary>
-        private static List<string> KeepFunctionalSubObjects(PrefabBase hub, float3 stopOffset)
-        {
-            var kept = new List<string>();
-            if (!hub.TryGet<ObjectSubObjects>(out var subObjects) || subObjects.m_SubObjects == null)
-                return kept;
-            var functional = new List<ObjectSubObjectInfo>();
-            foreach (var subObject in subObjects.m_SubObjects)
-            {
-                var isStop = subObject.m_Object.Has<TransportStop>();
-                if (!isStop && !(subObject.m_Object is MarkerObjectPrefab))
-                    continue;
-                if (isStop)
-                    subObject.m_Position += stopOffset;
-                functional.Add(subObject);
-                kept.Add(subObject.m_Object.name);
-            }
-            subObjects.m_SubObjects = functional.ToArray();
-            return kept;
-        }
-
-        private static void DressUp(PrefabBase hub, HubVariant variant)
-        {
-            if (!hub.TryGet<UIObject>(out var uiObject))
-                return;
-            uiObject.m_Icon = Icon;
-            uiObject.m_Priority += variant.ToolbarOrder;
-        }
-
-        /// <summary>The fallback small hub: a copy of the vanilla cargo train terminal, as before our model.</summary>
-        private static PrefabBase BuildFromTerminal(PrefabBase terminal)
-        {
-            if (terminal == null)
-            {
-                Mod.Log.Error($"Local Hub not available: no {TerminalTemplateName} prefab");
+                Mod.Log.Warn($"Local Hub: no freight quay, no train track or stop in {terminalTracks.name}");
                 return null;
             }
-            var hub = terminal.Clone(PrefabName);
-            hub.Remove<ObsoleteIdentifiers>();
-            DressUp(hub, Small);
-            Mod.Log.Info($"Local Hub: {PrefabName} uses the {TerminalTemplateName} model");
-            return hub;
-        }
 
-        private void Register(PrefabBase hub)
-        {
-            if (hub == null)
-                return;
-            // DuplicatePrefab ignores AddPrefab's result: clone and register by hand instead.
-            if (m_PrefabSystem.AddPrefab(hub))
-                m_Hubs.Add(hub);
-            else
-                Mod.Log.Error($"Could not register the {hub.name} building");
-        }
+            var freightQuay = PrefabBase.Create<BuildingExtensionPrefab>(FreightQuayPrefabName);
 
-        private sealed class HubVariant
-        {
-            public readonly string PrefabName;
-            public readonly string ModelName;
-            public readonly int LotWidth;
-            public readonly int LotDepth;
-            public readonly float TrackZ;
-            public readonly float TrackHalfLength;
-            public readonly bool IsUnderground;
-            public readonly int StorageFactor;
-            // Added to the toolbar priority, to list the hubs from the smallest.
-            public readonly int ToolbarOrder;
+            var upgrade = freightQuay.AddComponent<ServiceUpgrade>();
+            upgrade.m_Buildings = new[] { hub };
+            upgrade.m_UpgradeCost = 25000;
+            upgrade.m_XPReward = 50;
 
-            public HubVariant(string prefabName, string modelName, int lotWidth, int lotDepth, float trackZ,
-                float trackHalfLength, bool isUnderground, int storageFactor, int toolbarOrder)
+            var consumption = freightQuay.AddComponent<ServiceConsumption>();
+            consumption.m_Upkeep = 2500;
+            consumption.m_ElectricityConsumption = 1000;
+            consumption.m_GarbageAccumulation = 1;
+
+            var workplace = freightQuay.AddComponent<Workplace>();
+            workplace.m_Workplaces = 2;
+            workplace.m_Complexity = WorkplaceComplexity.Simple;
+
+            var start = new float3(-TrackHalfLength, 0f, TrackZ);
+            var end = new float3(TrackHalfLength, 0f, TrackZ);
+            freightQuay.AddComponent<ObjectSubNets>().m_SubNets = new[]
             {
-                PrefabName = prefabName;
-                ModelName = modelName;
-                LotWidth = lotWidth;
-                LotDepth = lotDepth;
-                TrackZ = trackZ;
-                TrackHalfLength = trackHalfLength;
-                IsUnderground = isUnderground;
-                StorageFactor = storageFactor;
-                ToolbarOrder = toolbarOrder;
-            }
+                new ObjectSubNetInfo
+                {
+                    m_NetPrefab = templateTrack.m_NetPrefab,
+                    m_Upgrades = templateTrack.m_Upgrades,
+                    m_BezierCurve = new Bezier4x3(start, math.lerp(start, end, 1f / 3f), math.lerp(start, end, 2f / 3f), end),
+                },
+            };
+
+            // The stop keeps its offset from the template's track.
+            freightQuay.AddComponent<ObjectSubObjects>().m_SubObjects = new[]
+            {
+                new ObjectSubObjectInfo
+                {
+                    m_Object = templateStop.m_Object,
+                    m_Position = new float3(0f, templateStop.m_Position.y, TrackZ + templateStop.m_Position.z - templateTrack.m_BezierCurve.a.z),
+                    m_Rotation = templateStop.m_Rotation,
+                    m_ParentMesh = -1,
+                },
+            };
+
+            freightQuay.AddComponent<UIObject>().m_Icon = FreightQuayIcon;
+            Mod.Log.Info($"Local Hub: {FreightQuayPrefabName} built, track {templateTrack.m_NetPrefab.name} at z={TrackZ}, stop {templateStop.m_Object.name}");
+            return freightQuay;
+        }
+
+        private bool Register(PrefabBase prefab)
+        {
+            if (m_PrefabSystem.AddPrefab(prefab))
+                return true;
+            Mod.Log.Error($"Could not register the {prefab.name} prefab");
+            return false;
         }
     }
 }
