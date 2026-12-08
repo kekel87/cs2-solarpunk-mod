@@ -40,3 +40,16 @@ NIMBY Rails : carte du monde OSM, rail, Linux, modding non trouvé. Workers & Re
 
 Le plus court vers « réparer une ville réelle » reste CS2 : OSM Importer (routes, rail, zonage) sur une carte
 vierge, puis notre mod par-dessus. À tester en 1.7 avant tout ; Michaël décide si on en fait un jalon.
+
+## Idée de Michaël (08/12/2026) : un « Junxions » pour CS2, plus tard
+
+Pas maintenant ; peut-être un **second mod**. L'idée : une fenêtre « Map import » comme celle de Junxions :
+- latitude et longitude ;
+- largeur et hauteur en carrés ;
+- source du relief (EU-DEM), peinture du terrain, infrastructures, calque ;
+- taille et résolution du terrain.
+
+Elle afficherait une carte OSM découpée en carrés numérotés, qu'on importe ou réimporte un par un (+ pour
+ajouter, − pour retirer). Dans CS2, l'import poserait le **relief, les routes et le rail, et les zones** déduites
+de l'usage du sol OSM. Junxions place même les bâtiments. OSM Export (mod CS2) semble abandonné ; OSM Importer
+(144297) est le précédent le plus proche, à étudier avant tout plan.

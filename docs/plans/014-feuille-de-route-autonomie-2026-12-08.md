@@ -99,22 +99,28 @@ jusqu'au bout de la roadmap de `docs/design.md` (jalon Final), en gardant le mod
    (consigne ou correctif), options du mod, textes FR/EN, description et vignette Paradox Mods.
    **Publication : Michaël décide** (AccessLevel reste Private).
 
-## Phase C : jalon 4, cargo tram
+## Suite, ordre revu avec Michaël le 08/12 (soir)
 
-Plan dédié : ligne, arrêt et véhicule tram clonés en mode cargo, quai tram du hub. Test : un tram de marchandises
-livre un hub depuis une gare.
+Faisabilité : `docs/references/faisabilite-feuille-de-route-2026-12-08.md`. Modules : `docs/design.md`.
 
-## Phase D : jalon 5, quartier sans voiture
-
-Filtre modal par district, vélo-cargo (module 5, hybride pistes / trottoirs / rues piétonnes), sociétés de
-logistique douce (module 12) si le temps le permet. Puis jalon 5 bis : tester Grid Road Generator en dépendance
-(question pour Michaël avant de la déclarer).
-
-## Phase E : compost et tri (module 14), gare fret unique à sélecteur (module 11)
-
-## Phase F : jalons 6 et 7 (chaleur et énergie, eaux pluviales), puis jalon Final (scénario)
-
-Gros chantiers de recherche : chaque jalon commence par une version minimale démontrable.
+- **C1, plan 019 : gamme de hubs.** Essais en jeu d'abord (route souterraine pour camions, quai voyageurs
+  souterrain), puis relais sans rail, hub souterrain (modèle existant), grand hub multimodal, quai bus, accès
+  camions souterrain.
+- **C2 : gares et quais « jolis ».** Extensions quai voyageurs et/ou fret (surface et souterrain) sur les gares
+  vanilla ; kit de quai modélisé (dalle texturée, bordure, marquise solaire, bancs, éclairage, bacs plantés, quai
+  de chargement camion).
+- **C3 : cargo tram et cargo métro** (module 2), quais tram et métro sur hubs et gares, quai voyageurs souterrain.
+- **D : quartier sans voiture** (sans dépendance à Road Rules : voies réservées posées par notre système),
+  vélo-cargo (module 5), parking-relais si faisable, sociétés de logistique douce (module 12).
+- **E : énergie** (modules 16, 7) : 9 stockages clonés de `Battery`, coups durs désactivables, panneau 24 h,
+  énergie citoyenne, flotte du hub comme batterie.
+- **F : compost, tri, ressourcerie** (modules 14, 19), consigne par le hub, matériaux de réemploi.
+- **G : gare fret à sélecteur** (module 11).
+- **H : fret fluvial, agriculture urbaine, toit productif du hub** (modules 17, 18, 21).
+- **I : climat** (modules 8, 9, 22) : carte de chaleur, réseau de froid, refuges, biotope, eaux pluviales, trame
+  verte.
+- **Final** : score « ville solarpunk » (modules 20, 23), scénario « transformer une ville ».
+- **Hors mod, plus tard** : import de carte façon Junxions (`references/import-villes-reelles.md`).
 
 ## Suivi
 
