@@ -73,24 +73,8 @@ namespace SolarpunkMod.Policies
         }
 
         /// <summary>Districts where the policy is active.</summary>
-        public NativeHashSet<Entity> GetBannedDistricts(Allocator allocator)
-        {
-            var bannedDistricts = new NativeHashSet<Entity>(4, allocator);
-            var policy = PolicyEntity;
-            if (policy == Entity.Null)
-                return bannedDistricts;
-
-            using var districts = m_DistrictQuery.ToEntityArray(Allocator.Temp);
-            foreach (var district in districts)
-            {
-                foreach (var districtPolicy in EntityManager.GetBuffer<Policy>(district, true))
-                {
-                    if (districtPolicy.m_Policy == policy && (districtPolicy.m_Flags & PolicyFlags.Active) != 0)
-                        bannedDistricts.Add(district);
-                }
-            }
-            return bannedDistricts;
-        }
+        public NativeHashSet<Entity> GetBannedDistricts(Allocator allocator) =>
+            PolicyDistricts.GetActive(EntityManager, m_DistrictQuery, PolicyEntity, allocator);
 
         private static DistrictModifierInfo Modifier(DistrictModifierType type, ModifierValueMode mode, float value) =>
             new DistrictModifierInfo { m_Type = type, m_Mode = mode, m_Range = new Bounds1(value, value) };

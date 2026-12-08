@@ -11,6 +11,8 @@ namespace SolarpunkMod.Policies
     {
         private const string Title = "Policy.TITLE[" + EndResidentialParkingPolicySystem.PolicyName + "]";
         private const string Description = "Policy.DESCRIPTION[" + EndResidentialParkingPolicySystem.PolicyName + "]";
+        private const string CarFreeTitle = "Policy.TITLE[" + CarFreeDistrictPolicySystem.PolicyName + "]";
+        private const string CarFreeDescription = "Policy.DESCRIPTION[" + CarFreeDistrictPolicySystem.PolicyName + "]";
         private const string SortingTitle = "Policy.TITLE[" + Waste.SourceSortingPolicySystem.PolicyName + "]";
         private const string SortingDescription = "Policy.DESCRIPTION[" + Waste.SourceSortingPolicySystem.PolicyName + "]";
 
@@ -21,6 +23,8 @@ namespace SolarpunkMod.Policies
             {
                 [Title] = "End Residential Parking",
                 [Description] = $"Private cars may no longer park on the district's streets. Cars still parked there after a {ImpoundSystem.GracePeriodHours}-hour notice are towed away. Off-street parking and bike racks remain available. Fewer residents take the household car to work or school.",
+                [CarFreeTitle] = "Car-free District",
+                [CarFreeDescription] = "The district's streets are kept for public transport, services, bicycles and pedestrians, like bus lanes: private cars and trucks go around it. Streets on the district's border stay open unless the neighbouring district is car-free too.",
                 [SortingTitle] = "Source Sorting",
                 [SortingDescription] = "Households and businesses sort their waste: compost, glass, paper and packaging leave the residual bin. The district produces 35 % less garbage to collect.",
             }));
@@ -28,6 +32,8 @@ namespace SolarpunkMod.Policies
             {
                 [Title] = "Fin du stationnement résidentiel",
                 [Description] = $"Les voitures particulières ne peuvent plus se garer dans les rues du district. Celles encore garées après un préavis de {ImpoundSystem.GracePeriodHours} heures partent à la fourrière. Les parkings hors voirie et les arceaux vélo restent ouverts. Moins d'habitants prennent la voiture du ménage pour aller au travail ou à l'école.",
+                [CarFreeTitle] = "Quartier sans voiture",
+                [CarFreeDescription] = "Les rues du district sont réservées aux transports en commun, aux services, aux vélos et aux piétons, comme des voies de bus : les voitures particulières et les camions le contournent. Les rues en bordure restent ouvertes, sauf si le district voisin est aussi sans voiture.",
                 [SortingTitle] = "Tri à la source",
                 [SortingDescription] = "Les ménages et les entreprises trient leurs déchets : compost, verre, papier et emballages quittent la poubelle d'ordures ménagères. Le district produit 35 % de déchets en moins à collecter.",
             }));

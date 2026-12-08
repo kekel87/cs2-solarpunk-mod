@@ -1,0 +1,38 @@
+# Plan 023 : quartier sans voiture (module 5, phase D)
+
+statut: in-progress (lancé en autonomie la nuit du 08/12, choix de gameplay à relire par Michaël)
+
+## Ce que tu verras en jeu
+
+- Une politique de district « Quartier sans voiture » (Circulation) : les rues du district deviennent comme des
+  voies de bus pour le calcul d'itinéraire. Voitures particulières et camions le contournent ; bus, trams,
+  services, vélos et piétons passent.
+- Les rues en bordure restent ouvertes, sauf si le district voisin est aussi sans voiture (règle vanilla des
+  interdictions de district).
+- Avec « Fin du stationnement résidentiel » et les vélos-cargo du hub, le district vit sans voiture.
+
+## Mécanique (vérifiée dans le décompilé et en jeu)
+
+Une voie `CarLaneFlags.PublicOnly` donne la règle `ForbidPrivateTraffic` à son arête d'itinéraire
+(`PathUtils.GetCarDriveSpecification`), ignorée par les véhicules de service et les transports en commun, coûteuse
+pour les autres : c'est le comportement d'une voie de bus (évitement fort, pas un mur). `CarLane` est sauvegardé,
+le graphe d'itinéraires non (`PathfindQueueSystem.PreDeserialize`). Donc `CarFreeLaneSystem` pose `PublicOnly`
+juste avant `LanesModifiedSystem` (toutes les voies après un chargement, sinon les créées ou mises à jour) et
+`CarFreeLaneRestoreSystem` le retire juste après : la règle ne vit que dans le graphe. Retirer le mod libère les
+rues au chargement suivant. À l'activation ou la désactivation, les voies du district repassent au calcul
+(`PathfindUpdated`).
+
+## Étapes
+
+- [x] 1. Politique `SolarpunkCarFreeDistrict`, textes FR/EN, voies marquées autour de `LanesModifiedSystem`
+- [ ] 2. Recette : une voiture contourne le district, un bus et un camion poubelle y passent
+- [ ] 3. Livraisons des commerces du district : par le hub et ses vélos-cargo seulement (aujourd'hui les camions
+  évitent le district mais peuvent encore y entrer, la règle est un coût)
+- [ ] 4. Parking-relais en bordure, si faisable
+- [ ] 5. Générateur de quartier sans voiture (design module 5 bis)
+
+## Suivi
+
+- 08/12 : étape 1. Activée sur un district par l'événement `Modify` : log « 464 lanes handed to the pathfinder
+  again ». Point d'arrêt dans `CarFreeLaneRestoreSystem` : 464 voies `PublicOnly` pendant la passe, drapeau retiré
+  après (voie 89972 relue sans `PublicOnly`). Effet sur la circulation pas encore observé.

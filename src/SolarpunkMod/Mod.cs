@@ -59,6 +59,11 @@ namespace SolarpunkMod
             updateSystem.World.GetOrCreateSystemManaged<EndResidentialParkingPolicySystem>();
             updateSystem.UpdateAfter<StreetParkingClosureSystem, ParkingLaneDataSystem>(SystemUpdatePhase.ModificationEnd);
             updateSystem.UpdateAt<ImpoundSystem>(SystemUpdatePhase.GameSimulation);
+            // No phase: it only registers the policy prefab on game preload.
+            updateSystem.World.GetOrCreateSystemManaged<CarFreeDistrictPolicySystem>();
+            // Around the game's hand-over of lanes to the pathfinder: the flag only lives in between.
+            updateSystem.UpdateBefore<CarFreeLaneSystem, LanesModifiedSystem>(SystemUpdatePhase.ModificationEnd);
+            updateSystem.UpdateAfter<CarFreeLaneRestoreSystem, LanesModifiedSystem>(SystemUpdatePhase.ModificationEnd);
             // Same phase as the game's ModifiedSystem, which reads the same policy events.
             updateSystem.UpdateAt<ParkingBanToggleSystem>(SystemUpdatePhase.Modification4);
 
