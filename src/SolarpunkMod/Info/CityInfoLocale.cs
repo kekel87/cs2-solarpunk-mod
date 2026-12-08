@@ -51,6 +51,16 @@ namespace SolarpunkMod.Info
             ["DISTRICT_TOOLTIP"] = "Traffic in the district right now, roads on its border included. Car share: green up to 20 %, red above 40 %. Delivery trucks: green under 0.1 per km of road, red from 0.5. Bars: history since the district was selected.",
             ["NOT_ENOUGH_DATA"] = "Not enough data",
             ["SMALL_DELIVERY_VEHICLES"] = "Small delivery vehicles",
+            ["HUB_TITLE"] = "Local Hub",
+            ["HUB_TOOLTIP"] = "Deliveries to the shops of the neighbourhood since the city was loaded. A delivery by cargo bike or small vehicle is a delivery truck trip the shop did not make: an estimate. Circles on the ground: cargo bike radius (yellow) and small vehicle radius (green).",
+            ["TRUCK_TRIPS_AVOIDED"] = "Truck trips avoided",
+            ["BY_CARGO_BIKE"] = "By cargo bike",
+            ["BY_SMALL_VEHICLE"] = "By small vehicle",
+            ["BY_SHOP_TRIP"] = "Fetched by the shop",
+            ["RADII"] = "Delivery radius",
+            ["OWN_VEHICLES"] = "Hub vehicles on duty",
+            ["TRANSFERS"] = "Rail transfers (in / out)",
+            ["STOCK"] = "Stock",
         };
 
         private static readonly Dictionary<string, string> French = new Dictionary<string, string>
@@ -78,6 +88,16 @@ namespace SolarpunkMod.Info
             ["DISTRICT_TOOLTIP"] = "Circulation dans le district en ce moment, routes de bordure comprises. Part voiture : vert jusqu'à 20 %, rouge au-delà de 40 %. Camions de livraison : vert sous 0,1 par km de route, rouge dès 0,5. Barres : historique depuis la sélection du district.",
             ["NOT_ENOUGH_DATA"] = "Pas assez de données",
             ["SMALL_DELIVERY_VEHICLES"] = "Petits véhicules de livraison",
+            ["HUB_TITLE"] = "Local Hub",
+            ["HUB_TOOLTIP"] = "Livraisons aux commerces du quartier depuis le chargement de la ville. Une livraison à vélo-cargo ou en petit véhicule est un trajet de camion que le commerce n'a pas fait : une estimation. Cercles au sol : rayon des vélos-cargos (jaune) et des petits véhicules (vert).",
+            ["TRUCK_TRIPS_AVOIDED"] = "Trajets de camion évités",
+            ["BY_CARGO_BIKE"] = "À vélo-cargo",
+            ["BY_SMALL_VEHICLE"] = "En petit véhicule",
+            ["BY_SHOP_TRIP"] = "Retirés par le commerce",
+            ["RADII"] = "Rayon de livraison",
+            ["OWN_VEHICLES"] = "Véhicules du hub en service",
+            ["TRANSFERS"] = "Transferts par rail (entrée / sortie)",
+            ["STOCK"] = "Stock",
         };
     }
 }

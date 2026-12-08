@@ -4,6 +4,7 @@ using Colossal.Logging;
 using Game;
 using Game.Modding;
 using Game.Pathfind;
+using Game.Rendering;
 using Game.SceneFlow;
 using Game.Simulation;
 using Game.UI.InGame;
@@ -46,8 +47,11 @@ namespace SolarpunkMod
             CityInfoLocale.Register();
             updateSystem.UpdateAt<SolarpunkInfoUISystem>(SystemUpdatePhase.UIUpdate);
             // Updated by the game's selected info panel, like its own sections.
-            updateSystem.World.GetOrCreateSystemManaged<SelectedInfoUISystem>()
-                .AddMiddleSection(updateSystem.World.GetOrCreateSystemManaged<SolarpunkDistrictSection>());
+            var selectedInfo = updateSystem.World.GetOrCreateSystemManaged<SelectedInfoUISystem>();
+            selectedInfo.AddMiddleSection(updateSystem.World.GetOrCreateSystemManaged<SolarpunkDistrictSection>());
+            selectedInfo.AddMiddleSection(updateSystem.World.GetOrCreateSystemManaged<SolarpunkHubSection>());
+            // Drawn into the overlay buffer before the game renders it, as its own guide lines are.
+            updateSystem.UpdateBefore<HubRadiusOverlaySystem, OverlayRenderSystem>(SystemUpdatePhase.Rendering);
 
             PolicyLocale.Register();
             // No phase: it only registers the policy prefab on game preload.
@@ -70,6 +74,8 @@ namespace SolarpunkMod
             updateSystem.UpdateBefore<HubNoGarbageTransferSystem, GarbageTransferDispatchSystem>(SystemUpdatePhase.GameSimulation);
             // Just before the game's seller search, so a shop's purchase is caught first.
             updateSystem.UpdateBefore<HubSaleSystem, ResourceBuyerSystem>(SystemUpdatePhase.GameSimulation);
+            // Before the game pays a seller it found, so a hub is never bought from by truck.
+            updateSystem.UpdateBefore<HubNoTruckSaleSystem, ResourceBuyerSystem>(SystemUpdatePhase.GameSimulation);
             // Asks the cargo bikes' bicycle path before the game asks a road one, in both phases where the game runs it.
             updateSystem.UpdateBefore<CargoBikeSystem, DeliveryTruckAISystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateBefore<CargoBikeSystem, DeliveryTruckAISystem>(SystemUpdatePhase.LoadSimulation);

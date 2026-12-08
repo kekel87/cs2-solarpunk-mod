@@ -20,18 +20,20 @@ using UnityEngine;
 namespace SolarpunkMod.Hub
 {
     /// <summary>
-    /// Shops near a Local Hub buy from the hub while it has the goods. The game would
-    /// not take a cargo station as a shop's seller (ResourceBuyerSystem only accepts renters), so this
-    /// system makes the sale itself, the way ResourceBuyerSystem does with a storage seller, before the
+    /// Shops near a Local Hub buy from the hub while it has the goods. The game would sell them the
+    /// hub's goods by truck only, which HubNoTruckSaleSystem refuses, so this system makes the sale itself, the way ResourceBuyerSystem does with a storage seller, before the
     /// game starts looking for a seller: the shop pays, then fetches the goods with a real vehicle.
     /// Small vehicles replace the game's truck: closest, the hub sends the goods on cargo bikes, several
     /// to an order if needed (what they cannot carry is not sold: the shop orders it again later,
     /// smaller and more often); a bit farther, the shop's own van fetches them.
-    /// Anything else (no hub in range, goods out of stock) is left to the game.
+    /// A shop of the radius whose hub is short of a good it stores waits for it, a game day at most
+    /// (ShouldWait); anything else (no hub in range, goods the hub does not store) is left to the game.
     /// </summary>
     public partial class HubSaleSystem : GameSystemBase
     {
         private const int TripPriority = 128;
+        // One game day: how long a shop of the radius waits for its hub before buying elsewhere (plan 016).
+        private const uint WaitForHubFrames = 262144;
 
         private LocalHubBuildingSystem m_BuildingSystem;
         private ResourceSystem m_ResourceSystem;
@@ -53,8 +55,17 @@ namespace SolarpunkMod.Hub
         private readonly List<(DeliveryTruckSelectItem bike, int load)> m_CargoBikePlan = new List<(DeliveryTruckSelectItem, int)>();
         private int m_SalesSinceLog;
         private int m_SmallVehicleSalesSinceLog;
+        // Since the city was loaded, in memory only: the hub's panel section reads them.
+        private readonly Dictionary<Entity, HubSaleCount> m_SaleCounts = new Dictionary<Entity, HubSaleCount>();
+        // Plan 016: since when a hub has had too little of a good for the shops of its radius, in memory only.
+        private readonly Dictionary<(Entity hub, Resource resource), uint> m_ShortSince = new Dictionary<(Entity, Resource), uint>();
+        private int m_WaitsSinceLog;
+        private int m_FallbacksSinceLog;
 
         public HubDeliveryVehicles DeliveryVehicles => m_DeliveryVehicles;
+
+        /// <summary>Sales of one hub since the city was loaded; zero for a hub that sold nothing yet.</summary>
+        public HubSaleCount SaleCountOf(Entity hub) => m_SaleCounts.TryGetValue(hub, out var count) ? count : default;
 
         // Ordered just before ResourceBuyerSystem, it inherits its pass: it sees every new buyer the game would.
         public override int GetUpdateInterval(SystemUpdatePhase phase) => 16;
@@ -105,6 +116,9 @@ namespace SolarpunkMod.Hub
         protected override void OnGameLoadingComplete(Colossal.Serialization.Entities.Purpose purpose, GameMode mode)
         {
             base.OnGameLoadingComplete(purpose, mode);
+            // Counted per city: an entity index of the city before may be reused by this one.
+            m_SaleCounts.Clear();
+            m_ShortSince.Clear();
             if (mode.IsGame())
                 m_DeliveryVehicles.Refresh();
         }
@@ -149,9 +163,14 @@ namespace SolarpunkMod.Hub
                     continue;
 
                 var property = EntityManager.GetComponentData<PropertyRenter>(buyer).m_Property;
-                if (!EntityManager.TryGetComponent<Game.Objects.Transform>(property, out var shopTransform)
-                    || !TryPickHub(resource, request.m_AmountNeeded, shopTransform.m_Position, smallVehicleRadius, out var hub, out var available, out var distance))
+                if (!EntityManager.TryGetComponent<Game.Objects.Transform>(property, out var shopTransform))
                     continue;
+                if (!TryPickHub(resource, request.m_AmountNeeded, shopTransform.m_Position, smallVehicleRadius, out var hub, out var available, out var distance))
+                {
+                    if (EntityManager.HasComponent<CommercialCompany>(buyer) && ShouldWait(resource, shopTransform.m_Position, smallVehicleRadius))
+                        commandBuffer.RemoveComponent<ResourceBuyer>(buyer);
+                    continue;
+                }
 
                 var amount = math.min(request.m_AmountNeeded, available);
                 if (distance <= cargoBikeRadius && m_DeliveryVehicles.AnyCargoBike)
@@ -184,9 +203,11 @@ namespace SolarpunkMod.Hub
                 {
                     m_DeliveryVehicles.SendToHub(commandBuffer, ref random, van, resource, amount, shopTransform, property, buyer, hub);
                     m_SmallVehicleSalesSinceLog++;
+                    Count(hub, resource, HubSaleCount.Kind.SmallVehicle);
                 }
                 else
                 {
+                    Count(hub, resource, HubSaleCount.Kind.ShopTrip);
                     commandBuffer.AppendToBuffer(buyer, new TripNeeded
                     {
                         m_TargetAgent = hub,
@@ -207,6 +228,12 @@ namespace SolarpunkMod.Hub
                 Mod.Log.Info($"Local Hub: {m_SalesSinceLog} sales to shops, {m_SmallVehicleSalesSinceLog} fetched by small vehicle");
                 m_SalesSinceLog = 0;
                 m_SmallVehicleSalesSinceLog = 0;
+            }
+            if (m_WaitsSinceLog + m_FallbacksSinceLog >= 50)
+            {
+                Mod.Log.Info($"Local Hub: {m_WaitsSinceLog} shop purchases waiting for the hub, {m_FallbacksSinceLog} bought elsewhere after a day without it");
+                m_WaitsSinceLog = 0;
+                m_FallbacksSinceLog = 0;
             }
         }
 
@@ -230,6 +257,15 @@ namespace SolarpunkMod.Hub
             }
             m_SmallVehicleSalesSinceLog++;
             m_SalesSinceLog++;
+            Count(hub, resource, HubSaleCount.Kind.CargoBike);
+        }
+
+        /// <summary>A sale also ends the hub's shortage of that good.</summary>
+        private void Count(Entity hub, Resource resource, HubSaleCount.Kind kind)
+        {
+            m_ShortSince.Remove((hub, resource));
+            m_SaleCounts.TryGetValue(hub, out var count);
+            m_SaleCounts[hub] = count.With(kind);
         }
 
         /// <summary>Replaces the shop's trading lines, as ResourceBuyerSystem does when it sets up a purchase.</summary>
@@ -245,6 +281,41 @@ namespace SolarpunkMod.Hub
             m_OutsideConnectionType = OutsideConnectionTransferType.None,
             m_TradingStartFrameIndex = m_SimulationSystem.frameIndex,
         };
+
+        /// <summary>
+        /// Plan 016, step 2: a shop of a hub's radius waits for the hub rather than buy elsewhere by truck,
+        /// when the nearest hub storing the good has too little of it. Its request is dropped, as the game
+        /// drops one with no seller, and the shop asks again at its own pace. After a game day without a
+        /// sale of that good by that hub, the shop buys as the game would: a hub never supplied, or empty
+        /// for a day, no longer holds its shops back.
+        /// </summary>
+        private bool ShouldWait(Resource resource, float3 shopPosition, float radius)
+        {
+            var hub = Entity.Null;
+            var nearest = radius;
+            foreach (var candidate in m_Hubs)
+            {
+                var candidateDistance = math.distance(shopPosition, EntityManager.GetComponentData<Game.Objects.Transform>(candidate).m_Position);
+                if (candidateDistance <= nearest && Stores(candidate, resource))
+                {
+                    hub = candidate;
+                    nearest = candidateDistance;
+                }
+            }
+            if (hub == Entity.Null)
+                return false;
+
+            var now = m_SimulationSystem.frameIndex;
+            if (!m_ShortSince.TryGetValue((hub, resource), out var since))
+                m_ShortSince[(hub, resource)] = since = now;
+            if (now - since < WaitForHubFrames)
+            {
+                m_WaitsSinceLog++;
+                return true;
+            }
+            m_FallbacksSinceLog++;
+            return false;
+        }
 
         /// <summary>The list is kept from pass to pass, emptied rather than reallocated.</summary>
         private bool FindHubs()

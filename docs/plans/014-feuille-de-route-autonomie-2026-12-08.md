@@ -23,6 +23,21 @@ jusqu'au bout de la roadmap de `docs/design.md` (jalon Final), en gardant le mod
 - Claude enchaîne **sans s'arrêter**. Arrêt seulement si : dérive sérieuse (hypothèse démentie par le code du jeu),
   nouvelle dépendance de mod, changement de `.csproj` ou de structure du dépôt, publication sur Paradox Mods.
   Ces points vont dans « Questions pour Michaël » en bas, et Claude passe au lot suivant au lieu d'attendre.
+- **Dérogation git de Michaël (08/12)** : commit + push par lot sur `main` (dépôt public : aucun secret, aucun
+  asset non libre), au lieu du menu de finalisation. `code-reviewer` par lot remplace `/menu` ; la recette du soir
+  remplace les arrêts 1 et 2. Annulation par `git revert` seulement (reset, checkout, restore interdits).
+- **Pré-vol** de chaque session de test : `scripts/cs2/claude-mode.sh on`, `scripts/cs2/debug-patch.sh status`
+  = development (une mise à jour Steam l'efface), `cs2-dev restart` sur une **sauvegarde « Solarpunk test… »**
+  seulement ; en fin de session `claude-mode.sh off`.
+- **Lectures au débogueur** : jamais `em.GetBuffer` / `em.GetComponentData` dans un `eval` sur une entité non
+  vérifiée (indices changés au rechargement) : sans contrôle de sécurité, la lecture touche une zone mémoire au
+  hasard. Le 08/12 à 13:30, une lecture sur des indices périmés (longueur de buffer -1 868 103 680) a été suivie
+  d'un plantage Burst en quelques secondes, comme le 06/12. Lire par `ecs_get_buffer` / `ecs_get_component`
+  (présence vérifiée) ou garder par `em.Exists(e) && em.HasBuffer<T>(e)`, et retrouver les entités par
+  `ecs_query` après chaque chargement.
+- **Tests en lecture seule** : captures + lectures ECS par `unity-devtools` (`cs2-dev test` n'existe pas encore,
+  plan 011 étape D). Pas d'écriture ECS ni d'injection de ressources pendant un test (les plantages du 06/12
+  suivaient des modifications manuelles), sauf pour monter une situation de départ, dite dans le suivi.
 - Chaque lot : lire le code du jeu, coder, `/simplify`, `dotnet build` vert, **test en jeu par Claude** (outillage du
   plan 011, parties de test, **jamais la vraie ville**), `code-reviewer`, **commit + push** (titre seul,
   conventional, 1 scope). Lot raté : `git revert`.
@@ -37,7 +52,16 @@ jusqu'au bout de la roadmap de `docs/design.md` (jalon Final), en gardant le mod
 ## Défauts posés par Claude (à contester au débrief)
 
 - `Waste/GarbageRailOnlySystem` restreint **aux hubs et embranchements du mod** (plus aux dépôts Tigon).
-- Lot de 30 t : limite de stock de l'embranchement réglée avec `game-designer`.
+- Lot de 30 t : **limite de l'embranchement gardée à 150 000** (`game-designer`, 08/12) : le lot d'export d'une
+  gare est figé à 30 000 et l'import plafonne à 50 000 en régime permanent quelle que soit la limite ; au-delà de
+  150 000 une usine vide demande plus que le stock d'un hub et n'est jamais servie
+  (`ResourcePathfindSetup.cs:519-549`, `StorageCompanySystem.cs:1185-1232`). Lots attendus 30 à 50 t.
+- Quartier sans camion (plan 016, défauts `game-designer`) : interception à l'achat (`ResourceBuyer` avant
+  `ResourceBuyerSystem`, comme `HubSaleSystem`), commerces du rayon seulement ; repli à 3 niveaux (le hub sert ; stock
+  court : le commerce attend ; bien non stocké, hub sans approvisionnement ou vide depuis **un jour de jeu** : achat
+  vanilla, compté au panneau) ; exemptions : camions vers/depuis le hub, achats industriels et de services, courrier,
+  bennes vanilla, matériaux de montée de niveau, connexions extérieures. Lire d'abord le `PropertyRenter` du hub
+  (cause probable des fourgons vus le 06/12).
 - Plantage Burst du 06/12 : s'il revient sans débogueur, il passe avant tout le reste.
 
 ## Phase A : stabiliser jalons 2 et 3
@@ -45,21 +69,31 @@ jusqu'au bout de la roadmap de `docs/design.md` (jalon Final), en gardant le mod
 1. **Finir le plan 013** : commit WIP du code actuel ; trancher le non-déchargement par 3 lectures en jeu (déchets
    de l'hôte avant/après l'arrêt, ses `StorageTransferRequest` non-Incoming, état Boarding du train) ; correctif
    (piste A : embranchement à sens unique, schéma de `Station/NoRoadTransferFilterSystem`) ; limite de stock ;
-   test de la chaîne benne → hub → train → usine (stock de l'usine monte à l'arrivée) ; plan 013 `done`.
-2. **Réimport `SolarpunkLocalHub01`** : recette « Recette du 06/12 nuit » du plan 013 ; anciens `ImportedData`
-   déplacés, pas supprimés ; capture : dalle hors voie, LOD1 texturé.
-3. **Vignettes vides** : `UIObject.m_Icon` dans `CargoUpgradeCloner.AddUpgrade`, onglet Train ; capture.
-4. **Quais de gare voyageurs en extensions** (plan 015) : `Rail/RailQuayBuilder.Build`, chiffres hérités de Tigon
-   retirés ; test : pose sur une gare, train cargo qui s'y arrête.
-5. **Quartier sans camion** (plan 016) : aucun fourgon ni camion dans le rayon d'un hub, sans jamais bloquer un
-   commerce ; test : compte des `DeliveryTruck` dans le rayon avant/après.
-6. **Revues en retard** : `code-reviewer` sur 5ca21e7.
+   piste B ou autre : 3 essais puis « Bloqué », sans correctif improvisé. Critère : le stock de l'usine augmente
+   d'un lot à l'arrivée du train, lu juste avant et juste après l'arrêt ; plus aucun transfert Garbage usine → hub.
+   Limite de stock : valeur retenue par `game-designer`, écrite ici. Plan 013 `done`.
+2. **Plantage Burst du 06/12** : deux parties de 10 min en vitesse 3, sans débogueur, sans plantage.
+3. **Réimport `SolarpunkLocalHub01`** : recette « Recette du 06/12 nuit » du plan 013 ; anciens `ImportedData`
+   déplacés, pas supprimés ; capture : dalle hors voie, LOD1 texturé ; une partie avec un hub posé avant le
+   réimport le garde (pas d'objet manquant). Rendu final : recette Michaël.
+4. **Quais de gare voyageurs en extensions** (plan 015, choix de Michaël du 08/12) : `Rail/RailQuayBuilder.Build`,
+   chiffres hérités de Tigon retirés ; test : pose sur une gare, train cargo qui s'y arrête ; une partie avec
+   l'ancienne gare-quai se charge (objet manquant accepté).
+5. **Vignettes vides** (après le lot 4, qui réécrit les quais) : entrée de barre d'outils sans icône déclarée ;
+   `UIObject.m_Icon` dans `CargoUpgradeCloner.AddUpgrade`, onglet Train (log du commit 9993c78) ; capture.
+6. **Quartier sans camion** (plan 016, choix de Michaël du 08/12) : aucun fourgon ni camion dans le rayon d'un hub, sans jamais bloquer un
+   commerce (repli décidé dans le plan 016 avec `game-designer`, à contester au débrief) ; test : compte des
+   `DeliveryTruck` dans le rayon de 600 m d'un hub sur 5 min de jeu en vitesse 3, avant/après.
+7. **Revues en retard** : `code-reviewer` sur `5ca21e7..cb12fda`.
+8. **Retrait du mod** : partie avec hubs, quais et embranchements posés, mod désactivé, la partie charge et tourne
+   5 min ; sinon correctif ou consigne « démolir avant de retirer » écrite dans la description du mod.
 
 ## Phase B : panneaux d'interface et v0.1 publiable
 
 1. **Refonte des panneaux** (plan 017, nourri de la recherche sur les mods à belle UI) : section dans le panneau du
    bâtiment sélectionné (hub, embranchement, gare à quai), tableau de bord ville + district, vue du rayon des hubs
-   sur la carte ; captures à chaque écran.
+   sur la carte. Critère : capture + valeurs du panneau lues par eval et comparées à l'ECS ; textes FR et EN ;
+   fenêtre du jeu agrandie le temps des captures. Rendu et ressenti : recette Michaël.
 2. **Hub modulaire, reste du module 13** : tailles 2 à 4, quai déchets du hub, collecte des déchets du quartier.
 3. **Finitions v0.1** : scénarios 5-7 du jalon 1 bis, test de retrait du mod avec hubs/quais/embranchements posés
    (consigne ou correctif), options du mod, textes FR/EN, description et vignette Paradox Mods.
@@ -86,14 +120,17 @@ Gros chantiers de recherche : chaque jalon commence par une version minimale dé
 
 | Lot | État | Commit | Note |
 |-----|------|--------|------|
-| A1 | à faire | | |
+| A1 | fait | 8d8c81b | Validé en jeu (wagon chargé au hub, centre au-dessus du seuil d'export sans demande sortante). Revue : le hub n'envoie qu'à une usine à embranchement (cour Tigon par la route exclue) |
 | A2 | à faire | | |
 | A3 | à faire | | |
-| A4 | à faire | | |
-| A5 | à faire | | |
-| A6 | à faire | | |
-| B1 | à faire | | attend la recherche UI |
+| A4 | en cours | | Posé en jeu par l'outil vanilla sur TrainStation03 (25×5) : extension réelle, stock 15,5 k, entretien +7 500. Reste en recette : train cargo qui s'y arrête, ancienne gare-quai en objet manquant. Panneau : 32 ressources listées |
+| A5 | fait (par A4) | | Vignette vide restante = extension vanilla « Ticket Machines » (pas d'icône déclarée par le jeu). Notre quai a son icône ; installé, il s'affiche avec une étoile (comme le quai du hub) : phase B |
+| A6 | en cours | | Étape 1 vue en jeu : « 1 truck purchases at a hub sent back ». Étape 2 (repli après 1 jour) à coder |
+| A7 | à faire | | |
+| A8 | à faire | | |
+| B1 | en cours | | Section hub et cercles vus en jeu ; style des barres de stock corrigé. Compteurs vérifiés (rayon élargi en mémoire : 1 vente vélo-cargo de 4 000 au hub B) ; la sauvegarde de recette n'a aucun commerce acheteur à moins de 600 m des hubs |
 
 ## Questions pour Michaël (notées en route, sans bloquer)
 
-- (aucune pour l'instant)
+- **Méthode de travail agentique** : les changements à `CLAUDE.md`, `.claude/` (settings, hooks, agents, skills)
+  issus de la recherche sont structurels : proposés ici, appliqués seulement après ton accord.
