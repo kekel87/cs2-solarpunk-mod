@@ -1,0 +1,138 @@
+using Game;
+using Game.Buildings;
+using Game.Common;
+using Game.Prefabs;
+using Game.Simulation;
+using Game.Tools;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace SolarpunkMod.Energy
+{
+    /// <summary>
+    /// The hard times the storages are for (plan 021), each switchable off in Options: a power plant
+    /// trips for a few hours, a drought lowers the dams for a few days, a night goes without wind.
+    /// Right after the game sets each plant's output (PowerPlantAISystem, same interval), it lowers
+    /// the capacity of the affected plants' producer edges, the one value the electricity flow reads.
+    /// Nothing of it is saved: the next pass of PowerPlantAISystem restores the output, so a load or
+    /// removing the mod ends any hard time in progress.
+    /// </summary>
+    public partial class EnergyHardshipSystem : GameSystemBase
+    {
+        private const float OutageChancePerDay = 0.15f;
+        private const int OutageMinHours = 4;
+        private const int OutageMaxHours = 12;
+        private const float DroughtChancePerDay = 0.04f;
+        private const int DroughtMinDays = 3;
+        private const int DroughtMaxDays = 6;
+        private const float DroughtOutput = 0.3f;
+        private const float WindlessChancePerNight = 0.25f;
+        private const float NightStartHour = 20f;
+        private const float NightHours = 10f;
+
+        private SimulationSystem m_SimulationSystem;
+        private TimeSystem m_TimeSystem;
+        private EntityQuery m_PlantQuery;
+        private Random m_Random;
+        private uint m_LastDay;
+        private Entity m_TrippedPlant;
+        private uint m_OutageEnd;
+        private uint m_DroughtEnd;
+        private uint m_WindlessStart;
+        private uint m_WindlessEnd;
+
+        public override int GetUpdateInterval(SystemUpdatePhase phase) => 128;
+
+        public override int GetUpdateOffset(SystemUpdatePhase phase) => 0;
+
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
+            m_TimeSystem = World.GetOrCreateSystemManaged<TimeSystem>();
+            m_PlantQuery = GetEntityQuery(ComponentType.ReadOnly<ElectricityProducer>(), ComponentType.ReadOnly<ElectricityBuildingConnection>(),
+                ComponentType.ReadOnly<PrefabRef>(), ComponentType.Exclude<Game.Buildings.EmergencyGenerator>(),
+                ComponentType.Exclude<Temp>(), ComponentType.Exclude<Deleted>());
+            m_Random = new Random((uint)System.Environment.TickCount | 1u);
+        }
+
+        protected override void OnUpdate()
+        {
+            var frame = m_SimulationSystem.frameIndex;
+            var day = frame / TimeSystem.kTicksPerDay;
+            if (day != m_LastDay)
+            {
+                m_LastDay = day;
+                RollHardTimes(frame);
+            }
+
+            if (m_TrippedPlant != Entity.Null && frame >= m_OutageEnd)
+            {
+                Mod.Log.Info($"Hard times: power plant {m_TrippedPlant.Index} back in service");
+                m_TrippedPlant = Entity.Null;
+            }
+            var droughtOn = frame < m_DroughtEnd && Mod.Settings.EnergyDrought;
+            var windlessOn = frame >= m_WindlessStart && frame < m_WindlessEnd && Mod.Settings.EnergyWindlessNight;
+            var outageOn = m_TrippedPlant != Entity.Null && Mod.Settings.EnergyPlantOutage;
+            if (!droughtOn && !windlessOn && !outageOn)
+                return;
+
+            using var plants = m_PlantQuery.ToEntityArray(Allocator.Temp);
+            foreach (var plant in plants)
+            {
+                var prefab = EntityManager.GetComponentData<PrefabRef>(plant).m_Prefab;
+                var output = 1f;
+                if (outageOn && plant == m_TrippedPlant)
+                    output = 0f;
+                if (windlessOn && EntityManager.HasComponent<WindPoweredData>(prefab))
+                    output = 0f;
+                if (droughtOn && EntityManager.HasComponent<WaterPoweredData>(prefab))
+                    output = math.min(output, DroughtOutput);
+                if (output < 1f)
+                    LowerOutput(plant, output);
+            }
+        }
+
+        private void RollHardTimes(uint frame)
+        {
+            if (Mod.Settings.EnergyPlantOutage && m_TrippedPlant == Entity.Null && m_Random.NextFloat() < OutageChancePerDay)
+            {
+                using var plants = m_PlantQuery.ToEntityArray(Allocator.Temp);
+                if (plants.Length > 0)
+                {
+                    m_TrippedPlant = plants[m_Random.NextInt(plants.Length)];
+                    var hours = m_Random.NextInt(OutageMinHours, OutageMaxHours + 1);
+                    m_OutageEnd = frame + (uint)(hours * TimeSystem.kTicksPerDay / 24);
+                    Mod.Log.Info($"Hard times: power plant {m_TrippedPlant.Index} trips for {hours} h");
+                }
+            }
+            if (Mod.Settings.EnergyDrought && frame >= m_DroughtEnd && m_Random.NextFloat() < DroughtChancePerDay)
+            {
+                var days = m_Random.NextInt(DroughtMinDays, DroughtMaxDays + 1);
+                m_DroughtEnd = frame + (uint)(days * TimeSystem.kTicksPerDay);
+                Mod.Log.Info($"Hard times: drought for {days} days, dams at {DroughtOutput:P0}");
+            }
+            if (Mod.Settings.EnergyWindlessNight && m_Random.NextFloat() < WindlessChancePerNight)
+            {
+                var untilNight = math.frac(NightStartHour / 24f - m_TimeSystem.normalizedTime);
+                m_WindlessStart = frame + (uint)(untilNight * TimeSystem.kTicksPerDay);
+                m_WindlessEnd = m_WindlessStart + (uint)(NightHours * TimeSystem.kTicksPerDay / 24);
+                Mod.Log.Info($"Hard times: no wind tonight, in {untilNight * 24f:F1} h");
+            }
+        }
+
+        private void LowerOutput(Entity plant, float output)
+        {
+            var edgeEntity = EntityManager.GetComponentData<ElectricityBuildingConnection>(plant).m_ProducerEdge;
+            if (edgeEntity == Entity.Null)
+                return;
+            var edge = EntityManager.GetComponentData<ElectricityFlowEdge>(edgeEntity);
+            edge.m_Capacity = (int)(edge.m_Capacity * output);
+            EntityManager.SetComponentData(edgeEntity, edge);
+            var producer = EntityManager.GetComponentData<ElectricityProducer>(plant);
+            producer.m_Capacity = edge.m_Capacity;
+            EntityManager.SetComponentData(plant, producer);
+        }
+    }
+}

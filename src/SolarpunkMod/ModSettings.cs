@@ -34,8 +34,20 @@ namespace SolarpunkMod
         [SettingsUISlider(min = 1, max = 8, step = 1)]
         public int HubMaxCargoBikesPerOrder { get; set; }
 
+        /// <summary>Now and then a power plant trips for a few hours.</summary>
+        public bool EnergyPlantOutage { get; set; }
+
+        /// <summary>Now and then a drought lowers the dams for a few days.</summary>
+        public bool EnergyDrought { get; set; }
+
+        /// <summary>Now and then a night goes without wind.</summary>
+        public bool EnergyWindlessNight { get; set; }
+
         public override void SetDefaults()
         {
+            EnergyPlantOutage = true;
+            EnergyDrought = true;
+            EnergyWindlessNight = true;
             ElectricTrainsOnly = false;
             HubSmallVehicleRadius = 600;
             HubCargoBikeRadius = 300;
@@ -54,6 +66,13 @@ namespace SolarpunkMod
             var maxBikesLabel = GetOptionLabelLocaleID(nameof(HubMaxCargoBikesPerOrder));
             var maxBikesDescription = GetOptionDescLocaleID(nameof(HubMaxCargoBikesPerOrder));
 
+            var outageLabel = GetOptionLabelLocaleID(nameof(EnergyPlantOutage));
+            var outageDescription = GetOptionDescLocaleID(nameof(EnergyPlantOutage));
+            var droughtLabel = GetOptionLabelLocaleID(nameof(EnergyDrought));
+            var droughtDescription = GetOptionDescLocaleID(nameof(EnergyDrought));
+            var windlessLabel = GetOptionLabelLocaleID(nameof(EnergyWindlessNight));
+            var windlessDescription = GetOptionDescLocaleID(nameof(EnergyWindlessNight));
+
             var localizationManager = GameManager.instance.localizationManager;
             localizationManager.AddSource("en-US", new MemorySource(new Dictionary<string, string>
             {
@@ -66,6 +85,12 @@ namespace SolarpunkMod
                 [bikeRadiusDescription] = "Shops within this distance of their Local Hub are delivered by cargo bikes sent from the hub, several to an order if needed. Never more than the small vehicle range.",
                 [maxBikesLabel] = "Cargo bikes per order",
                 [maxBikesDescription] = "The most cargo bikes one order is split between. What they cannot carry is not sold: the shop orders it again later, in smaller and more frequent orders.",
+                [outageLabel] = "Hard times: power plant outages",
+                [outageDescription] = "Now and then a power plant trips and produces nothing for 4 to 12 hours. Energy storages carry the city through.",
+                [droughtLabel] = "Hard times: droughts",
+                [droughtDescription] = "Now and then a drought lowers the dams: hydroelectric plants produce 30 % for 3 to 6 days.",
+                [windlessLabel] = "Hard times: windless nights",
+                [windlessDescription] = "Now and then a night goes without wind: wind turbines produce nothing from 8 pm to 6 am.",
             }));
             localizationManager.AddSource("fr-FR", new MemorySource(new Dictionary<string, string>
             {
@@ -78,6 +103,12 @@ namespace SolarpunkMod
                 [bikeRadiusDescription] = "Les commerces à moins de cette distance de leur Local Hub sont livrés par des vélos-cargo envoyés par le hub, plusieurs par commande si besoin. Jamais plus que la portée des petits véhicules.",
                 [maxBikesLabel] = "Vélos-cargo par commande",
                 [maxBikesDescription] = "Le nombre maximal de vélos-cargo entre lesquels une commande est répartie. Ce qu'ils ne peuvent pas porter n'est pas vendu : le commerce le recommande plus tard, en commandes plus petites et plus fréquentes.",
+                [outageLabel] = "Coups durs : pannes de centrale",
+                [outageDescription] = "De temps en temps, une centrale décroche et ne produit plus rien pendant 4 à 12 heures. Les stockages d'énergie font tenir la ville.",
+                [droughtLabel] = "Coups durs : sécheresses",
+                [droughtDescription] = "De temps en temps, une sécheresse fait baisser les barrages : les centrales hydroélectriques produisent 30 % pendant 3 à 6 jours.",
+                [windlessLabel] = "Coups durs : nuits sans vent",
+                [windlessDescription] = "De temps en temps, une nuit passe sans vent : les éoliennes ne produisent rien de 20 h à 6 h.",
             }));
         }
     }

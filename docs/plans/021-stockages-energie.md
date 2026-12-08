@@ -37,7 +37,7 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
 - [x] 1. Les 7 stockages, clones de la batterie de secours, textes FR/EN, menu Électricité
 - [x] 2. Sels fondus, amélioration des centrales solaires (`ServiceUpgrade` + `Battery`, combinés par le jeu)
 - [ ] 3. Modèles propres (aujourd'hui : le modèle vanilla de la batterie de secours pour les 7)
-- [ ] 4. Coups durs désactivables dans les options : panne aléatoire de centrale, sécheresse des barrages, nuit sans vent
+- [~] 4. Coups durs désactivables dans les options : panne aléatoire de centrale, sécheresse des barrages, nuit sans vent
 - [ ] 5. Batteries des bus et trams au dépôt (9e stockage)
 - [ ] 6. Panneau production / consommation / stockage sur 24 h
 - [ ] 7. Retrait du mod : un stockage posé devient un objet manquant
@@ -49,3 +49,12 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
   (68 000 000 = 8 MWh × 85), comme la vanilla. Charge et décharge pas vues : posée hors route, donc hors réseau.
 - 08/12 : étape 2. `SolarpunkMoltenSalt` proposé sur `SolarPowerStation01` (seule centrale avec `SolarPoweredData`) :
   4e entrée de son `BuildingUpgradeElement`, `BatteryData` 8 MWh. Pas posée (outil non pilotable sans focus).
+- 08/12 : étape 4 (`Energy/EnergyHardshipSystem`). Juste après `PowerPlantAISystem` (même intervalle de 128), il
+  baisse la capacité du lien producteur des centrales touchées : rien n'est sauvegardé, la passe suivante du jeu
+  remet la production (chargement ou retrait du mod = fin du coup dur). Chaque jour de jeu : panne 15 % (une
+  centrale à 0 pendant 4 à 12 h), sécheresse 4 % (barrages à 30 % pendant 3 à 6 jours), nuit sans vent 25 %
+  (éoliennes à 0 de 20 h à 6 h). 3 options, actives par défaut. Vérifié en jeu, panne forcée par eval sur la
+  centrale solaire : production 0, sa batterie se vide (flux −47 264), puis retour à 1,37 MW à la fin.
+  Piège : la centrale solaire vanilla porte un `Battery`, ne pas l'exclure. Sécheresse et nuit sans vent pas vues
+  (ni barrage ni éolienne dans la sauvegarde). Reste : prévenir le joueur (notification), aujourd'hui seul le log
+  le dit.

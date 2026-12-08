@@ -100,6 +100,8 @@ namespace SolarpunkMod
 
             // No phase: it only registers the energy storages on game preload.
             updateSystem.World.GetOrCreateSystemManaged<Energy.EnergyStorageSystem>();
+            // Right after the game sets each plant's output, which it does again on its next pass.
+            updateSystem.UpdateAfter<Energy.EnergyHardshipSystem, PowerPlantAISystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.World.GetOrCreateSystemManaged<NoGarbageByRoadSystem>();
         }
 
