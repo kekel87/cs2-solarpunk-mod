@@ -30,10 +30,11 @@ namespace SolarpunkMod.Rail
 
         /// <summary>
         /// The quay, or null when the template has no train track or stop. The track runs along x at
-        /// <paramref name="trackZ"/>, from -<paramref name="trackHalfLength"/> to +<paramref name="trackHalfLength"/>.
+        /// <paramref name="trackZ"/>, from -<paramref name="trackHalfLength"/> to +<paramref name="trackHalfLength"/>,
+        /// <paramref name="trackDepth"/> metres under the ground (a tunnel, as under the game's underground stations).
         /// </summary>
         public static BuildingExtensionPrefab Build(PrefabBase terminal, PrefabBase terminalTracks, string name, BuildingPrefab[] hosts,
-            uint cost, int upkeep, float trackZ, float trackHalfLength, string icon)
+            uint cost, int upkeep, float trackZ, float trackHalfLength, string icon, float trackDepth = 0f)
         {
             var templateTrack = terminalTracks.GetComponent<ObjectSubNets>().m_SubNets
                 .FirstOrDefault(subNet => subNet.m_NetPrefab is TrackPrefab track && track.m_TrackType == Game.Net.TrackTypes.Train);
@@ -62,8 +63,12 @@ namespace SolarpunkMod.Rail
             workplace.m_Workplaces = 2;
             workplace.m_Complexity = WorkplaceComplexity.Simple;
 
-            var start = new float3(-trackHalfLength, 0f, trackZ);
-            var end = new float3(trackHalfLength, 0f, trackZ);
+            // A parent mesh index (any, the quay has none) keeps the given height: without one the game
+            // lays an owned net on the terrain (CourseSplitSystem) and drops a sub-object onto it
+            // (SubObjectSystem), as the game's underground stations avoid with index 0.
+            var parentMesh = trackDepth > 0f ? 0 : -1;
+            var start = new float3(-trackHalfLength, -trackDepth, trackZ);
+            var end = new float3(trackHalfLength, -trackDepth, trackZ);
             quay.AddComponent<ObjectSubNets>().m_SubNets = new[]
             {
                 new ObjectSubNetInfo
@@ -71,6 +76,7 @@ namespace SolarpunkMod.Rail
                     m_NetPrefab = templateTrack.m_NetPrefab,
                     m_Upgrades = templateTrack.m_Upgrades,
                     m_BezierCurve = new Bezier4x3(start, math.lerp(start, end, 1f / 3f), math.lerp(start, end, 2f / 3f), end),
+                    m_ParentMesh = new int2(parentMesh),
                 },
             };
 
@@ -80,11 +86,12 @@ namespace SolarpunkMod.Rail
                 new ObjectSubObjectInfo
                 {
                     m_Object = templateStop.m_Object,
-                    m_Position = new float3(0f, templateStop.m_Position.y, trackZ + templateStop.m_Position.z - templateTrack.m_BezierCurve.a.z),
+                    m_Position = new float3(0f, templateStop.m_Position.y - trackDepth, trackZ + templateStop.m_Position.z - templateTrack.m_BezierCurve.a.z),
                     m_Rotation = templateStop.m_Rotation,
-                    m_ParentMesh = -1,
+                    m_ParentMesh = parentMesh,
                 },
-                // Between the track and the host building, in the stop's group: the game pairs them.
+                // Beside the track, on the ground even over an underground track (the game pairs a marker
+                // with the nearest stop of its group, whatever the height), in the stop's group.
                 new ObjectSubObjectInfo
                 {
                     m_Object = loadingMarker,
@@ -95,7 +102,7 @@ namespace SolarpunkMod.Rail
 
             quay.AddComponent<UIObject>().m_Icon = icon;
             QuayNames.Add(name);
-            Mod.Log.Info($"{name} built, track {templateTrack.m_NetPrefab.name} at z={trackZ}, stop {templateStop.m_Object.name}, loading marker {loadingMarker.name}");
+            Mod.Log.Info($"{name} built, track {templateTrack.m_NetPrefab.name} at z={trackZ} y={-trackDepth}, stop {templateStop.m_Object.name}, loading marker {loadingMarker.name}");
             return quay;
         }
 

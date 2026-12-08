@@ -5,7 +5,7 @@ using Game.SceneFlow;
 namespace SolarpunkMod.Hub
 {
     /// <summary>
-    /// Names and descriptions of the Local Hub, its freight quay, our toolbar tab and the hub's
+    /// Names and descriptions of the Local Hubs, their freight quays, our toolbar tab and the hub's
     /// vehicles, under the game's own keys (an upgrade is titled by Assets.UPGRADE_NAME, a tab by
     /// SubServices.NAME).
     /// </summary>
@@ -34,12 +34,18 @@ namespace SolarpunkMod.Hub
                 [$"Assets.SUB_SERVICE_DESCRIPTION[{LocalHubBuildingSystem.CategoryName}]"] = "Les bâtiments du mod Solarpunk : une ville sans voiture ni camion.",
             };
 
-            Add(english, french, LocalHubBuildingSystem.PrefabName,
+            Add(english, french, LocalHubBuildingSystem.LocalHub.PrefabName,
                 ("Local Hub", "A neighbourhood cargo station. Shops nearby buy their goods here as long as it has them in stock, with short trips instead of crossing the city, delivered by cargo bikes and small electric vehicles. Goods come by the senders' trucks, or by train once it has its freight quay. Its garbage trucks collect the neighbourhood; trains take the garbage on to a facility with a rail siding."),
                 ("Local Hub", "Une gare de marchandises de quartier. Les commerces proches s'y approvisionnent tant qu'il a la marchandise en stock, par de courts trajets au lieu de traverser la ville, livrés en vélo-cargo et petits véhicules électriques. Les marchandises arrivent par les camions des expéditeurs, ou par le train une fois son quai fret construit. Ses bennes collectent le quartier ; les trains emportent les déchets vers une installation dotée d'un embranchement ferroviaire."));
-            AddUpgrade(english, french, LocalHubBuildingSystem.FreightQuayPrefabName,
+            AddUpgrade(english, french, LocalHubBuildingSystem.LocalHub.QuayPrefabName,
                 ("Freight quay", "A train track along the back of the hub with a cargo train stop: connect the track and add the hub to a cargo train line to fill its stock by rail."),
                 ("Quai fret", "Une voie ferrée à l'arrière du hub avec un arrêt de train de marchandises : raccordez la voie et ajoutez le hub à une ligne de train cargo pour remplir son stock par le rail."));
+            Add(english, french, LocalHubBuildingSystem.UrbanLocalHub.PrefabName,
+                ("Urban Local Hub", "A neighbourhood cargo station built into a city block: more stock and more garbage trucks than the Local Hub, the same service. Shops nearby buy their goods here, delivered by cargo bikes and small electric vehicles. Goods come by the senders' trucks, or by train through its underground freight quay. Its garbage trucks collect the neighbourhood; trains take the garbage on to a facility with a rail siding."),
+                ("Local Hub urbain", "Une gare de marchandises de quartier insérée dans un îlot : plus de stock et de bennes que le Local Hub, le même service. Les commerces proches s'y approvisionnent, livrés en vélo-cargo et petits véhicules électriques. Les marchandises arrivent par les camions des expéditeurs, ou par le train grâce à son quai fret souterrain. Ses bennes collectent le quartier ; les trains emportent les déchets vers une installation dotée d'un embranchement ferroviaire."));
+            AddUpgrade(english, french, LocalHubBuildingSystem.UrbanLocalHub.QuayPrefabName,
+                ("Underground freight quay", "A train track in a tunnel 20 m under the hub with a cargo train stop: connect it with a train tunnel and add the hub to a cargo train line to fill its stock by rail."),
+                ("Quai fret souterrain", "Une voie ferrée en tunnel à 20 m sous le hub avec un arrêt de train de marchandises : raccordez-la par un tunnel ferroviaire et ajoutez le hub à une ligne de train cargo pour remplir son stock par le rail."));
 
             foreach (var vehicle in VehicleNames)
             {

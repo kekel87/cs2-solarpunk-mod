@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Colossal.Serialization.Entities;
 using Game;
@@ -12,32 +13,21 @@ using Unity.Entities;
 namespace SolarpunkMod.Hub
 {
     /// <summary>
-    /// The Local Hub, a building of our own (plan 012): our model with only the components of a
-    /// neighbourhood cargo station, in a "Solarpunk" tab of the Transportation menu. Rail is an
-    /// extension added from its panel, the freight quay: a track along the back of the lot and a cargo
-    /// train stop, loading into the hub's storage. Built from vanilla prefabs only; without our asset
-    /// pack there is no hub, and placed hubs load as missing objects.
+    /// The Local Hubs, buildings of our own (plan 012), one per size (plan 018): our model with only the
+    /// components of a neighbourhood cargo station, in a "Solarpunk" tab of the Transportation menu.
+    /// Rail is an extension added from its panel, the freight quay: a track and a cargo train stop,
+    /// along the back of the lot or in a tunnel under it, loading into the hub's storage. Built from
+    /// vanilla prefabs only; a size whose model is missing is skipped, and its placed hubs load as
+    /// missing objects.
     /// Never updated: it only hooks the game preload, so the prefabs exist before a save is read.
     /// </summary>
     public partial class LocalHubBuildingSystem : GameSystemBase
     {
-        public const string PrefabName = "SolarpunkLocalHub";
-        public const string FreightQuayPrefabName = "SolarpunkLocalHubFreightQuay";
         public const string CategoryName = "SolarpunkCategory";
 
-        private const string ModelName = "SolarpunkLocalHub01";
         private const string HubIcon = "Media/Game/Icons/DeliveryVan.svg";
         private const string FreightQuayIcon = "Media/Game/Icons/CargoTrain.svg";
         private const string CategoryIcon = "Media/Game/Icons/Trees.svg";
-
-        // Lot of our model, street side on +z; the quay runs along the back (assets/buildings/README.md).
-        private const int LotWidth = 4;
-        private const int LotDepth = 5;
-        private const float TrackZ = -14f;
-        // Past the lot on both sides, so the player can connect the track.
-        private const float TrackHalfLength = 20f;
-        private const uint FreightQuayCost = 25000;
-        private const int FreightQuayUpkeep = 2500;
 
         // Balancing from plan 012 (game-designer, 01/12/2026): goods shops sell, no mail, no raw materials.
         private static readonly ResourceInEditor[] ShopGoods =
@@ -48,14 +38,61 @@ namespace SolarpunkMod.Hub
             ResourceInEditor.Chemicals,
         };
 
-        // Plan 013: the hub's own garbage trucks collect the neighbourhood and empty at the hub, trains take
-        // the garbage on to a facility with a rail siding. Nothing processed here.
-        private const int GarbageTrucks = 3;
-        private const int GarbageCapacity = 200000;
-        private const int StoragePerResource = 120000;
+        /// <summary>
+        /// One size of hub. Lot of its model, street side on +z (assets/buildings/README.md); the quay's
+        /// track runs along x at TrackZ, past the lot on both sides so the player can connect it,
+        /// TrackDepth metres under the ground. Plan 013: the hub's own garbage trucks collect the
+        /// neighbourhood and empty at the hub, trains take the garbage on to a facility with a rail
+        /// siding; nothing processed here.
+        /// </summary>
+        public sealed class HubSize
+        {
+            public string PrefabName;
+            public string ModelName;
+            public int LotWidth;
+            public int LotDepth;
+            public uint ConstructionCost;
+            public int Upkeep;
+            public int Workplaces;
+            public int ElectricityConsumption;
+            public int WaterConsumption;
+            public int GarbageAccumulation;
+            public int GarbageTrucks;
+            public int GarbageCapacity;
+            public int StoragePerResource;
+            public string QuayPrefabName;
+            public float TrackZ;
+            public float TrackHalfLength;
+            public float TrackDepth;
+            public uint QuayCost;
+            public int QuayUpkeep;
+        }
+
+        // Balancing: plan 012 (Local Hub), plan 018 (Urban Local Hub, ×1.5), game-designer.
+        public static readonly HubSize LocalHub = new HubSize
+        {
+            PrefabName = "SolarpunkLocalHub", ModelName = "SolarpunkLocalHub01", LotWidth = 4, LotDepth = 5,
+            ConstructionCost = 60000, Upkeep = 6000, Workplaces = 8,
+            ElectricityConsumption = 2000, WaterConsumption = 200, GarbageAccumulation = 100, GarbageTrucks = 3, GarbageCapacity = 200000,
+            StoragePerResource = 120000,
+            QuayPrefabName = "SolarpunkLocalHubFreightQuay", TrackZ = -14f, TrackHalfLength = 20f, TrackDepth = 0f,
+            QuayCost = 25000, QuayUpkeep = 2500,
+        };
+
+        public static readonly HubSize UrbanLocalHub = new HubSize
+        {
+            PrefabName = "SolarpunkLocalHubLarge", ModelName = "SolarpunkLocalHubLarge01", LotWidth = 4, LotDepth = 4,
+            ConstructionCost = 90000, Upkeep = 9000, Workplaces = 12,
+            ElectricityConsumption = 3000, WaterConsumption = 300, GarbageAccumulation = 150, GarbageTrucks = 5, GarbageCapacity = 300000,
+            StoragePerResource = 180000,
+            QuayPrefabName = "SolarpunkLocalHubLargeFreightQuay", TrackZ = 0f, TrackHalfLength = 30f, TrackDepth = 20f,
+            QuayCost = 45000, QuayUpkeep = 3500,
+        };
+
+        private static readonly HubSize[] Sizes = { LocalHub, UrbanLocalHub };
 
         private PrefabSystem m_PrefabSystem;
-        private PrefabBase m_Hub;
+        private readonly HashSet<Entity> m_HubPrefabs = new HashSet<Entity>();
         // Built once per session, even when a step failed: a retry would register the same names again.
         private bool m_Attempted;
 
@@ -69,13 +106,10 @@ namespace SolarpunkMod.Hub
         {
         }
 
-        /// <summary>Whether a building prefab is the Local Hub.</summary>
-        public bool IsHub(Entity prefab)
-        {
-            return m_Hub != null && m_PrefabSystem.TryGetEntity(m_Hub, out var entity) && entity == prefab;
-        }
+        /// <summary>Whether a building prefab is a Local Hub, of any size.</summary>
+        public bool IsHub(Entity prefab) => m_HubPrefabs.Contains(prefab);
 
-        public bool AnyHub => m_Hub != null;
+        public bool AnyHub => m_HubPrefabs.Count > 0;
 
         protected override void OnGamePreload(Purpose purpose, GameMode mode)
         {
@@ -84,31 +118,47 @@ namespace SolarpunkMod.Hub
                 return;
             m_Attempted = true;
 
-            var model = FindBuilding(ModelName);
             m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingPrefab), CargoUpgradeCloner.TemplateName), out var terminal);
             m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingExtensionPrefab), RailQuayBuilder.TerminalTracksName), out var terminalTracks);
-            if (model == null || terminal == null || terminalTracks == null)
+            if (terminal == null || terminalTracks == null)
             {
-                Mod.Log.Info($"Local Hub not available, missing: {(model == null ? $"{ModelName} (Solarpunk asset pack) " : "")}" +
-                    $"{(terminal == null ? CargoUpgradeCloner.TemplateName + " " : "")}{(terminalTracks == null ? RailQuayBuilder.TerminalTracksName : "")}");
+                Mod.Log.Info($"Local Hub not available, missing: {(terminal == null ? CargoUpgradeCloner.TemplateName + " " : "")}{(terminalTracks == null ? RailQuayBuilder.TerminalTracksName : "")}");
                 return;
             }
-
             if (terminal.GetComponent<UIObject>()?.m_Group is not UIAssetCategoryPrefab terminalCategory)
             {
                 Mod.Log.Warn($"Local Hub not available: {CargoUpgradeCloner.TemplateName} is in no menu tab");
                 return;
             }
+            // Models first: without any, no empty tab.
+            var models = new Dictionary<HubSize, BuildingPrefab>();
+            foreach (var size in Sizes)
+            {
+                if (FindBuilding(size.ModelName) is BuildingPrefab model)
+                    models[size] = model;
+                else
+                    Mod.Log.Info($"{size.PrefabName} not available, missing {size.ModelName} (Solarpunk asset pack)");
+            }
+            if (models.Count == 0)
+                return;
             var category = BuildCategory(terminalCategory);
             if (!Register(category))
                 return;
-            var hub = BuildHub((BuildingPrefab)model, terminal, category);
+            foreach (var sizeAndModel in models)
+                BuildSize(sizeAndModel.Key, sizeAndModel.Value, terminal, terminalTracks, category);
+        }
+
+        private void BuildSize(HubSize size, BuildingPrefab model, PrefabBase terminal, PrefabBase terminalTracks, UIGroupPrefab category)
+        {
+            var hub = BuildHub(size, model, terminal, category);
             if (!Register(hub))
                 return;
+            var hubPrefab = m_PrefabSystem.GetEntity(hub);
             // The cargo station only gives prefabs with trucks a vehicle count; the hub needs one too.
-            EntityManager.AddComponentData(m_PrefabSystem.GetEntity(hub), new TransportCompanyData { m_MaxTransports = CargoUpgradeCloner.NoRoadVehicles });
-            m_Hub = hub;
-            var freightQuay = RailQuayBuilder.Build(terminal, terminalTracks, FreightQuayPrefabName, new[] { hub }, FreightQuayCost, FreightQuayUpkeep, TrackZ, TrackHalfLength, FreightQuayIcon);
+            EntityManager.AddComponentData(hubPrefab, new TransportCompanyData { m_MaxTransports = CargoUpgradeCloner.NoRoadVehicles });
+            m_HubPrefabs.Add(hubPrefab);
+            var freightQuay = RailQuayBuilder.Build(terminal, terminalTracks, size.QuayPrefabName, new[] { hub }, size.QuayCost, size.QuayUpkeep,
+                size.TrackZ, size.TrackHalfLength, FreightQuayIcon, size.TrackDepth);
             if (freightQuay != null)
                 Register(freightQuay);
         }
@@ -142,28 +192,28 @@ namespace SolarpunkMod.Hub
         /// station needs: no track (the freight quay brings it), no markers or areas (pedestrians and
         /// trucks use the street front, like a shop), no company renting it.
         /// </summary>
-        private static BuildingPrefab BuildHub(BuildingPrefab model, PrefabBase terminal, UIGroupPrefab category)
+        private static BuildingPrefab BuildHub(HubSize size, BuildingPrefab model, PrefabBase terminal, UIGroupPrefab category)
         {
-            var hub = PrefabBase.Create<BuildingPrefab>(PrefabName);
+            var hub = PrefabBase.Create<BuildingPrefab>(size.PrefabName);
             hub.m_Meshes = model.m_Meshes;
-            hub.m_LotWidth = LotWidth;
-            hub.m_LotDepth = LotDepth;
+            hub.m_LotWidth = size.LotWidth;
+            hub.m_LotDepth = size.LotDepth;
 
             hub.AddComponentFrom(terminal.GetComponent<ServiceObject>());
             hub.AddComponentFrom(terminal.GetComponent<CityServiceBuilding>());
 
             var placeable = hub.AddComponent<PlaceableObject>();
-            placeable.m_ConstructionCost = 60000;
+            placeable.m_ConstructionCost = size.ConstructionCost;
             placeable.m_XPReward = 120;
 
             var consumption = hub.AddComponent<ServiceConsumption>();
-            consumption.m_Upkeep = 6000;
-            consumption.m_ElectricityConsumption = 2000;
-            consumption.m_WaterConsumption = 200;
-            consumption.m_GarbageAccumulation = 100;
+            consumption.m_Upkeep = size.Upkeep;
+            consumption.m_ElectricityConsumption = size.ElectricityConsumption;
+            consumption.m_WaterConsumption = size.WaterConsumption;
+            consumption.m_GarbageAccumulation = size.GarbageAccumulation;
 
             var workplace = hub.AddComponent<Workplace>();
-            workplace.m_Workplaces = 8;
+            workplace.m_Workplaces = size.Workplaces;
             workplace.m_Complexity = WorkplaceComplexity.Simple;
             workplace.m_EveningShiftProbability = 0.25f;
             workplace.m_NightShiftProbability = 0f;
@@ -173,12 +223,12 @@ namespace SolarpunkMod.Hub
             // No trucks of its own: goods arrive by train or by the senders' trucks (vehicle count set after registering).
             station.transports = 0;
 
-            hub.AddComponent<StorageLimit>().storageLimit = StoragePerResource * station.m_TradedResources.Length;
+            hub.AddComponent<StorageLimit>().storageLimit = size.StoragePerResource * station.m_TradedResources.Length;
 
             // After the cargo station: both set the update frame, the garbage facility's must win, as on Tigon's garbage yards.
             var garbage = hub.AddComponent<GarbageFacility>();
-            garbage.m_VehicleCapacity = GarbageTrucks;
-            garbage.m_GarbageCapacity = GarbageCapacity;
+            garbage.m_VehicleCapacity = size.GarbageTrucks;
+            garbage.m_GarbageCapacity = size.GarbageCapacity;
             garbage.m_ProcessingSpeed = 0;
             garbage.m_TransportCapacity = 0;
             garbage.m_LongTermStorage = false;
@@ -187,7 +237,7 @@ namespace SolarpunkMod.Hub
             var uiObject = hub.AddComponent<UIObject>();
             uiObject.m_Group = category;
             uiObject.m_Icon = HubIcon;
-            Mod.Log.Info($"Local Hub: {PrefabName} built on {ModelName}, components: {string.Join(", ", hub.components.Select(component => component.GetType().Name))}");
+            Mod.Log.Info($"Local Hub: {size.PrefabName} built on {size.ModelName}, components: {string.Join(", ", hub.components.Select(component => component.GetType().Name))}");
             return hub;
         }
 

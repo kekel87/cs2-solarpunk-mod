@@ -121,7 +121,7 @@ Gros chantiers de recherche : chaque jalon commence par une version minimale dé
 | Lot | État | Commit | Note |
 |-----|------|--------|------|
 | A1 | fait | 8d8c81b | Validé en jeu (wagon chargé au hub, centre au-dessus du seuil d'export sans demande sortante). Revue : le hub n'envoie qu'à une usine à embranchement (cour Tigon par la route exclue) |
-| A2 | à faire | | |
+| A2 | fait | | 08/12 : deux parties de 10 min en vitesse 3 sur « Solarpunk recette 013 », débogueur détaché (139 000 et 141 000 images) : ni plantage ni erreur |
 | A3 | fait | (hors dépôt) | Réimport par eval en éditeur (`AssetImportPanel.ImportAssets`), 0 erreur. Anciens fichiers dans `~/Jeux/cs2-import-backup/`. LOD1 texturé (surface 171 o au lieu de 56), voie du quai visible sous la marquise sans dalle, les 2 hubs de la sauvegarde gardés. Fichiers désormais à la racine d'`ImportedData` (identifiant du prefab changé, sans effet : notre prefab est construit par nom) |
 | A4 | en cours | | Posé en jeu par l'outil vanilla sur TrainStation03 (25×5) : extension réelle, stock 15,5 k, entretien +7 500. Reste en recette : train cargo qui s'y arrête, ancienne gare-quai en objet manquant. Panneau : 32 ressources listées |
 | A5 | fait (par A4) | | Vignette vide restante = extension vanilla « Ticket Machines » (pas d'icône déclarée par le jeu). Notre quai a son icône ; installé, il s'affiche avec une étoile (comme le quai du hub) : phase B |
@@ -129,6 +129,7 @@ Gros chantiers de recherche : chaque jalon commence par une version minimale dé
 | A7 | à faire | | |
 | A8 | fait | | 08/12 : dossier du mod retiré, « Solarpunk recette 013 » (2 hubs, quais, embranchement) chargée et jouée 5 min en ×1 (17 400 images, ~68 passages de `GarbageFacilityAISystem`) : ni plantage ni erreur ; le hub s'affiche en objet manquant. Autosauvegarde `08-December-15-27-25` faite sans le mod |
 | B1 | en cours | 05cd09f | Plan 017 : section hub (état, attentes, replis), cercles sous l'aperçu de pose, section embranchement vus en jeu ; panneau ville « Hubs de quartier » codé, rendu à voir en recette |
+| B2 | recette | (ce lot) | Plan 018 : Local Hub urbain 4×4 et quai fret souterrain (voie à −20 m vérifiée en jeu, retrait du mod sans erreur) ; train au quai souterrain à voir en recette |
 
 ## Questions pour Michaël (notées en route, sans bloquer)
 
