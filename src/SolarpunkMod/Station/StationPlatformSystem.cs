@@ -21,6 +21,13 @@ namespace SolarpunkMod.Station
     public partial class StationPlatformSystem : GameSystemBase
     {
         public const string FreightQuayName = "SolarpunkFreightQuay";
+        public const string PassengerQuayName = "SolarpunkPassengerQuay";
+        private const string PassengerStopName = "Integrated Passenger Train Stop";
+        private const uint PassengerQuayCost = 45000;
+        private const int PassengerQuayUpkeep = 3000;
+        private const string PassengerQuayIcon = "Media/Game/Icons/TrainStop.svg";
+        // Beyond the freight quay's track and docks, so both fit together.
+        private const float PassengerTrackDistanceBehindLot = 16f;
 
         private const uint FreightQuayCost = 60000;
         private const int FreightQuayUpkeep = 4000;
@@ -96,8 +103,37 @@ namespace SolarpunkMod.Station
                 else
                     Mod.Log.Error($"Could not register the {quay.name} upgrade");
             }
-            StationPlatformLocale.Register(quays);
+            StationPlatformLocale.Register(quays, StationPlatformLocale.FreightEnglish, StationPlatformLocale.FreightFrench);
             Mod.Log.Info($"Station freight quays {string.Join(", ", quays)} offered on {stations.Length} passenger train stations");
+            RegisterPassengerQuays(terminal, terminalTracks, stations);
+        }
+
+        /// <summary>Plan 020: a second passenger track behind the station, without storage nor cargo marker.</summary>
+        private void RegisterPassengerQuays(PrefabBase terminal, PrefabBase terminalTracks, BuildingPrefab[] stations)
+        {
+            if (!m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(MarkerObjectPrefab), PassengerStopName), out var stop))
+            {
+                Mod.Log.Warn($"Station passenger quay not available: no {PassengerStopName}");
+                return;
+            }
+            var quays = new List<string>();
+            foreach (var lotSize in stations.GroupBy(station => (station.m_LotWidth, station.m_LotDepth)))
+            {
+                var trackZ = -lotSize.Key.m_LotDepth * LotCellSize / 2f - PassengerTrackDistanceBehindLot;
+                var trackHalfLength = lotSize.Key.m_LotWidth * LotCellSize / 2f + TrackOverhang;
+                var quay = RailQuayBuilder.Build(terminal, terminalTracks, $"{PassengerQuayName}{lotSize.Key.m_LotWidth}x{lotSize.Key.m_LotDepth}",
+                    lotSize.ToArray(), PassengerQuayCost, PassengerQuayUpkeep, trackZ, trackHalfLength, PassengerQuayIcon,
+                    passengerStop: (ObjectPrefab)stop);
+                if (quay == null)
+                    return;
+                QuayDecor.Dress(EntityManager, m_PrefabSystem, quay, trackZ, trackHalfLength, withLoadingDocks: false);
+                if (m_PrefabSystem.AddPrefab(quay))
+                    quays.Add(quay.name);
+                else
+                    Mod.Log.Error($"Could not register the {quay.name} upgrade");
+            }
+            StationPlatformLocale.Register(quays, StationPlatformLocale.PassengerEnglish, StationPlatformLocale.PassengerFrench);
+            Mod.Log.Info($"Station passenger quays {string.Join(", ", quays)} offered");
         }
     }
 }

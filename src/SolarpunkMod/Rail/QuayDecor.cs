@@ -7,8 +7,9 @@ using Unity.Mathematics;
 namespace SolarpunkMod.Rail
 {
     /// <summary>
-    /// Dresses a surface quay (plan 020): our platform modules and truck loading docks, alternating
-    /// every 8 m along the track on the host's side, in the gap between the track and the lot.
+    /// Dresses a surface quay (plan 020): every 8 m along the track on the host's side, in the gap
+    /// between the track and the lot, our platform modules, alternating with truck loading docks on a
+    /// freight quay.
     /// Imported static objects of the Solarpunk asset pack; without them the quay stays bare.
     /// </summary>
     internal static class QuayDecor
@@ -23,7 +24,7 @@ namespace SolarpunkMod.Rail
 
         /// <summary>Appends the modules to the quay's sub-objects; false when a model is missing.</summary>
         public static bool Dress(EntityManager entityManager, PrefabSystem prefabSystem, BuildingExtensionPrefab quay,
-            float trackZ, float trackHalfLength)
+            float trackZ, float trackHalfLength, bool withLoadingDocks = true)
         {
             var platform = FindImported(entityManager, prefabSystem, PlatformModuleName);
             var dock = FindImported(entityManager, prefabSystem, LoadingDockName);
@@ -34,7 +35,7 @@ namespace SolarpunkMod.Rail
             var count = (int)math.floor(2f * trackHalfLength / ModuleLength) - 1;
             var modules = Enumerable.Range(0, count).Select(index =>
             {
-                var isDock = index % 2 == 0;
+                var isDock = withLoadingDocks && index % 2 == 0;
                 return new ObjectSubObjectInfo
                 {
                     m_Object = isDock ? dock : platform,

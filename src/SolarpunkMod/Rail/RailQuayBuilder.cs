@@ -34,7 +34,7 @@ namespace SolarpunkMod.Rail
         /// <paramref name="trackDepth"/> metres under the ground (a tunnel, as under the game's underground stations).
         /// </summary>
         public static BuildingExtensionPrefab Build(PrefabBase terminal, PrefabBase terminalTracks, string name, BuildingPrefab[] hosts,
-            uint cost, int upkeep, float trackZ, float trackHalfLength, string icon, float trackDepth = 0f)
+            uint cost, int upkeep, float trackZ, float trackHalfLength, string icon, float trackDepth = 0f, ObjectPrefab passengerStop = null)
         {
             var templateTrack = terminalTracks.GetComponent<ObjectSubNets>().m_SubNets
                 .FirstOrDefault(subNet => subNet.m_NetPrefab is TrackPrefab track && track.m_TrackType == Game.Net.TrackTypes.Train);
@@ -80,29 +80,33 @@ namespace SolarpunkMod.Rail
                 },
             };
 
-            // The stop keeps its offset from the template's track.
-            quay.AddComponent<ObjectSubObjects>().m_SubObjects = new[]
+            // The stop keeps its offset from the template's track. A passenger quay takes no cargo marker.
+            var subObjects = new List<ObjectSubObjectInfo>
             {
                 new ObjectSubObjectInfo
                 {
-                    m_Object = templateStop.m_Object,
+                    m_Object = passengerStop ?? templateStop.m_Object,
                     m_Position = new float3(0f, templateStop.m_Position.y - trackDepth, trackZ + templateStop.m_Position.z - templateTrack.m_BezierCurve.a.z),
                     m_Rotation = templateStop.m_Rotation,
                     m_ParentMesh = parentMesh,
                 },
+            };
+            if (passengerStop == null)
+            {
                 // Beside the track, on the ground even over an underground track (the game pairs a marker
                 // with the nearest stop of its group, whatever the height), in the stop's group.
-                new ObjectSubObjectInfo
+                subObjects.Add(new ObjectSubObjectInfo
                 {
                     m_Object = loadingMarker,
                     m_Position = new float3(0f, 0f, trackZ + LoadingMarkerOffset),
                     m_ParentMesh = -1,
-                },
-            };
+                });
+            }
+            quay.AddComponent<ObjectSubObjects>().m_SubObjects = subObjects.ToArray();
 
             quay.AddComponent<UIObject>().m_Icon = icon;
             QuayNames.Add(name);
-            Mod.Log.Info($"{name} built, track {templateTrack.m_NetPrefab.name} at z={trackZ} y={-trackDepth}, stop {templateStop.m_Object.name}, loading marker {loadingMarker.name}");
+            Mod.Log.Info($"{name} built, track {templateTrack.m_NetPrefab.name} at z={trackZ} y={-trackDepth}, stop {(passengerStop ?? templateStop.m_Object).name}");
             return quay;
         }
 

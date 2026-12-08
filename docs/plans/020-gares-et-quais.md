@@ -27,7 +27,7 @@ updated: 2026-12-09
 
 ## Étapes
 
-- [ ] **1. Essai en jeu, quai voyageurs en surface.** Lire l'extension de voies vanilla d'une gare voyageurs
+- [~] **1. Quai voyageurs en surface.** Lire l'extension de voies vanilla d'une gare voyageurs
   (sous-réseaux, arrêt intégré, marqueurs piétons). Poser à l'outil, en recette ou fenêtre au premier plan, une
   extension voie + arrêt voyageurs. Critère : l'outil de ligne de train accepte l'arrêt, des voyageurs montent.
   - Risque : les piétons doivent atteindre le quai. Si l'arrêt n'a pas de chemin piéton, recopier le chemin
@@ -82,3 +82,7 @@ et `SolarpunkLoadingDock01` (quai camion à 1,2 m, butoirs, niveleur, auvent sol
   souterrains. Au chargement : log `built` pour toutes les tailles, quais posés reconstruits (3). Pas encore vu
   à l'écran : aucun quai fret de gare n'est posé dans la sauvegarde, et l'outil ne se pilote pas quand le PC est
   utilisé (plan 019, suivi).
+- 08/12 : étape 1 codée sans essai à l'outil. `SolarpunkPassengerQuay{l}x{p}` (5 tailles) : voie 16 m derrière le
+  lot, au-delà du quai fret (les deux tiennent ensemble), arrêt `Integrated Passenger Train Stop`, aucun stockage
+  ni marqueur cargo, modules de quai sans quais camion. 45 000 / 3 000. Log `built` et `offered`. Non vérifié :
+  l'outil de ligne accepte l'arrêt, des voyageurs y montent (accès piéton par `FindLane`, rayon inconnu).
