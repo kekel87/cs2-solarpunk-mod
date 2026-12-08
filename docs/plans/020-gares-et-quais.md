@@ -35,7 +35,7 @@ updated: 2026-12-09
 - [ ] **2. Quai voyageurs souterrain.** Même extension, voie à −20 m (`m_ParentMesh = 0`), avec chemin piéton
   invisible de la surface au quai et points d'apparition piétons copiés de `SubwayStation01` (relevés au plan
   019). Critère : voyageurs qui montent au quai souterrain.
-- [ ] **3. Quai fret souterrain des gares** : `StationPlatformSystem` reçoit une variante en tunnel. Critère :
+- [~] **3. Quai fret souterrain des gares** : `StationPlatformSystem` reçoit une variante en tunnel. Critère :
   un train cargo dessert la gare par le tunnel.
 - [x] **4. Kit de quai** (Blender, `assets/props/platform-kit/build.py`) : dalle 8 × 4 m texturée avec bordure,
   marquise solaire, banc, lampadaire, bac planté, quai de chargement camion. Import en éditeur par eval.
@@ -86,3 +86,7 @@ et `SolarpunkLoadingDock01` (quai camion à 1,2 m, butoirs, niveleur, auvent sol
   lot, au-delà du quai fret (les deux tiennent ensemble), arrêt `Integrated Passenger Train Stop`, aucun stockage
   ni marqueur cargo, modules de quai sans quais camion. 45 000 / 3 000. Log `built` et `offered`. Non vérifié :
   l'outil de ligne accepte l'arrêt, des voyageurs y montent (accès piéton par `FindLane`, rayon inconnu).
+- 08/12 : étape 3 codée. `SolarpunkFreightQuayUnderground{l}x{p}` : voie à −20 m sous la gare (z = 0), même
+  stockage que le quai fret, 90 000 / 6 000. Log `built` pour les 5 tailles, sans erreur. Non vérifié en jeu.
+- Étape 2 (quai voyageurs souterrain) reportée : sans essai à l'outil, le chemin piéton vers −20 m est trop
+  incertain pour être codé à l'aveugle.

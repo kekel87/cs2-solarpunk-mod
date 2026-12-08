@@ -22,6 +22,11 @@ namespace SolarpunkMod.Station
     {
         public const string FreightQuayName = "SolarpunkFreightQuay";
         public const string PassengerQuayName = "SolarpunkPassengerQuay";
+        public const string UndergroundFreightQuayName = "SolarpunkFreightQuayUnderground";
+        private const uint UndergroundFreightQuayCost = 90000;
+        private const int UndergroundFreightQuayUpkeep = 6000;
+        // Under the station, as deep as the game's underground stations.
+        private const float UndergroundTrackDepth = 20f;
         private const string PassengerStopName = "Integrated Passenger Train Stop";
         private const uint PassengerQuayCost = 45000;
         private const int PassengerQuayUpkeep = 3000;
@@ -88,10 +93,13 @@ namespace SolarpunkMod.Station
                 if (quay == null)
                     return;
                 QuayDecor.Dress(EntityManager, m_PrefabSystem, quay, trackZ, trackHalfLength);
-                var station = quay.AddComponentFrom(terminal.GetComponent<CargoTransportStation>());
-                station.transports = 0;
-                quay.AddComponentFrom(terminal.GetComponent<StorageLimit>());
-                built.Add(quay);
+                built.Add(WithStorage(quay, terminal));
+
+                var undergroundQuay = RailQuayBuilder.Build(terminal, terminalTracks,
+                    $"{UndergroundFreightQuayName}{lotSize.Key.m_LotWidth}x{lotSize.Key.m_LotDepth}", lotSize.ToArray(),
+                    UndergroundFreightQuayCost, UndergroundFreightQuayUpkeep, 0f, trackHalfLength, FreightQuayIcon, UndergroundTrackDepth);
+                if (undergroundQuay != null)
+                    built.Add(WithStorage(undergroundQuay, terminal));
             }
 
             m_Cloner.GiveNeutralCargoData(terminal, stations);
@@ -103,9 +111,21 @@ namespace SolarpunkMod.Station
                 else
                     Mod.Log.Error($"Could not register the {quay.name} upgrade");
             }
-            StationPlatformLocale.Register(quays, StationPlatformLocale.FreightEnglish, StationPlatformLocale.FreightFrench);
+            StationPlatformLocale.Register(quays.Where(name => !name.StartsWith(UndergroundFreightQuayName)),
+                StationPlatformLocale.FreightEnglish, StationPlatformLocale.FreightFrench);
+            StationPlatformLocale.Register(quays.Where(name => name.StartsWith(UndergroundFreightQuayName)),
+                StationPlatformLocale.UndergroundFreightEnglish, StationPlatformLocale.UndergroundFreightFrench);
             Mod.Log.Info($"Station freight quays {string.Join(", ", quays)} offered on {stations.Length} passenger train stations");
             RegisterPassengerQuays(terminal, terminalTracks, stations);
+        }
+
+        /// <summary>The cargo terminal's storage, grafted on the station through its quay.</summary>
+        private static BuildingExtensionPrefab WithStorage(BuildingExtensionPrefab quay, PrefabBase terminal)
+        {
+            var station = quay.AddComponentFrom(terminal.GetComponent<CargoTransportStation>());
+            station.transports = 0;
+            quay.AddComponentFrom(terminal.GetComponent<StorageLimit>());
+            return quay;
         }
 
         /// <summary>Plan 020: a second passenger track behind the station, without storage nor cargo marker.</summary>

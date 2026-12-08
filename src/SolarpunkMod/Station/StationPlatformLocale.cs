@@ -14,6 +14,10 @@ namespace SolarpunkMod.Station
             "A train track along the back of the passenger station with a cargo train stop and its own storage, its quay lined with truck loading docks. Connect the track and add the station to a cargo train line: it then serves a passenger line and a cargo line, each on its own track.");
         public static readonly (string name, string description) FreightFrench = ("Quai fret",
             "Une voie ferrée à l'arrière de la gare voyageurs avec un arrêt de train de marchandises et son propre stockage, son quai bordé de quais de chargement camion. Raccordez la voie et ajoutez la gare à une ligne de train cargo : elle accueille alors une ligne voyageurs et une ligne de marchandises, chacune sur sa voie.");
+        public static readonly (string name, string description) UndergroundFreightEnglish = ("Underground freight quay",
+            "A train track in a tunnel 20 m under the passenger station with a cargo train stop and its own storage. Connect it with a train tunnel and add the station to a cargo train line: freight serves the station without a track on the surface.");
+        public static readonly (string name, string description) UndergroundFreightFrench = ("Quai fret souterrain",
+            "Une voie ferrée en tunnel à 20 m sous la gare voyageurs avec un arrêt de train de marchandises et son propre stockage. Raccordez-la par un tunnel ferroviaire et ajoutez la gare à une ligne de train cargo : le fret dessert la gare sans voie en surface.");
         public static readonly (string name, string description) PassengerEnglish = ("Passenger quay",
             "One more train track behind the passenger station, beyond the freight quay's place, with a passenger stop and a platform under solar canopies. Connect the track and add the station to a second passenger train line without a bigger station.");
         public static readonly (string name, string description) PassengerFrench = ("Quai voyageurs",
