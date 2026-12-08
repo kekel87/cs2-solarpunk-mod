@@ -4,13 +4,14 @@ using Unity.Mathematics;
 namespace SolarpunkMod.Hub
 {
     /// <summary>
-    /// Builds the hub's bus quay: the game's own street bus stop (shelter included) as a sub-object on
+    /// Builds the hub's bus quay: the integrated bus stop of the game's bus stations as a sub-object on
     /// the pavement in front of the lot. Its waypoint connects to the street's car lane and sidewalk
-    /// nearby (WaypointConnectionSystem.FindLane), so the bus line tool takes the hub as a stop.
+    /// nearby (WaypointConnectionSystem.FindLane), so the bus line tool takes the hub as a stop. The
+    /// street stop ("Bus Stop") cannot serve: it is a net object, attached to a road edge by the tool.
     /// </summary>
     internal static class BusQuayBuilder
     {
-        public const string StopName = "Bus Stop";
+        public const string StopName = "Integrated Bus Stop";
 
         // Metres beyond the lot's front edge (local +Z), on the pavement.
         private const float PavementOffset = 1.5f;

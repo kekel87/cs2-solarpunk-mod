@@ -150,3 +150,14 @@ même lot.
 - Question ouverte pour Michaël : le relais n'a pas de rail, donc pas de demande d'import
   (`StorageCompanySystem.cs:1222-1226`, R1 de decision-034). Il reste vide. Faut-il le remplir depuis un hub
   voisin, ou lui donner un quai ?
+- 08/12 (soir) : relais, choix de Claude (accord de Michaël de trancher le gameplay) : il reçoit un court quai fret
+  de surface derrière le lot (`SolarpunkLocalHubRelayFreightQuay`, z = −16, ±16 m, 20 000 / 2 000) et passe à
+  100 000 par ressource (seuil de réexport, decision-034). Sans rail il restait vide ; le quai tram viendra en C3.
+- 08/12 (soir) : quai bus, bug trouvé à l'outil. L'arrêt de rue `Bus Stop` (`EU_BusStop01`) est un objet de
+  réseau (`NetObject`, `Attached` vide), donc en erreur en sous-objet d'un bâtiment. Remplacé par
+  `Integrated Bus Stop` (`MarkerObjectPrefab`, celui des gares routières) : plus d'erreur, l'outil autorise la pose
+  (`GetAllowApply` vrai). Le clic final reste à faire à la main : l'abri disparaît du texte.
+- Pilotage de l'outil sans focus (essais du soir) : `InputManager.instance.OnFocusChanged(true)` rend
+  `controlOverWorld` vrai et l'aperçu de l'outil s'affiche. Mais si quelqu'un se sert du PC, l'OS remet le focus à
+  faux et l'interface (cohtml) remet `mouseOverUI` à vrai sur le clic, donc le clic simulé ne s'applique pas. À
+  refaire PC libre, ou en recette.

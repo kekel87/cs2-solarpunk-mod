@@ -69,8 +69,8 @@ namespace SolarpunkMod.Hub
             foreach (var size in LocalHubBuildingSystem.Sizes)
             {
                 AddUpgrade(english, french, size.BusQuayPrefabName,
-                    ("Bus quay", "A bus stop with its shelter on the pavement in front of the hub: add it to a bus line so people reach the hub and the streets around without a car."),
-                    ("Quai bus", "Un arrêt de bus avec son abri sur le trottoir devant le hub : ajoutez-le à une ligne de bus pour que l'on rejoigne le hub et les rues alentour sans voiture."));
+                    ("Bus quay", "A bus stop on the pavement in front of the hub: add it to a bus line so people reach the hub and the streets around without a car."),
+                    ("Quai bus", "Un arrêt de bus sur le trottoir devant le hub : ajoutez-le à une ligne de bus pour que l'on rejoigne le hub et les rues alentour sans voiture."));
                 if (size.RoadAccessPrefabName != null)
                     AddUpgrade(english, french, size.RoadAccessPrefabName,
                         ("Underground delivery access", "A road in a tunnel 10 m under the hub with a loading bay: connect it with a tunnel road and the trucks delivering the hub drive underground instead of stopping in the street."),

@@ -195,7 +195,7 @@ namespace SolarpunkMod.Hub
             // The cargo station only gives prefabs with trucks a vehicle count; the hub needs one too.
             EntityManager.AddComponentData(hubPrefab, new TransportCompanyData { m_MaxTransports = CargoUpgradeCloner.NoRoadVehicles });
             m_HubPrefabs.Add(hubPrefab);
-            if (m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(StaticObjectPrefab), BusQuayBuilder.StopName), out var busStop))
+            if (m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(MarkerObjectPrefab), BusQuayBuilder.StopName), out var busStop))
                 Register(BusQuayBuilder.Build((ObjectPrefab)busStop, size.BusQuayPrefabName, new[] { hub }, BusQuayCost, BusQuayUpkeep,
                     size.LotDepth, BusQuayIcon));
             else
