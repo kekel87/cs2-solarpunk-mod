@@ -48,30 +48,10 @@ namespace SolarpunkMod.Rail
         {
             base.OnGameLoadingComplete(purpose, mode);
             HideNonElectricAssets();
-            LogTrainTab();
         }
 
         protected override void OnUpdate()
         {
-        }
-
-        /// <summary>
-        /// Temporary diagnosis (recette of 06/10): two Train tab entries show no name nor thumbnail.
-        /// Lists every entry with its icon, to find them; remove once found.
-        /// </summary>
-        private void LogTrainTab()
-        {
-            if (m_TrainCategory == Entity.Null)
-                return;
-            var entries = new List<string>();
-            foreach (var element in EntityManager.GetBuffer<UIGroupElement>(m_TrainCategory))
-            {
-                var icon = m_PrefabSystem.TryGetPrefab<PrefabBase>(element.m_Prefab, out var prefab) && prefab.TryGet<UIObject>(out var uiObject)
-                    ? uiObject.m_Icon
-                    : "no UIObject";
-                entries.Add($"{m_PrefabSystem.GetPrefabName(element.m_Prefab)} [{icon}]");
-            }
-            Mod.Log.Info($"Train tab ({entries.Count}): {string.Join(", ", entries)}");
         }
 
         /// <summary>

@@ -43,7 +43,7 @@ namespace SolarpunkMod.Station
                     if ((request.m_Flags & StorageTransferFlags.Car) == 0 || (request.m_Flags & StorageTransferFlags.Incoming) != 0)
                         continue;
                     requests.RemoveAt(index);
-                    RemoveIncomingHalf(request.m_Target, station, request.m_Resource);
+                    RemoveIncomingHalf(request.m_Target, station, request);
                     if (m_Dropped++ % 50 == 0)
                         Mod.Log.Info($"Truckless storages: {m_Dropped} road transfers taken back");
                 }
@@ -70,14 +70,15 @@ namespace SolarpunkMod.Station
             return vehicles < 1;
         }
 
-        private void RemoveIncomingHalf(Entity receiver, Entity sender, Game.Economy.Resource resource)
+        /// <summary>The game makes the incoming half with the outgoing flags plus Incoming (StorageTransferSystem.cs:587).</summary>
+        private void RemoveIncomingHalf(Entity receiver, Entity sender, StorageTransferRequest outgoing)
         {
             if (!EntityManager.TryGetBuffer<StorageTransferRequest>(receiver, false, out var incoming))
                 return;
             for (var index = 0; index < incoming.Length; index++)
             {
                 var request = incoming[index];
-                if ((request.m_Flags & StorageTransferFlags.Incoming) != 0 && request.m_Target == sender && request.m_Resource == resource)
+                if (request.m_Flags == (outgoing.m_Flags | StorageTransferFlags.Incoming) && request.m_Target == sender && request.m_Resource == outgoing.m_Resource)
                 {
                     incoming.RemoveAt(index);
                     return;
