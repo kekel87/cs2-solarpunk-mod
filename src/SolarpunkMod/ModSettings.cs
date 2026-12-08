@@ -86,11 +86,11 @@ namespace SolarpunkMod
                 [maxBikesLabel] = "Cargo bikes per order",
                 [maxBikesDescription] = "The most cargo bikes one order is split between. What they cannot carry is not sold: the shop orders it again later, in smaller and more frequent orders.",
                 [outageLabel] = "Hard times: power plant outages",
-                [outageDescription] = "Now and then a power plant trips and produces nothing for 4 to 12 hours. Energy storages carry the city through.",
+                [outageDescription] = "Once the city has one of the mod's energy storages: now and then a producing power plant trips for 4 to 12 hours (never the only one).",
                 [droughtLabel] = "Hard times: droughts",
-                [droughtDescription] = "Now and then a drought lowers the dams: hydroelectric plants produce 30 % for 3 to 6 days.",
+                [droughtDescription] = "Once the city has one of the mod's energy storages: now and then a drought lowers the dams, hydroelectric plants produce half for 2 to 4 days.",
                 [windlessLabel] = "Hard times: windless nights",
-                [windlessDescription] = "Now and then a night goes without wind: wind turbines produce nothing from 8 pm to 6 am.",
+                [windlessDescription] = "Once the city has one of the mod's energy storages: now and then a night goes without wind, wind turbines produce nothing from 8 pm to 6 am.",
             }));
             localizationManager.AddSource("fr-FR", new MemorySource(new Dictionary<string, string>
             {
@@ -104,11 +104,11 @@ namespace SolarpunkMod
                 [maxBikesLabel] = "Vélos-cargo par commande",
                 [maxBikesDescription] = "Le nombre maximal de vélos-cargo entre lesquels une commande est répartie. Ce qu'ils ne peuvent pas porter n'est pas vendu : le commerce le recommande plus tard, en commandes plus petites et plus fréquentes.",
                 [outageLabel] = "Coups durs : pannes de centrale",
-                [outageDescription] = "De temps en temps, une centrale décroche et ne produit plus rien pendant 4 à 12 heures. Les stockages d'énergie font tenir la ville.",
+                [outageDescription] = "Dès que la ville a un stockage d'énergie du mod : de temps en temps, une centrale en production décroche pendant 4 à 12 heures (jamais la seule).",
                 [droughtLabel] = "Coups durs : sécheresses",
-                [droughtDescription] = "De temps en temps, une sécheresse fait baisser les barrages : les centrales hydroélectriques produisent 30 % pendant 3 à 6 jours.",
+                [droughtDescription] = "Dès que la ville a un stockage d'énergie du mod : de temps en temps, une sécheresse fait baisser les barrages, les centrales hydroélectriques produisent moitié moins pendant 2 à 4 jours.",
                 [windlessLabel] = "Coups durs : nuits sans vent",
-                [windlessDescription] = "De temps en temps, une nuit passe sans vent : les éoliennes ne produisent rien de 20 h à 6 h.",
+                [windlessDescription] = "Dès que la ville a un stockage d'énergie du mod : de temps en temps, une nuit passe sans vent, les éoliennes ne produisent rien de 20 h à 6 h.",
             }));
         }
     }

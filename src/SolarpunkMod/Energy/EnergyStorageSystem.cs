@@ -30,14 +30,21 @@ namespace SolarpunkMod.Energy
         /// </summary>
         public static readonly (string name, int power, float hours, uint cost, int upkeep, bool batteryYard)[] Storages =
         {
-            ("SolarpunkFlywheelStorage", 1000000, 0.25f, 60000, 8000, true),
+            ("SolarpunkFlywheelStorage", 2000000, 0.25f, 45000, 3000, true),
             ("SolarpunkSodiumBattery", 2000000, 4f, 200000, 20000, true),
-            ("SolarpunkGravityTower", 1500000, 6f, 220000, 15000, false),
+            ("SolarpunkGravityTower", 1500000, 6f, 360000, 25000, false),
             ("SolarpunkSandBattery", 500000, 24f, 120000, 8000, true),
-            ("SolarpunkPumpedHydro", 4000000, 10f, 900000, 60000, false),
-            ("SolarpunkCompressedAir", 3000000, 12f, 600000, 40000, false),
-            ("SolarpunkGreenHydrogen", 1500000, 72f, 800000, 70000, false),
+            ("SolarpunkPumpedHydro", 2500000, 10f, 560000, 38000, false),
+            ("SolarpunkCompressedAir", 2000000, 12f, 400000, 27000, false),
+            ("SolarpunkGreenHydrogen", 500000, 48f, 270000, 20000, false),
         };
+
+        /// <summary>
+        /// The game computes a battery's ticks as 85 × capacity in 32-bit integers
+        /// (BatteryData.capacityTicks): above this, it overflows and the battery breaks. Upgrades add
+        /// up with their host's own battery.
+        /// </summary>
+        public const int MaxCapacity = int.MaxValue / 85;
 
         public const string BatteryYardModelName = "SolarpunkBatteryYard01";
         private const int BatteryYardLotWidth = 6;
@@ -91,7 +98,7 @@ namespace SolarpunkMod.Energy
                     UseBatteryYard(prefab, batteryYard);
                 var battery = prefab.GetComponent<Battery>();
                 battery.m_PowerOutput = storage.power;
-                battery.m_Capacity = (int)(storage.power * storage.hours);
+                battery.m_Capacity = Capacity(storage.name, storage.power, storage.hours);
                 prefab.GetComponent<PlaceableObject>().m_ConstructionCost = storage.cost;
                 prefab.GetComponent<ServiceConsumption>().m_Upkeep = storage.upkeep;
                 if (m_PrefabSystem.AddPrefab(prefab))
@@ -102,6 +109,15 @@ namespace SolarpunkMod.Energy
             RegisterMoltenSalt();
             EnergyStorageLocale.Register();
             Mod.Log.Info($"Energy storages built on {TemplateName}: {string.Join(", ", built)}");
+        }
+
+        private static int Capacity(string name, int power, float hours)
+        {
+            var capacity = (long)(power * (double)hours);
+            if (capacity <= MaxCapacity)
+                return (int)capacity;
+            Mod.Log.Warn($"{name}: {capacity} Wh is above the game's battery limit, capped at {MaxCapacity}");
+            return MaxCapacity;
         }
 
         /// <summary>
@@ -157,7 +173,7 @@ namespace SolarpunkMod.Energy
             tank.AddComponent<ServiceConsumption>().m_Upkeep = MoltenSaltUpkeep;
             var battery = tank.AddComponent<Battery>();
             battery.m_PowerOutput = MoltenSaltPower;
-            battery.m_Capacity = (int)(MoltenSaltPower * MoltenSaltHours);
+            battery.m_Capacity = Capacity(MoltenSaltName, MoltenSaltPower, MoltenSaltHours);
             tank.AddComponent<UIObject>().m_Icon = MoltenSaltIcon;
             if (m_PrefabSystem.AddPrefab(tank))
                 Mod.Log.Info($"{MoltenSaltName} offered on {string.Join(", ", hosts.ConvertAll(host => host.name))}");

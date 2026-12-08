@@ -26,7 +26,7 @@ namespace SolarpunkMod.Policies
                 [CarFreeTitle] = "Car-free District",
                 [CarFreeDescription] = "The district's streets are kept for public transport, services, bicycles and pedestrians, like bus lanes: private cars and trucks go around it. Streets on the district's border stay open unless the neighbouring district is car-free too.",
                 [SortingTitle] = "Source Sorting",
-                [SortingDescription] = "Households and businesses sort their waste: compost, glass, paper and packaging leave the residual bin. The district produces 35 % less garbage to collect.",
+                [SortingDescription] = "Households and businesses sort their waste: compost, glass, paper and packaging leave the residual bin. The district produces 25 % less garbage to collect.",
             }));
             localizationManager.AddSource("fr-FR", new MemorySource(new Dictionary<string, string>
             {
@@ -35,7 +35,7 @@ namespace SolarpunkMod.Policies
                 [CarFreeTitle] = "Quartier sans voiture",
                 [CarFreeDescription] = "Les rues du district sont réservées aux transports en commun, aux services, aux vélos et aux piétons, comme des voies de bus : les voitures particulières et les camions le contournent. Les rues en bordure restent ouvertes, sauf si le district voisin est aussi sans voiture.",
                 [SortingTitle] = "Tri à la source",
-                [SortingDescription] = "Les ménages et les entreprises trient leurs déchets : compost, verre, papier et emballages quittent la poubelle d'ordures ménagères. Le district produit 35 % de déchets en moins à collecter.",
+                [SortingDescription] = "Les ménages et les entreprises trient leurs déchets : compost, verre, papier et emballages quittent la poubelle d'ordures ménagères. Le district produit 25 % de déchets en moins à collecter.",
             }));
         }
     }

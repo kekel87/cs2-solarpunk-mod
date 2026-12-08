@@ -20,8 +20,9 @@ namespace SolarpunkMod.Waste
         public const string PolicyName = "SolarpunkSourceSorting";
 
         private const string Icon = "Media/Game/Policies/Recycling.svg";
-        // Compost, glass, paper and packaging leave the residual bin: a third less for the trucks.
-        public const float GarbageProductionChange = -0.35f;
+        // Glass, paper and packaging leave the residual bin; the composter and the reuse centre (plan 022)
+        // will take more, so sorting alone stays at a quarter.
+        public const float GarbageProductionChange = -0.25f;
 
         private PrefabSystem m_PrefabSystem;
         private bool m_Registered;

@@ -31,8 +31,8 @@ namespace SolarpunkMod.Energy
                 ("Compressed air storage", "Air compressed into an underground cavern, released through turbines: twelve hours, for windless nights."),
                 ("Air comprimé", "De l'air comprimé dans une caverne souterraine, relâché dans des turbines : douze heures, pour les nuits sans vent.")),
             ("SolarpunkGreenHydrogen",
-                ("Green hydrogen", "Electrolysers turn the surplus into hydrogen, stored in tanks and burnt in fuel cells: three days at full power, to cross a dry spell or a long plant outage."),
-                ("Hydrogène vert", "Des électrolyseurs changent le surplus en hydrogène, stocké en réservoirs et rendu par des piles à combustible : trois jours à pleine puissance, pour traverser une sécheresse ou une longue panne de centrale.")),
+                ("Green hydrogen", "Electrolysers turn the surplus into hydrogen, stored in tanks and burnt in fuel cells: two days of slow output, to cross a dry spell or a long plant outage."),
+                ("Hydrogène vert", "Des électrolyseurs changent le surplus en hydrogène, stocké en réservoirs et rendu par des piles à combustible : deux jours de puissance lente, pour traverser une sécheresse ou une longue panne de centrale.")),
         };
 
         public static void Register()

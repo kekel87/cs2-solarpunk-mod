@@ -21,16 +21,18 @@ stockages sont des copies de `EmergencyBatteryStation01` (22 × 10, 150 000 / 25
 
 | Prefab | Nom FR | Puissance | Durée | Coût | Entretien |
 |---|---|---|---|---|---|
-| `SolarpunkFlywheelStorage` | Volant d'inertie | 1 MW | 0,25 h | 60 000 | 8 000 |
+| `SolarpunkFlywheelStorage` | Volant d'inertie | 2 MW | 0,25 h | 45 000 | 3 000 |
 | `SolarpunkSodiumBattery` | Batterie sodium | 2 MW | 4 h | 200 000 | 20 000 |
-| `SolarpunkGravityTower` | Tour de gravité | 1,5 MW | 6 h | 220 000 | 15 000 |
+| `SolarpunkGravityTower` | Tour de gravité | 1,5 MW | 6 h | 360 000 | 25 000 |
 | `SolarpunkSandBattery` | Batterie de sable | 0,5 MW | 24 h | 120 000 | 8 000 |
-| `SolarpunkPumpedHydro` | STEP | 4 MW | 10 h | 900 000 | 60 000 |
-| `SolarpunkCompressedAir` | Air comprimé | 3 MW | 12 h | 600 000 | 40 000 |
-| `SolarpunkGreenHydrogen` | Hydrogène vert | 1,5 MW | 72 h | 800 000 | 70 000 |
+| `SolarpunkPumpedHydro` | STEP | 2,5 MW | 10 h | 560 000 | 38 000 |
+| `SolarpunkCompressedAir` | Air comprimé | 2 MW | 12 h | 400 000 | 27 000 |
+| `SolarpunkGreenHydrogen` | Hydrogène vert | 0,5 MW | 48 h | 270 000 | 20 000 |
 | `SolarpunkMoltenSalt` (amélioration) | Sels fondus | 1 MW | 8 h | 90 000 | 6 000 |
 
 Logique : courte durée = forte puissance pas chère ; longue durée = cher, sauf le sable (lent, chaleur).
+**Limite du jeu** : `BatteryData.capacityTicks` = 85 × capacité en entier 32 bits, débordement au-delà de
+25,26 MWh par bâtiment (amélioration comprise) : `EnergyStorageSystem.MaxCapacity`, plafond et avertissement.
 
 ## Étapes
 
@@ -45,8 +47,8 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
 ## Suivi
 
 - 08/12 : étape 1. Log `Energy storages built` (7). STEP lue dans le monde : `BatteryData` 40 MWh / 4 MW, coût
-  900 000, groupe Electricity, débloquée, nom FR. Une batterie sodium posée par définition naît pleine
-  (68 000 000 = 8 MWh × 85), comme la vanilla. Charge et décharge pas vues : posée hors route, donc hors réseau.
+  900 000, groupe Electricity, débloquée, nom FR. Une batterie sodium posée par définition naît à 10 %
+  (68 000 000 = 10 % de 8 MWh × 85, `m_InitialBatteryCharge`), comme la vanilla. Charge et décharge pas vues : posée hors route, donc hors réseau.
 - 08/12 : étape 2. `SolarpunkMoltenSalt` proposé sur `SolarPowerStation01` (seule centrale avec `SolarPoweredData`) :
   4e entrée de son `BuildingUpgradeElement`, `BatteryData` 8 MWh. Pas posée (outil non pilotable sans focus).
 - 08/12 : étape 4 (`Energy/EnergyHardshipSystem`). Juste après `PowerPlantAISystem` (même intervalle de 128), il
@@ -68,3 +70,13 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
 - 08/12 : revue de code. Corrigés : état des coups durs remis à zéro au chargement (il passait d'une ville à
   l'autre), nuit sans vent non écrasée en cours, `QuayDecor.Dress` sans retour inutile, voies du quartier sans
   voiture marquées en un seul changement structurel, commentaires de sauvegarde exacts, fins de ligne de `Mod.cs`.
+- 08/12 : relecture game-designer, appliquée.
+  - Débordement de capacité trouvé : STEP, air comprimé et hydrogène dépassaient 25,26 MWh, avec des ticks négatifs
+    ou faux. Correction par la puissance plutôt que la durée : les 10 à 12 h couvrent la nuit sans vent. Vérifié
+    en jeu : STEP 25 MWh = 2 125 000 000 ticks, hydrogène 24 MWh.
+  - Volant revalorisé, tour de gravité renchérie (classée « hype » dans la recherche).
+  - Coups durs armés seulement si la ville a un stockage du mod (un bâtiment ou une amélioration `Solarpunk` avec
+    `BatteryData`), aucun tirage au chargement (`m_LastDay` = jour courant, vérifié : 36 = 36, non armé dans la
+    sauvegarde de test).
+  - Panne : seulement parmi les centrales qui produisent, et pas s'il y en a moins de 2.
+  - Sécheresse : 3 %, 2 à 4 jours, barrages à 50 %.

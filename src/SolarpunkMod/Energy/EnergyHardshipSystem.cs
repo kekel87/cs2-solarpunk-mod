@@ -15,6 +15,8 @@ namespace SolarpunkMod.Energy
     /// <summary>
     /// The hard times the storages are for (plan 021), each switchable off in Options: a power plant
     /// trips for a few hours, a drought lowers the dams for a few days, a night goes without wind.
+    /// They only start in a city with one of our storages, so a city that never built one plays on as
+    /// before.
     /// Right after the game sets each plant's output (PowerPlantAISystem, same interval), it lowers
     /// the capacity of the affected plants' producer edges, the one value the electricity flow reads.
     /// A save made during a hard time keeps the lowered capacities, which the next pass of
@@ -26,17 +28,21 @@ namespace SolarpunkMod.Energy
         private const float OutageChancePerDay = 0.15f;
         private const int OutageMinHours = 4;
         private const int OutageMaxHours = 12;
-        private const float DroughtChancePerDay = 0.04f;
-        private const int DroughtMinDays = 3;
-        private const int DroughtMaxDays = 6;
-        private const float DroughtOutput = 0.3f;
+        private const float DroughtChancePerDay = 0.03f;
+        private const int DroughtMinDays = 2;
+        private const int DroughtMaxDays = 4;
+        private const float DroughtOutput = 0.5f;
+        // A city with a single producing plant would black out entirely.
+        private const int MinProducingPlantsForOutage = 2;
         private const float WindlessChancePerNight = 0.25f;
         private const float NightStartHour = 20f;
         private const float NightHours = 10f;
 
         private SimulationSystem m_SimulationSystem;
         private TimeSystem m_TimeSystem;
+        private PrefabSystem m_PrefabSystem;
         private EntityQuery m_PlantQuery;
+        private EntityQuery m_StorageQuery;
         private Random m_Random;
         private uint m_LastDay;
         private Entity m_TrippedPlant;
@@ -54,6 +60,14 @@ namespace SolarpunkMod.Energy
             base.OnCreate();
             m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
             m_TimeSystem = World.GetOrCreateSystemManaged<TimeSystem>();
+            m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
+            // Batteries and the upgrades that may carry one (the molten salt tank).
+            m_StorageQuery = GetEntityQuery(new EntityQueryDesc
+            {
+                All = new[] { ComponentType.ReadOnly<PrefabRef>() },
+                Any = new[] { ComponentType.ReadOnly<Game.Buildings.Battery>(), ComponentType.ReadOnly<Game.Buildings.ServiceUpgrade>() },
+                None = new[] { ComponentType.ReadOnly<Temp>(), ComponentType.ReadOnly<Deleted>() },
+            });
             m_PlantQuery = GetEntityQuery(ComponentType.ReadOnly<ElectricityProducer>(), ComponentType.ReadOnly<ElectricityBuildingConnection>(),
                 ComponentType.ReadOnly<PrefabRef>(), ComponentType.Exclude<EmergencyGenerator>(),
                 ComponentType.Exclude<Temp>(), ComponentType.Exclude<Deleted>());
@@ -63,8 +77,8 @@ namespace SolarpunkMod.Energy
         protected override void OnGameLoaded(Context serializationContext)
         {
             base.OnGameLoaded(serializationContext);
-            // Frames and entities of the previous city mean nothing in this one.
-            m_LastDay = 0;
+            // Frames and entities of the previous city mean nothing in this one; no draw on loading.
+            m_LastDay = m_SimulationSystem.frameIndex / TimeSystem.kTicksPerDay;
             m_TrippedPlant = Entity.Null;
             m_OutageEnd = 0;
             m_DroughtEnd = 0;
@@ -111,12 +125,14 @@ namespace SolarpunkMod.Energy
 
         private void RollHardTimes(uint frame)
         {
+            if (!HasOurStorage())
+                return;
             if (Mod.Settings.EnergyPlantOutage && m_TrippedPlant == Entity.Null && m_Random.NextFloat() < OutageChancePerDay)
             {
-                using var plants = m_PlantQuery.ToEntityArray(Allocator.Temp);
-                if (plants.Length > 0)
+                using var producing = ProducingPlants();
+                if (producing.Length >= MinProducingPlantsForOutage)
                 {
-                    m_TrippedPlant = plants[m_Random.NextInt(plants.Length)];
+                    m_TrippedPlant = producing[m_Random.NextInt(producing.Length)];
                     var hours = m_Random.NextInt(OutageMinHours, OutageMaxHours + 1);
                     m_OutageEnd = frame + (uint)(hours * TimeSystem.kTicksPerDay / 24);
                     Mod.Log.Info($"Hard times: power plant {m_TrippedPlant.Index} trips for {hours} h");
@@ -135,6 +151,30 @@ namespace SolarpunkMod.Energy
                 m_WindlessEnd = m_WindlessStart + (uint)(NightHours * TimeSystem.kTicksPerDay / 24);
                 Mod.Log.Info($"Hard times: no wind tonight, in {untilNight * 24f:F1} h");
             }
+        }
+
+        private bool HasOurStorage()
+        {
+            using var prefabs = m_StorageQuery.ToComponentDataArray<PrefabRef>(Allocator.Temp);
+            foreach (var prefabRef in prefabs)
+            {
+                if (m_PrefabSystem.GetPrefabName(prefabRef.m_Prefab).StartsWith("Solarpunk") && EntityManager.HasComponent<BatteryData>(prefabRef.m_Prefab))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>Plants producing now: tripping a solar station at night would go unnoticed.</summary>
+        private NativeList<Entity> ProducingPlants()
+        {
+            var producing = new NativeList<Entity>(8, Allocator.Temp);
+            using var plants = m_PlantQuery.ToEntityArray(Allocator.Temp);
+            foreach (var plant in plants)
+            {
+                if (EntityManager.GetComponentData<ElectricityProducer>(plant).m_LastProduction > 0)
+                    producing.Add(plant);
+            }
+            return producing;
         }
 
         private void LowerOutput(Entity plant, float output)
