@@ -107,6 +107,8 @@ namespace SolarpunkMod
 
             // No phase: it only registers the policy prefab on game preload.
             updateSystem.World.GetOrCreateSystemManaged<SourceSortingPolicySystem>();
+            // After the game adds the day's garbage to each building, so the composter takes its share of it.
+            updateSystem.UpdateAfter<NeighbourhoodComposterSystem, GarbageAccumulationSystem>(SystemUpdatePhase.GameSimulation);
 
             // No phase: it only registers the energy storages on game preload.
             updateSystem.World.GetOrCreateSystemManaged<EnergyStorageSystem>();
