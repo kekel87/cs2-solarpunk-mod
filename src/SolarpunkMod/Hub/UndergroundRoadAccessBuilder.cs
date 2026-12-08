@@ -18,7 +18,7 @@ namespace SolarpunkMod.Hub
         // Metres from the road's axis, towards the back of the lot.
         private const float LoadingMarkerOffset = 3f;
 
-        public static BuildingExtensionPrefab Build(PrefabBase road, ObjectPrefab loadingMarker, string name, BuildingPrefab[] hosts,
+        public static BuildingExtensionPrefab Build(NetPrefab road, ObjectPrefab loadingMarker, string name, BuildingPrefab[] hosts,
             uint cost, int upkeep, float roadZ, float roadHalfLength, float roadDepth, string icon)
         {
             var access = PrefabBase.Create<BuildingExtensionPrefab>(name);
@@ -39,7 +39,7 @@ namespace SolarpunkMod.Hub
             {
                 new ObjectSubNetInfo
                 {
-                    m_NetPrefab = (NetPrefab)road,
+                    m_NetPrefab = road,
                     m_BezierCurve = new Bezier4x3(start, math.lerp(start, end, 1f / 3f), math.lerp(start, end, 2f / 3f), end),
                     m_ParentMesh = new int2(0),
                 },

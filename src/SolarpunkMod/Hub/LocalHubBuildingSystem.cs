@@ -16,7 +16,8 @@ namespace SolarpunkMod.Hub
     /// The Local Hubs, buildings of our own (plan 012), one per size (plan 018): our model with only the
     /// components of a neighbourhood cargo station, in a "Solarpunk" tab of the Transportation menu.
     /// Rail is an extension added from its panel, the freight quay: a track and a cargo train stop,
-    /// along the back of the lot or in a tunnel under it, loading into the hub's storage. Built from
+    /// along the back of the lot or in a tunnel under it, loading into the hub's storage. Two more
+    /// extensions (plan 019): a bus quay on the pavement, and an underground delivery access for trucks. Built from
     /// vanilla prefabs only; a size whose model is missing is skipped, and its placed hubs load as
     /// missing objects.
     /// Never updated: it only hooks the game preload, so the prefabs exist before a save is read.
@@ -28,10 +29,10 @@ namespace SolarpunkMod.Hub
         private const string HubIcon = "Media/Game/Icons/DeliveryVan.svg";
         private const string FreightQuayIcon = "Media/Game/Icons/CargoTrain.svg";
         private const string RoadAccessIcon = "Media/Game/Icons/DeliveryVan.svg";
-        // Balancing (game-designer to confirm): a short tunnel and a loading bay.
         private const string BusQuayIcon = "Media/Game/Icons/BusStop.svg";
         private const uint BusQuayCost = 5000;
         private const int BusQuayUpkeep = 300;
+        // Balancing (game-designer, 08/12/2026): a short tunnel and a loading bay, 80 % of a surface quay.
         private const uint RoadAccessCost = 20000;
         private const int RoadAccessUpkeep = 1500;
         private const string CategoryIcon = "Media/Game/Icons/Trees.svg";
@@ -75,7 +76,7 @@ namespace SolarpunkMod.Hub
             public uint QuayCost;
             public int QuayUpkeep;
             public string RoadAccessPrefabName;
-            public string BusQuayPrefabName => PrefabName + "BusQuay";
+            public string BusQuayPrefabName;
             public float RoadZ;
             public float RoadDepth;
         }
@@ -83,7 +84,7 @@ namespace SolarpunkMod.Hub
         // Balancing: plan 012 (Local Hub), plan 018 (Urban Local Hub, ×1.5), game-designer.
         public static readonly HubSize LocalHub = new HubSize
         {
-            PrefabName = "SolarpunkLocalHub", ModelName = "SolarpunkLocalHub01", LotWidth = 4, LotDepth = 5,
+            PrefabName = "SolarpunkLocalHub", BusQuayPrefabName = "SolarpunkLocalHubBusQuay", ModelName = "SolarpunkLocalHub01", LotWidth = 4, LotDepth = 5,
             ConstructionCost = 60000, Upkeep = 6000, Workplaces = 8,
             ElectricityConsumption = 2000, WaterConsumption = 200, GarbageAccumulation = 100, GarbageTrucks = 3, GarbageCapacity = 200000,
             StoragePerResource = 120000,
@@ -94,7 +95,7 @@ namespace SolarpunkMod.Hub
 
         public static readonly HubSize UrbanLocalHub = new HubSize
         {
-            PrefabName = "SolarpunkLocalHubLarge", ModelName = "SolarpunkLocalHubLarge01", LotWidth = 4, LotDepth = 4,
+            PrefabName = "SolarpunkLocalHubLarge", BusQuayPrefabName = "SolarpunkLocalHubLargeBusQuay", ModelName = "SolarpunkLocalHubLarge01", LotWidth = 4, LotDepth = 4,
             ConstructionCost = 90000, Upkeep = 9000, Workplaces = 12,
             ElectricityConsumption = 3000, WaterConsumption = 300, GarbageAccumulation = 150, GarbageTrucks = 5, GarbageCapacity = 300000,
             StoragePerResource = 180000,
@@ -106,7 +107,7 @@ namespace SolarpunkMod.Hub
         // Plan 019: between the two others, a pavilion over an underground quay; fewer garbage trucks (small forecourt).
         public static readonly HubSize UndergroundLocalHub = new HubSize
         {
-            PrefabName = "SolarpunkLocalHubUnderground", ModelName = "SolarpunkLocalHubUnderground01", LotWidth = 3, LotDepth = 4,
+            PrefabName = "SolarpunkLocalHubUnderground", BusQuayPrefabName = "SolarpunkLocalHubUndergroundBusQuay", ModelName = "SolarpunkLocalHubUnderground01", LotWidth = 3, LotDepth = 4,
             ConstructionCost = 80000, Upkeep = 8000, Workplaces = 10,
             ElectricityConsumption = 2500, WaterConsumption = 250, GarbageAccumulation = 125, GarbageTrucks = 3, GarbageCapacity = 250000,
             StoragePerResource = 150000,
@@ -118,7 +119,7 @@ namespace SolarpunkMod.Hub
         // Plan 019: the smallest, no rail and no underground access, for a small neighbourhood.
         public static readonly HubSize Relay = new HubSize
         {
-            PrefabName = "SolarpunkLocalHubRelay", ModelName = "SolarpunkLocalHubRelay01", LotWidth = 2, LotDepth = 3,
+            PrefabName = "SolarpunkLocalHubRelay", BusQuayPrefabName = "SolarpunkLocalHubRelayBusQuay", ModelName = "SolarpunkLocalHubRelay01", LotWidth = 2, LotDepth = 3,
             ConstructionCost = 30000, Upkeep = 3000, Workplaces = 4,
             ElectricityConsumption = 800, WaterConsumption = 80, GarbageAccumulation = 50, GarbageTrucks = 1, GarbageCapacity = 100000,
             StoragePerResource = 60000,
@@ -210,7 +211,7 @@ namespace SolarpunkMod.Hub
                 Mod.Log.Warn($"No {size.RoadAccessPrefabName}: missing {UndergroundRoadAccessBuilder.RoadName} or a cargo loading marker");
                 return;
             }
-            Register(UndergroundRoadAccessBuilder.Build(road, loadingMarker, size.RoadAccessPrefabName, new[] { hub }, RoadAccessCost, RoadAccessUpkeep,
+            Register(UndergroundRoadAccessBuilder.Build((NetPrefab)road, loadingMarker, size.RoadAccessPrefabName, new[] { hub }, RoadAccessCost, RoadAccessUpkeep,
                 size.RoadZ, size.TrackHalfLength, size.RoadDepth, RoadAccessIcon));
         }
 

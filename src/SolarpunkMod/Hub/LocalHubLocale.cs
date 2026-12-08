@@ -5,7 +5,8 @@ using Game.SceneFlow;
 namespace SolarpunkMod.Hub
 {
     /// <summary>
-    /// Names and descriptions of the Local Hubs, their freight quays, our toolbar tab and the hub's
+    /// Names and descriptions of the Local Hubs, their extensions (freight quay, bus quay, underground
+    /// delivery access), our toolbar tab and the hub's
     /// vehicles, under the game's own keys (an upgrade is titled by Assets.UPGRADE_NAME, a tab by
     /// SubServices.NAME).
     /// </summary>
@@ -58,19 +59,19 @@ namespace SolarpunkMod.Hub
                 undergroundQuayFrench);
 
             Add(english, french, LocalHubBuildingSystem.Relay.PrefabName,
-                ("Neighbourhood Relay", "The smallest neighbourhood cargo station, for a few streets: no rail, goods come by the senders' trucks. Shops nearby buy their goods here, delivered by cargo bikes and small electric vehicles. Its garbage truck collects the streets around."),
-                ("Relais de quartier", "La plus petite gare de marchandises de quartier, pour quelques rues : pas de rail, les marchandises arrivent par les camions des expéditeurs. Les commerces proches s'y approvisionnent, livrés en vélo-cargo et petits véhicules électriques. Sa benne collecte les rues alentour."));
+                ("Neighbourhood Relay", "The smallest neighbourhood cargo station, for a few streets: no rail, so for now it receives no goods by itself (a cargo train line fills only the hubs with a freight quay). Shops nearby buy their goods here, delivered by cargo bikes and small electric vehicles. Its garbage truck collects the streets around."),
+                ("Relais de quartier", "La plus petite gare de marchandises de quartier, pour quelques rues : sans rail, il ne reçoit pour l'instant aucune marchandise seul (une ligne de train cargo ne remplit que les hubs dotés d'un quai fret). Les commerces proches s'y approvisionnent, livrés en vélo-cargo et petits véhicules électriques. Sa benne collecte les rues alentour."));
 
             foreach (var size in LocalHubBuildingSystem.Sizes)
+            {
                 AddUpgrade(english, french, size.BusQuayPrefabName,
                     ("Bus quay", "A bus stop with its shelter on the pavement in front of the hub: add it to a bus line so people reach the hub and the streets around without a car."),
                     ("Quai bus", "Un arrêt de bus avec son abri sur le trottoir devant le hub : ajoutez-le à une ligne de bus pour que l'on rejoigne le hub et les rues alentour sans voiture."));
-
-            foreach (var size in LocalHubBuildingSystem.Sizes)
                 if (size.RoadAccessPrefabName != null)
                     AddUpgrade(english, french, size.RoadAccessPrefabName,
-                    ("Underground delivery access", "A road in a tunnel 10 m under the hub with a loading bay: connect it with a tunnel road and the trucks delivering the hub drive underground instead of stopping in the street."),
-                    ("Accès livraison souterrain", "Une route en tunnel à 10 m sous le hub avec un quai de chargement : raccordez-la par une route en tunnel et les camions qui livrent le hub passent sous terre au lieu de s'arrêter dans la rue."));
+                        ("Underground delivery access", "A road in a tunnel 10 m under the hub with a loading bay: connect it with a tunnel road and the trucks delivering the hub drive underground instead of stopping in the street."),
+                        ("Accès livraison souterrain", "Une route en tunnel à 10 m sous le hub avec un quai de chargement : raccordez-la par une route en tunnel et les camions qui livrent le hub passent sous terre au lieu de s'arrêter dans la rue."));
+            }
 
             foreach (var vehicle in VehicleNames)
             {
