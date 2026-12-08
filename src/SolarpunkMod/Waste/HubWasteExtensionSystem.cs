@@ -1,0 +1,222 @@
+using System.Collections.Generic;
+using Colossal.Serialization.Entities;
+using Game;
+using Game.Buildings;
+using Game.Common;
+using Game.Economy;
+using Game.Objects;
+using Game.Prefabs;
+using Game.Simulation;
+using Game.Tools;
+using SolarpunkMod.Hub;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace SolarpunkMod.Waste
+{
+    /// <summary>
+    /// The Local Hub's waste extensions (plan 022), one of each per hub size. Households within the
+    /// hub's cargo bike radius bring part of their garbage: the extension takes it off their garbage,
+    /// up to its daily capacity, shared in proportion to what each home holds. The neighbourhood
+    /// composter turns it into compost for the gardens; the reuse centre repairs what can be and puts
+    /// it back in the hub's stock as goods, which the shops around buy. Nothing is stored: without the
+    /// mod, garbage simply builds up as before.
+    /// </summary>
+    public partial class HubWasteExtensionSystem : GameSystemBase
+    {
+        public sealed class Extension
+        {
+            public string NameSuffix;
+            public int CapacityPerDay;
+            public uint Cost;
+            public int Upkeep;
+            public string Icon;
+            // Goods back in the hub's stock, one unit per GarbagePerGood units taken, in turn.
+            public Resource[] Goods = { };
+            public int GarbagePerGood = 1;
+        }
+
+        // Balancing (Claude, 08/12/2026, to review): a residential building makes a few hundred units a
+        // day; the test city makes 520 000 for 454 of them. The composter takes the kitchen waste of a
+        // few dozen homes, the reuse centre less, but it pays back in goods.
+        public static readonly Extension Composter = new Extension
+        {
+            NameSuffix = "Composter", CapacityPerDay = 3000, Cost = 15000, Upkeep = 1000,
+            Icon = "Media/Game/Icons/Garbage.svg",
+        };
+
+        public static readonly Extension ReuseCentre = new Extension
+        {
+            NameSuffix = "ReuseCentre", CapacityPerDay = 1500, Cost = 40000, Upkeep = 3000,
+            Icon = "Media/Game/Icons/WasteRecycling.svg",
+            Goods = new[] { Resource.Furniture, Resource.Textiles }, GarbagePerGood = 5,
+        };
+
+        public static readonly Extension[] Extensions = { Composter, ReuseCentre };
+
+        private const int PassesPerDay = 16;
+
+        private PrefabSystem m_PrefabSystem;
+        private LocalHubBuildingSystem m_HubSystem;
+        private readonly Dictionary<Entity, Extension> m_ExtensionPrefabs = new Dictionary<Entity, Extension>();
+        private EntityQuery m_HubQuery;
+        private EntityQuery m_HomeQuery;
+        private bool m_Built;
+        // A day's summary in the log, like the hub's sales; in memory only.
+        private readonly Dictionary<Extension, long> m_TakenSinceLog = new Dictionary<Extension, long>();
+        private int m_PassesSinceLog;
+        private int m_NextGood;
+
+        public override int GetUpdateInterval(SystemUpdatePhase phase) => TimeSystem.kTicksPerDay / PassesPerDay;
+
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
+            m_HubSystem = World.GetOrCreateSystemManaged<LocalHubBuildingSystem>();
+            m_HubQuery = GetEntityQuery(
+                ComponentType.ReadOnly<InstalledUpgrade>(),
+                ComponentType.ReadOnly<PrefabRef>(),
+                ComponentType.ReadOnly<Transform>(),
+                ComponentType.Exclude<Temp>(),
+                ComponentType.Exclude<Deleted>());
+            m_HomeQuery = GetEntityQuery(
+                ComponentType.ReadWrite<GarbageProducer>(),
+                ComponentType.ReadOnly<ResidentialProperty>(),
+                ComponentType.ReadOnly<Transform>(),
+                ComponentType.Exclude<Temp>(),
+                ComponentType.Exclude<Deleted>());
+            RequireForUpdate(m_HubQuery);
+        }
+
+        /// <summary>One extension for one hub size, offered in the hub's extension panel.</summary>
+        public static BuildingExtensionPrefab Build(BuildingPrefab hub, Extension extension)
+        {
+            var prefab = PrefabBase.Create<BuildingExtensionPrefab>(hub.name + extension.NameSuffix);
+            var upgrade = prefab.AddComponent<Game.Prefabs.ServiceUpgrade>();
+            upgrade.m_Buildings = new[] { hub };
+            upgrade.m_UpgradeCost = extension.Cost;
+            upgrade.m_XPReward = 20;
+            prefab.AddComponent<ServiceConsumption>().m_Upkeep = extension.Upkeep;
+            prefab.AddComponent<UIObject>().m_Icon = extension.Icon;
+            return prefab;
+        }
+
+        protected override void OnGameLoaded(Context serializationContext)
+        {
+            base.OnGameLoaded(serializationContext);
+            if (m_Built)
+                return;
+            m_Built = true;
+            foreach (var size in LocalHubBuildingSystem.Sizes)
+            {
+                foreach (var extension in Extensions)
+                {
+                    if (m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingExtensionPrefab), size.PrefabName + extension.NameSuffix), out var prefab))
+                        m_ExtensionPrefabs[m_PrefabSystem.GetEntity(prefab)] = extension;
+                }
+            }
+        }
+
+        protected override void OnUpdate()
+        {
+            if (m_ExtensionPrefabs.Count == 0)
+                return;
+            var radius = math.min(Mod.Settings.HubCargoBikeRadius, Mod.Settings.HubSmallVehicleRadius);
+            using var hubs = m_HubQuery.ToEntityArray(Allocator.Temp);
+            NativeArray<Entity> homes = default;
+            NativeArray<Transform> homeTransforms = default;
+            try
+            {
+                foreach (var hub in hubs)
+                {
+                    if (!m_HubSystem.IsHub(EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab))
+                        continue;
+                    foreach (var extension in ActiveExtensions(hub))
+                    {
+                        if (!homes.IsCreated)
+                        {
+                            homes = m_HomeQuery.ToEntityArray(Allocator.Temp);
+                            homeTransforms = m_HomeQuery.ToComponentDataArray<Transform>(Allocator.Temp);
+                        }
+                        var taken = TakeGarbage(EntityManager.GetComponentData<Transform>(hub).m_Position, radius,
+                            extension.CapacityPerDay / PassesPerDay, homes, homeTransforms);
+                        StockGoods(hub, extension, taken);
+                        m_TakenSinceLog[extension] = m_TakenSinceLog.TryGetValue(extension, out var before) ? before + taken : taken;
+                    }
+                }
+            }
+            finally
+            {
+                if (homes.IsCreated)
+                {
+                    homes.Dispose();
+                    homeTransforms.Dispose();
+                }
+            }
+            if (++m_PassesSinceLog < PassesPerDay)
+                return;
+            foreach (var taken in m_TakenSinceLog)
+            {
+                if (taken.Value > 0)
+                    Mod.Log.Info($"Hub {taken.Key.NameSuffix}s: {taken.Value} units of garbage taken today");
+            }
+            m_TakenSinceLog.Clear();
+            m_PassesSinceLog = 0;
+        }
+
+        private List<Extension> ActiveExtensions(Entity hub)
+        {
+            var active = new List<Extension>();
+            foreach (var installed in EntityManager.GetBuffer<InstalledUpgrade>(hub, true))
+            {
+                if (!BuildingUtils.CheckOption(installed, BuildingOption.Inactive)
+                    && m_ExtensionPrefabs.TryGetValue(EntityManager.GetComponentData<PrefabRef>(installed.m_Upgrade).m_Prefab, out var extension))
+                    active.Add(extension);
+            }
+            return active;
+        }
+
+        private void StockGoods(Entity hub, Extension extension, long taken)
+        {
+            if (extension.Goods.Length == 0 || !EntityManager.HasBuffer<Resources>(hub))
+                return;
+            var goods = (int)(taken / extension.GarbagePerGood);
+            if (goods == 0)
+                return;
+            var resource = extension.Goods[m_NextGood++ % extension.Goods.Length];
+            EconomyUtils.AddResources(resource, goods, EntityManager.GetBuffer<Resources>(hub));
+        }
+
+        /// <summary>Takes up to a pass's budget off the homes around one hub; returns what it took.</summary>
+        private long TakeGarbage(float3 hubPosition, float radius, int budget, NativeArray<Entity> homes, NativeArray<Transform> homeTransforms)
+        {
+            var radiusSquared = radius * radius;
+            var nearby = new NativeList<int>(64, Allocator.Temp);
+            long total = 0;
+            for (var index = 0; index < homes.Length; index++)
+            {
+                if (math.distancesq(homeTransforms[index].m_Position.xz, hubPosition.xz) > radiusSquared)
+                    continue;
+                nearby.Add(index);
+                total += EntityManager.GetComponentData<GarbageProducer>(homes[index]).m_Garbage;
+            }
+            long taken = 0;
+            if (total > 0)
+            {
+                var share = math.min(1f, budget / (float)total);
+                foreach (var index in nearby)
+                {
+                    var producer = EntityManager.GetComponentData<GarbageProducer>(homes[index]);
+                    var homeTaken = math.min(producer.m_Garbage, (int)math.round(producer.m_Garbage * share));
+                    producer.m_Garbage -= homeTaken;
+                    taken += homeTaken;
+                    EntityManager.SetComponentData(homes[index], producer);
+                }
+            }
+            nearby.Dispose();
+            return taken;
+        }
+    }
+}

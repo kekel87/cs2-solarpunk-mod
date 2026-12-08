@@ -8,7 +8,9 @@ statut: in-progress (lancé en autonomie la nuit du 08/12, choix de gameplay à 
   à collecter.
 - Dans les extensions de chaque Local Hub, « Composteur de quartier » (15 000, entretien 1 000) : les logements à
   moins de 300 m (rayon vélo-cargo) perdent jusqu'à 3 000 unités de déchets par jour, au prorata de ce qu'ils ont.
-- Plus tard : une ressourcerie (réemploi), et un modèle pour le composteur.
+- Dans les mêmes extensions, « Ressourcerie » (40 000, entretien 3 000) : jusqu'à 1 500 unités de déchets par jour,
+  rendues au stock du hub en meubles et textiles (1 pour 5), que les commerces alentour achètent.
+- Plus tard : des modèles pour le composteur et la ressourcerie.
 
 ## Mécanique (vérifiée dans le décompilé)
 
@@ -20,7 +22,7 @@ Une seule ressource `Garbage` dans le jeu : le compost et la ressourcerie demand
 
 - [x] 1. Politique « Tri à la source » (`SolarpunkSourceSorting`), −25 % en relatif, textes FR/EN
 - [x] 2. Composteur de quartier (extension du Local Hub) : traite sur place une part des déchets du quartier
-- [ ] 3. Ressourcerie : détourne une part des déchets en biens revendus
+- [x] 3. Ressourcerie (extension du Local Hub) : détourne une part des déchets en biens revendus
 - [ ] 4. Points d'apport collectifs (compost, verre, carton) collectés par la ville
 - [ ] 5. Retrait du mod : le district perd la politique
 
@@ -40,3 +42,7 @@ Une seule ressource `Garbage` dans le jeu : le compost et la ressourcerie demand
   produit 520 000 unités par jour pour 454 immeubles de logements. Vérifié en jeu : extension listée dans le hub,
   nom français, 176 à 187 unités retirées par passage, et un passage complet du système sur un hub dont
   l'extension a été changée en composteur (185). Pose à l'outil pas vue.
+- 08/12 : étape 3. Même système, renommé `HubWasteExtensionSystem` (une table `Extensions`). Ressourcerie :
+  1 500 unités par jour, 1 bien pour 5 unités, meubles puis textiles en alternance, ajoutés au buffer `Resources`
+  du hub. Vérifié en jeu : 184 unités prises en deux passages, +18 meubles, +18 textiles. Ordre de grandeur : le
+  hub stocke ~75 000 par bien, donc 300 biens par jour pèsent peu (à revoir à l'équilibrage).

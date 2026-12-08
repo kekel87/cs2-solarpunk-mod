@@ -202,7 +202,8 @@ namespace SolarpunkMod.Hub
                     size.LotDepth, BusQuayIcon));
             else
                 Mod.Log.Warn($"No {size.BusQuayPrefabName}: missing {BusQuayBuilder.StopName}");
-            Register(Waste.NeighbourhoodComposterSystem.Build(hub));
+            foreach (var extension in Waste.HubWasteExtensionSystem.Extensions)
+                Register(Waste.HubWasteExtensionSystem.Build(hub, extension));
             if (size.QuayPrefabName == null)
                 return;
             var freightQuay = RailQuayBuilder.Build(terminal, terminalTracks, size.QuayPrefabName, new[] { hub }, size.QuayCost, size.QuayUpkeep,

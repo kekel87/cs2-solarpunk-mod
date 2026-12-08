@@ -68,9 +68,12 @@ namespace SolarpunkMod.Hub
 
             foreach (var size in LocalHubBuildingSystem.Sizes)
             {
-                AddUpgrade(english, french, size.PrefabName + Waste.NeighbourhoodComposterSystem.NameSuffix,
-                    ("Neighbourhood composter", $"Shared compost bins in the hub's yard: households around bring their kitchen waste, up to {Waste.NeighbourhoodComposterSystem.CapacityPerDay} units a day that the garbage trucks no longer collect. The compost goes to the parks and gardens nearby."),
-                    ("Composteur de quartier", $"Des bacs à compost partagés dans la cour du hub : les ménages alentour y apportent leurs déchets de cuisine, jusqu'à {Waste.NeighbourhoodComposterSystem.CapacityPerDay} unités par jour que les bennes n'ont plus à collecter. Le compost part dans les parcs et jardins voisins."));
+                AddUpgrade(english, french, size.PrefabName + Waste.HubWasteExtensionSystem.Composter.NameSuffix,
+                    ("Neighbourhood composter", $"Shared compost bins in the hub's yard: households around bring their kitchen waste, up to {Waste.HubWasteExtensionSystem.Composter.CapacityPerDay} units a day that the garbage trucks no longer collect. The compost goes to the parks and gardens nearby."),
+                    ("Composteur de quartier", $"Des bacs à compost partagés dans la cour du hub : les ménages alentour y apportent leurs déchets de cuisine, jusqu'à {Waste.HubWasteExtensionSystem.Composter.CapacityPerDay} unités par jour que les bennes n'ont plus à collecter. Le compost part dans les parcs et jardins voisins."));
+                AddUpgrade(english, french, size.PrefabName + Waste.HubWasteExtensionSystem.ReuseCentre.NameSuffix,
+                    ("Reuse centre", $"A repair workshop and second-hand shop in the hub: households around bring what they no longer use, up to {Waste.HubWasteExtensionSystem.ReuseCentre.CapacityPerDay} units of garbage a day. Repaired furniture and clothes go back into the hub's stock, for the shops around."),
+                    ("Ressourcerie", $"Un atelier de réparation et une boutique de seconde main dans le hub : les ménages alentour y déposent ce qui ne leur sert plus, jusqu'à {Waste.HubWasteExtensionSystem.ReuseCentre.CapacityPerDay} unités de déchets par jour. Meubles et vêtements réparés retournent dans le stock du hub, pour les commerces alentour."));
                 AddUpgrade(english, french, size.BusQuayPrefabName,
                     ("Bus quay", "A bus stop on the pavement in front of the hub: add it to a bus line so people reach the hub and the streets around without a car."),
                     ("Quai bus", "Un arrêt de bus sur le trottoir devant le hub : ajoutez-le à une ligne de bus pour que l'on rejoigne le hub et les rues alentour sans voiture."));
