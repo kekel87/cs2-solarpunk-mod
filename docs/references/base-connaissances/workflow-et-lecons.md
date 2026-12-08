@@ -126,6 +126,13 @@ vie, garde le verrou et bloque les builds suivants (débloquer : `dotnet build-s
 - **Réseau** : `ActivatePrefabTool` d'un `RoadPrefab` / `TrackPrefab` (`"Twoway Train Track"`), puis un clic par point.
   Points posés : `NetToolSystem.GetControlPoints(out var dep)`, `dep.Complete()`, `.Length`.
   `m_State` reste `Default` pendant le tracé : ce n'est pas un échec.
+- **Faire défiler un panneau** : molette virtuelle, `QueueStateEvent(Mouse.current, new MouseState { position = p, scroll = new Vector2(0, -3000) })`
+  avec `p` sur le panneau [V 08/12]. **Pas `View.ExecuteScript`** : il a bloqué le fil principal deux fois sur trois
+  (eval sans réponse, session de débogage perdue, jeu à relancer) [V 08/12].
+- **Boutons de mods en haut à gauche** : leur ordre dépend des mods chargés, sans infobulle au survol virtuel ; un
+  clic à l'aveugle a activé l'outil d'un autre mod. Ne pas cliquer sans savoir lequel est le nôtre [V 08/12].
+- **Résolution** : en mode Claude la fenêtre démarre en 640×350 ; `Screen.SetResolution(1600, 900, Windowed)` met
+  quelques images à s'appliquer (relire `Screen.width` avant de viser) [V 08/12].
 - **Ranger l'outil** : `ToolSystem.activeTool = world.GetExistingSystemManaged<Game.Tools.DefaultToolSystem>()`.
 - **Ville de test** : `MapTilePurchaseSystem.UnlockMapTiles()` débloque toutes les tuiles, mais leur entretien vide
   la caisse. Il faut aussi `CityConfigurationSystem.unlockMapTiles = true` et `unlimitedMoney = true`.

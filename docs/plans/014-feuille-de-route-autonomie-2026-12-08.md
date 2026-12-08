@@ -125,10 +125,10 @@ Gros chantiers de recherche : chaque jalon commence par une version minimale dé
 | A3 | fait | (hors dépôt) | Réimport par eval en éditeur (`AssetImportPanel.ImportAssets`), 0 erreur. Anciens fichiers dans `~/Jeux/cs2-import-backup/`. LOD1 texturé (surface 171 o au lieu de 56), voie du quai visible sous la marquise sans dalle, les 2 hubs de la sauvegarde gardés. Fichiers désormais à la racine d'`ImportedData` (identifiant du prefab changé, sans effet : notre prefab est construit par nom) |
 | A4 | en cours | | Posé en jeu par l'outil vanilla sur TrainStation03 (25×5) : extension réelle, stock 15,5 k, entretien +7 500. Reste en recette : train cargo qui s'y arrête, ancienne gare-quai en objet manquant. Panneau : 32 ressources listées |
 | A5 | fait (par A4) | | Vignette vide restante = extension vanilla « Ticket Machines » (pas d'icône déclarée par le jeu). Notre quai a son icône ; installé, il s'affiche avec une étoile (comme le quai du hub) : phase B |
-| A6 | en cours | | Étape 1 vue en jeu : « 1 truck purchases at a hub sent back ». Étape 2 (repli après 1 jour) à coder |
+| A6 | fait | 05cd09f | Point 1 bis : hubs retirés de la recherche des vendeurs du jeu (requête réécrite, `GarbageFacility` exclu), 0 camion de livraison vers un hub sur 34 relevés. Étape 2 : 5 attentes vues ; repli après 1 jour codé, pas déclenché en test (un hub vide n'est plus choisi par la recherche) |
 | A7 | à faire | | |
-| A8 | à faire | | |
-| B1 | en cours | | Section hub et cercles vus en jeu ; style des barres de stock corrigé. Compteurs vérifiés (rayon élargi en mémoire : 1 vente vélo-cargo de 4 000 au hub B) ; la sauvegarde de recette n'a aucun commerce acheteur à moins de 600 m des hubs |
+| A8 | fait | | 08/12 : dossier du mod retiré, « Solarpunk recette 013 » (2 hubs, quais, embranchement) chargée et jouée 5 min en ×1 (17 400 images, ~68 passages de `GarbageFacilityAISystem`) : ni plantage ni erreur ; le hub s'affiche en objet manquant. Autosauvegarde `08-December-15-27-25` faite sans le mod |
+| B1 | en cours | 05cd09f | Plan 017 : section hub (état, attentes, replis), cercles sous l'aperçu de pose, section embranchement vus en jeu ; panneau ville « Hubs de quartier » codé, rendu à voir en recette |
 
 ## Questions pour Michaël (notées en route, sans bloquer)
 
