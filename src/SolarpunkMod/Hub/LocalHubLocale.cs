@@ -62,6 +62,11 @@ namespace SolarpunkMod.Hub
                 ("Relais de quartier", "La plus petite gare de marchandises de quartier, pour quelques rues : pas de rail, les marchandises arrivent par les camions des expéditeurs. Les commerces proches s'y approvisionnent, livrés en vélo-cargo et petits véhicules électriques. Sa benne collecte les rues alentour."));
 
             foreach (var size in LocalHubBuildingSystem.Sizes)
+                AddUpgrade(english, french, size.BusQuayPrefabName,
+                    ("Bus quay", "A bus stop with its shelter on the pavement in front of the hub: add it to a bus line so people reach the hub and the streets around without a car."),
+                    ("Quai bus", "Un arrêt de bus avec son abri sur le trottoir devant le hub : ajoutez-le à une ligne de bus pour que l'on rejoigne le hub et les rues alentour sans voiture."));
+
+            foreach (var size in LocalHubBuildingSystem.Sizes)
                 if (size.RoadAccessPrefabName != null)
                     AddUpgrade(english, french, size.RoadAccessPrefabName,
                     ("Underground delivery access", "A road in a tunnel 10 m under the hub with a loading bay: connect it with a tunnel road and the trucks delivering the hub drive underground instead of stopping in the street."),

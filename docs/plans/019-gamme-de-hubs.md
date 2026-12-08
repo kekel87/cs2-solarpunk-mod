@@ -57,7 +57,7 @@ transferts par le rail). Les camions choisissent parmi tous les points d'accès 
 | `SolarpunkLocalHubRoadAccess`, `SolarpunkLocalHubLargeRoadAccess`, `SolarpunkLocalHubUndergroundRoadAccess` | Accès livraison souterrain (par taille) |
 | `SolarpunkLocalHubUnderground`, `SolarpunkLocalHubUndergroundFreightQuay` | Local Hub souterrain et son quai fret |
 | `SolarpunkLocalHubRelay` | Relais de quartier |
-| `SolarpunkLocalHubBusQuay`, `SolarpunkLocalHubLargeBusQuay`, `SolarpunkLocalHubUndergroundBusQuay` | Quai bus (par taille) |
+| `SolarpunkLocalHubBusQuay`, `SolarpunkLocalHubLargeBusQuay`, `SolarpunkLocalHubUndergroundBusQuay`, `SolarpunkLocalHubRelayBusQuay` | Quai bus (par taille) |
 
 ## Valeurs
 
@@ -82,7 +82,7 @@ même lot.
   - Critère : 10 camions de suite, tous vers le marqueur souterrain ; ou la limite écrite.
 - [ ] **2. Accès souterrain du hub urbain.** Route à z = +6, −10 m, au-dessus de la voie du quai à −20 m.
   - Critère : posé sans erreur de pose à côté du quai souterrain.
-- [ ] **3. Quai bus.** Extension dont le sous-réseau porte un court tronçon de route côté rue et un arrêt de bus,
+- [~] **3. Quai bus.** Extension dont le sous-réseau porte un court tronçon de route côté rue et un arrêt de bus,
   copiés d'une gare routière vanilla (prefab lu en jeu avant de coder).
   - Plan B : arrêt seul, accroché à la rue par la logique des arrêts vanilla, sans sous-réseau.
   - Critère : l'outil de ligne de bus accepte l'arrêt, et un bus s'y arrête.
@@ -136,3 +136,17 @@ même lot.
 - Note outil : fenêtre sans focus (décision-040), l'outil de pose voit la souris « Outside | UIDisable » et ne
   place rien. Contournement : entité `CreationDefinition` (`CreationFlags.Permanent`) + `ObjectDefinition` +
   `Updated`, puis `advance` ; si la définition reste, remettre `Updated`.
+- 08/12 : étape 3 codée par le plan B (`BusQuayBuilder`). La gare routière vanilla (`BusStation01` : 38 tronçons,
+  206 objets) est trop lourde à copier. Le quai reprend l'arrêt de rue vanilla (`Bus Stop`, résolu en
+  `EU_BusStop01`, `TransportStop` Bus, accès piéton, route) en sous-objet, sur le trottoir à 1,5 m devant le lot.
+  Coût 5 000, entretien 300. Les 4 quais sont `built` au chargement. Pas encore vu : l'outil de ligne qui
+  l'accepte.
+- 08/12 : poser une extension « à la main » (définitions `Upgrade | Parent | Permanent` + extension avec
+  `OwnerDefinition`) a fait planter le jeu (violation d'accès Burst). Ce contournement est abandonné : les
+  extensions se posent à l'outil, en recette. Un bâtiment seul se pose sans risque par `CreationDefinition`.
+- 08/12 : `game-designer` : alignements retenus (souterrain eau 250, déchets 125, benne 250 000 ; relais benne
+  100 000), coûts gardés. Lecture « palier de capacité, pas emprise » : le souterrain compact coûte plus que le
+  Local Hub 4 × 5.
+- Question ouverte pour Michaël : le relais n'a pas de rail, donc pas de demande d'import
+  (`StorageCompanySystem.cs:1222-1226`, R1 de decision-034). Il reste vide. Faut-il le remplir depuis un hub
+  voisin, ou lui donner un quai ?

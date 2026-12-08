@@ -29,6 +29,9 @@ namespace SolarpunkMod.Hub
         private const string FreightQuayIcon = "Media/Game/Icons/CargoTrain.svg";
         private const string RoadAccessIcon = "Media/Game/Icons/DeliveryVan.svg";
         // Balancing (game-designer to confirm): a short tunnel and a loading bay.
+        private const string BusQuayIcon = "Media/Game/Icons/BusStop.svg";
+        private const uint BusQuayCost = 5000;
+        private const int BusQuayUpkeep = 300;
         private const uint RoadAccessCost = 20000;
         private const int RoadAccessUpkeep = 1500;
         private const string CategoryIcon = "Media/Game/Icons/Trees.svg";
@@ -72,6 +75,7 @@ namespace SolarpunkMod.Hub
             public uint QuayCost;
             public int QuayUpkeep;
             public string RoadAccessPrefabName;
+            public string BusQuayPrefabName => PrefabName + "BusQuay";
             public float RoadZ;
             public float RoadDepth;
         }
@@ -104,7 +108,7 @@ namespace SolarpunkMod.Hub
         {
             PrefabName = "SolarpunkLocalHubUnderground", ModelName = "SolarpunkLocalHubUnderground01", LotWidth = 3, LotDepth = 4,
             ConstructionCost = 80000, Upkeep = 8000, Workplaces = 10,
-            ElectricityConsumption = 2500, WaterConsumption = 200, GarbageAccumulation = 100, GarbageTrucks = 3, GarbageCapacity = 200000,
+            ElectricityConsumption = 2500, WaterConsumption = 250, GarbageAccumulation = 125, GarbageTrucks = 3, GarbageCapacity = 250000,
             StoragePerResource = 150000,
             QuayPrefabName = "SolarpunkLocalHubUndergroundFreightQuay", TrackZ = 0f, TrackHalfLength = 30f, TrackDepth = 20f,
             QuayCost = 45000, QuayUpkeep = 3500,
@@ -116,7 +120,7 @@ namespace SolarpunkMod.Hub
         {
             PrefabName = "SolarpunkLocalHubRelay", ModelName = "SolarpunkLocalHubRelay01", LotWidth = 2, LotDepth = 3,
             ConstructionCost = 30000, Upkeep = 3000, Workplaces = 4,
-            ElectricityConsumption = 800, WaterConsumption = 80, GarbageAccumulation = 50, GarbageTrucks = 1, GarbageCapacity = 80000,
+            ElectricityConsumption = 800, WaterConsumption = 80, GarbageAccumulation = 50, GarbageTrucks = 1, GarbageCapacity = 100000,
             StoragePerResource = 60000,
         };
 
@@ -188,6 +192,11 @@ namespace SolarpunkMod.Hub
             // The cargo station only gives prefabs with trucks a vehicle count; the hub needs one too.
             EntityManager.AddComponentData(hubPrefab, new TransportCompanyData { m_MaxTransports = CargoUpgradeCloner.NoRoadVehicles });
             m_HubPrefabs.Add(hubPrefab);
+            if (m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(StaticObjectPrefab), BusQuayBuilder.StopName), out var busStop))
+                Register(BusQuayBuilder.Build((ObjectPrefab)busStop, size.BusQuayPrefabName, new[] { hub }, BusQuayCost, BusQuayUpkeep,
+                    size.LotDepth, BusQuayIcon));
+            else
+                Mod.Log.Warn($"No {size.BusQuayPrefabName}: missing {BusQuayBuilder.StopName}");
             if (size.QuayPrefabName == null)
                 return;
             var freightQuay = RailQuayBuilder.Build(terminal, terminalTracks, size.QuayPrefabName, new[] { hub }, size.QuayCost, size.QuayUpkeep,
