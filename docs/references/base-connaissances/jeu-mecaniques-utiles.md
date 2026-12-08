@@ -1,7 +1,7 @@
 # Mécaniques du jeu établies et consommées par le mod
 
 > 05/10/2026, jeu 1.6.2f1 ; complété le 01/12/2026 (recherche hub modulaire, décompilé 1.6.4f1 : aucun fichier
-> du plan 012 n'a changé). Abréviations : `README.md` (`DEC` = décompilé `src/Game`, `MECA` =
+> du plan 012 n'a changé) et le 08/12/2026 (voie souterraine d'une extension, plan 018, jeu 1.7.0f1). Abréviations : `README.md` (`DEC` = décompilé `src/Game`, `MECA` =
 > références mécaniques du plugin). [V] vérifié dans le décompilé (date) · [S] supposé.
 > Résumé seulement : le détail est dans le plan cité et dans le fichier du plugin.
 
@@ -119,6 +119,19 @@
   `Created`/`Deleted` sur une extension, relance la copie [V `TECH/prefabs-and-assets/prefabs-and-assets.md` § *Editing a prefab*].
 - Plugin : `TECH/prefabs-and-assets/prefabs-and-assets.md` (§ archetype hooks, point 3),
   `MECA/city-services-and-coverage/budget-workforce-and-upkeep.md`.
+
+## Voie souterraine dans un bâtiment ou une extension (plan 018, 08/12/2026)
+
+- Un **sous-réseau ou un sous-objet de prefab avec `m_ParentMesh = -1` est recalé au terrain** : l'élévation d'un
+  réseau possédé est annulée (`DEC Game.Tools/CourseSplitSystem.cs:3683`), un sous-objet sans mesh parent est
+  marqué `OnGround` (`DEC Game.Objects/SubObjectSystem.cs:2605`). Une voie placée à y = −20 dans le prefab remonte
+  donc au sol [V code 08/12].
+- **Remède : `m_ParentMesh = 0`** sur le sous-réseau et sur l'arrêt. L'index sert de simple **drapeau**
+  « rattaché à un mesh » (le mesh 0 n'a pas à porter la voie), comme `SubwayStation01` pour sa voie à −20 m. Notre
+  `RailQuayBuilder.Build(…, trackDepth)` le fait quand `trackDepth > 0` (quai du hub urbain) [V en jeu 08/12 : voie à
+  y = 492,8 pour un sol à 512,8, élévation −20, arrêt à −20, rien en surface].
+- Le tunnel se raccorde ensuite comme celui d'une gare souterraine : par l'outil Voie, à la même élévation (−20 m)
+  [S : raccordement et train au quai souterrain non vus en jeu, à la recette humaine].
 
 ## Vélo-cargo hybride (recherche 05/10, plan 007 lot D)
 

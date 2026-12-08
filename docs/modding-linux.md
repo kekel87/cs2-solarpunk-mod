@@ -93,6 +93,8 @@ Fragile : une MAJ du jeu qui change la version Unity / Entities oblige à refair
   après le chargement des réglages (`SharedSettings`, déjà en 1.6.2f1) : `Settings.coc` n'est plus touché
   [C, code 1.7.0f1 ; lancement avec cette seule écriture à vérifier au prochain test].
   En secours, en jeu : `UnityEngine.Screen.SetResolution(640, 360, FullScreenMode.Windowed)` par l'`eval`.
+- Fenêtre du jeu : classe `steam_app_949230` (`xprop`, `WM_CLASS`). Une extension GNOME locale (hors dépôt) l'ouvre sur
+  l'espace de travail perso (WS0), jamais sur celui du travail, sans prendre le focus [C, 08/12/2026].
 - Fermeture propre : `UnityEngine.Application.Quit()` par l'`eval` de `unity-devtools`, puis `detach`.
 - Piloter les vrais outils du jeu (poser un bâtiment, une extension) : « souris virtuelle » par l'`eval`,
   vérifiée le 01/12/2026 ; technique et pièges dans `docs/references/base-connaissances/workflow-et-lecons.md` § 8.

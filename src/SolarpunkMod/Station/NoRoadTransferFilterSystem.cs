@@ -20,12 +20,16 @@ namespace SolarpunkMod.Station
     public partial class NoRoadTransferFilterSystem : GameSystemBase
     {
         private EntityQuery m_StationQuery;
-        private int m_Dropped;
+        private bool m_LoggedDrop;
 
         protected override void OnCreate()
         {
             base.OnCreate();
-            m_StationQuery = GetEntityQuery(ComponentType.ReadOnly<Game.Buildings.CargoTransportStation>(), ComponentType.ReadWrite<StorageTransferRequest>(), ComponentType.ReadOnly<PrefabRef>());
+            m_StationQuery = new EntityQueryBuilder(Allocator.Temp)
+                .WithAll<Game.Buildings.CargoTransportStation, PrefabRef>()
+                .WithAllRW<StorageTransferRequest>()
+                .WithNone<Game.Tools.Temp, Game.Common.Deleted>()
+                .Build(this);
             RequireForUpdate(m_StationQuery);
         }
 
@@ -44,8 +48,11 @@ namespace SolarpunkMod.Station
                         continue;
                     requests.RemoveAt(index);
                     RemoveIncomingHalf(request.m_Target, station, request);
-                    if (m_Dropped++ % 50 == 0)
-                        Mod.Log.Info($"Truckless storages: {m_Dropped} road transfers taken back");
+                    if (!m_LoggedDrop)
+                    {
+                        m_LoggedDrop = true;
+                        Mod.Log.Info("Truckless storages: first road transfer taken back");
+                    }
                 }
             }
         }

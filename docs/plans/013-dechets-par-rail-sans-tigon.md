@@ -1,7 +1,7 @@
 ---
-status: in-progress
+status: done
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # Plan 013 : les déchets, une marchandise de plus, sans Tigon
@@ -194,6 +194,12 @@ Questions ouvertes de la revue de code (à trancher au débrief) :
     `StorageCompany`. Trancher par 3 lectures : déchets de l'hôte avant/après l'arrêt, ses `StorageTransferRequest`
     non-Incoming vers un hub, l'état Boarding du train à l'embranchement. Correctif si A : embranchement à sens
     unique (retirer les requêtes Garbage sortantes d'un hôte à embranchement, schéma de `NoRoadTransferFilterSystem`).
+
+## Clôture (08/12)
+
+Critères remplis par le lot A1 de la feuille de route 014 (commit 8d8c81b) : wagon chargé au hub, déchargé au
+centre de recyclage embranché, plus de transfert Garbage usine → hub ; quais de gare refaits en extensions (A4),
+vignettes (A5), fourgons (A6, plan 016), réimport du modèle (A3).
 
 ## Risques
 

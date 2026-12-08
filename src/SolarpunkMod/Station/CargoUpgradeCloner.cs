@@ -86,7 +86,7 @@ namespace SolarpunkMod.Station
             }
         }
 
-        public void AddIfMissing<T>(Entity entity, T data) where T : unmanaged, IComponentData
+        private void AddIfMissing<T>(Entity entity, T data) where T : unmanaged, IComponentData
         {
             if (!m_EntityManager.HasComponent<T>(entity))
                 m_EntityManager.AddComponentData(entity, data);

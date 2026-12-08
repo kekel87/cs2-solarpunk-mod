@@ -108,7 +108,7 @@ vie, garde le verrou et bloque les builds suivants (débloquer : `dotnet build-s
   même commande que le relâchement efface un aperçu non validé ; une entité `Temp` n'est qu'un aperçu (vérifier
   l'absence de `Game.Tools.Temp`) ; le fil principal du jeu reste parfois ~15 s dans du code natif (réessayer).
 
-### 8.1 Séquences `eval` vérifiées (06/12/2026, 1.7.0f1, plan 012 lot D)
+### 8.1 Séquences `eval` vérifiées (06/12/2026, 1.7.0f1, plan 012 lot D ; complété le 08/12, plan 018)
 
 > Chaque ligne = un appel `eval` séparé : le jeu doit faire passer des images entre deux.
 
@@ -116,6 +116,9 @@ vie, garde le verrou et bloque les builds suivants (débloquer : `dotnet build-s
   La caméra glisse vers la cible : attendre qu'elle soit posée avant de viser.
 - **Viser un point du monde** : `UnityEngine.Camera.main.WorldToScreenPoint(new UnityEngine.Vector3(x, y, z))` donne
   la position du curseur (origine en bas à gauche). Viser le centre de l'écran avec une caméra inclinée tombe à côté.
+  La position de la souris virtuelle met elle aussi une image à s'appliquer, et la caméra de même :
+  `WorldToScreenPoint` appelé juste après avoir déplacé la caméra renvoie l'**ancienne** vue, relire dans un second
+  `eval` [V 08/12].
 - **Clic** : `UnityEngine.InputSystem.InputSystem.QueueStateEvent(UnityEngine.InputSystem.Mouse.current, new UnityEngine.InputSystem.LowLevel.MouseState { position = p }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left, true))`,
   puis le même sans `WithButton` dans un second appel.
 - **Bâtiment** : `PrefabSystem.TryGetPrefab(new Game.Prefabs.PrefabID("BuildingPrefab", nom), out var p)`,
@@ -125,7 +128,15 @@ vie, garde le verrou et bloque les builds suivants (débloquer : `dotnet build-s
   curseur sur l'hôte, clic. Contrôle : `InstalledUpgrade` de l'hôte à 1 [V 06/12, quai fret posé].
 - **Réseau** : `ActivatePrefabTool` d'un `RoadPrefab` / `TrackPrefab` (`"Twoway Train Track"`), puis un clic par point.
   Points posés : `NetToolSystem.GetControlPoints(out var dep)`, `dep.Complete()`, `.Length`.
-  `m_State` reste `Default` pendant le tracé : ce n'est pas un échec.
+  `m_State` reste `Default` pendant le tracé : ce n'est pas un échec. Pièges de l'outil [V 08/12, plan 018] :
+  - `elevation` (`NetToolSystem`) **revient à 0 à l'activation** de l'outil : la régler **après** `ActivatePrefabTool`.
+  - Lire `m_ControlPoints` (point accroché, `m_OriginalEntity`) **avant chaque clic** : l'accroche peut tomber au
+    milieu d'un quai ou sur une gare voisine. Un clic sur le premier point est parfois perdu : vérifier que la liste
+    passe à 2 points.
+  - Viser un nœud **souterrain** par la projection de sa vraie hauteur (`WorldToScreenPoint` à y = −20), l'outil réglé
+    à la même élévation.
+  - **Ne jamais cliquer dans la zone de la barre d'outils** (x 505-1095, y 640-810 depuis le haut de l'écran, en
+    1600×900) : un clic y change d'outil.
 - **Faire défiler un panneau** : molette virtuelle, `QueueStateEvent(Mouse.current, new MouseState { position = p, scroll = new Vector2(0, -3000) })`
   avec `p` sur le panneau [V 08/12]. **Pas `View.ExecuteScript`** : il a bloqué le fil principal deux fois sur trois
   (eval sans réponse, session de débogage perdue, jeu à relancer) [V 08/12].
@@ -141,5 +152,13 @@ vie, garde le verrou et bloque les builds suivants (débloquer : `dotnet build-s
   **silhouette sombre**, nos prefabs comme ceux du jeu. Ce n'est pas une icône cassée : vérifier avec `unlockAll`.
 - **Photo nette** : `UnityEngine.Screen.SetResolution(1920, 1080, FullScreenMode.Windowed)` le temps de la capture,
   puis retour en 640×360. `CaptureScreenshot(…, 4)` agrandit sans rien rendre de plus lisible.
+- **Session de débogage** (`unity-devtools`) : **rester attaché toute la session de test**. Chaque `detach` suivi d'un
+  rattachement épuise l'agent de débogage sous Proton [V 08/12]. Les **indices d'entités changent au rechargement** :
+  refaire un `ecs_query` avant toute lecture (règle du plan 014 : jamais de lecture brute sur un indice périmé).
+- **Vitesse** : vitesse ×1 = 60 images de simulation par seconde ; `selectedSpeed = 4` correspond à la vitesse 3 de
+  l'interface, ~210 images par seconde [V 08/12]. Compter une partie de test en images de simulation, pas en minutes.
+- **Sauvegarder sans interface** : `world.GetExistingSystemManaged<Game.AutoSaveSystem>().m_LastAutoSaveCheck = 0.01f`
+  déclenche l'autosauvegarde au prochain passage (l'option `autoSave` doit être active) [V 08/12].
 - **Limite** : relier une voie au rail extérieur par clics reste hors de portée (autoroute à traverser, pentes,
-  ponts). Ce test reste à la recette humaine, ou passe par une sauvegarde de test.
+  ponts, angles rasants, gares voisines qui captent l'accroche ; plan 018 : le raccordement du quai souterrain a
+  échoué, clics perdus, accroche au milieu du quai, rampe trop rasante près d'une gare). Ce test reste à la recette humaine, ou passe par une sauvegarde de test.

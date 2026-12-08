@@ -126,9 +126,9 @@ Gros chantiers de recherche : chaque jalon commence par une version minimale dé
 | A4 | en cours | | Posé en jeu par l'outil vanilla sur TrainStation03 (25×5) : extension réelle, stock 15,5 k, entretien +7 500. Reste en recette : train cargo qui s'y arrête, ancienne gare-quai en objet manquant. Panneau : 32 ressources listées |
 | A5 | fait (par A4) | | Vignette vide restante = extension vanilla « Ticket Machines » (pas d'icône déclarée par le jeu). Notre quai a son icône ; installé, il s'affiche avec une étoile (comme le quai du hub) : phase B |
 | A6 | fait | 05cd09f | Point 1 bis : hubs retirés de la recherche des vendeurs du jeu (requête réécrite, `GarbageFacility` exclu), 0 camion de livraison vers un hub sur 34 relevés. Étape 2 : 5 attentes vues ; repli après 1 jour codé, pas déclenché en test (un hub vide n'est plus choisi par la recherche) |
-| A7 | à faire | | |
+| A7 | fait | (ce lot) | Revue de 5ca21e7..cb12fda : requêtes par image sans Temp/Deleted corrigées, logs « tous les 50 » passés en log unique, nommage et visibilité ; embranchement au retrait du mod couvert par A8 ; le reste dans `.claude/deferred-findings.md`. 36 700 images sans erreur |
 | A8 | fait | | 08/12 : dossier du mod retiré, « Solarpunk recette 013 » (2 hubs, quais, embranchement) chargée et jouée 5 min en ×1 (17 400 images, ~68 passages de `GarbageFacilityAISystem`) : ni plantage ni erreur ; le hub s'affiche en objet manquant. Autosauvegarde `08-December-15-27-25` faite sans le mod |
-| B1 | en cours | 05cd09f | Plan 017 : section hub (état, attentes, replis), cercles sous l'aperçu de pose, section embranchement vus en jeu ; panneau ville « Hubs de quartier » codé, rendu à voir en recette |
+| B1 | fait | 05cd09f | Plan 017 : section hub (état, attentes, replis), cercles sous l'aperçu de pose, section embranchement vus en jeu ; panneau ville vu en jeu le 08/12 (bouton arbre et banc, 2e en haut à gauche), section « Hubs de quartier » égale à l'ECS |
 | B2 | recette | (ce lot) | Plan 018 : Local Hub urbain 4×4 et quai fret souterrain (voie à −20 m vérifiée en jeu, retrait du mod sans erreur) ; train au quai souterrain à voir en recette |
 
 ## Questions pour Michaël (notées en route, sans bloquer)

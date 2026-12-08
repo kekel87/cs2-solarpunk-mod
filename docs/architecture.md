@@ -21,9 +21,11 @@ src/SolarpunkMod/         le mod : SolarpunkMod.csproj, Mod.cs (IMod), Propertie
   Info/                   panneau d'info : SolarpunkInfoUISystem (calcul + bindings), CityInfoLocale (textes en/fr),
                           DistrictLocator / SolarpunkDistrictSection / TravelModeClassifier (section « Solarpunk » du panneau district)
   Policies/               politiques de district par code : prefab au pré-chargement, systèmes d'effet, textes
-  Rail/                   rail diesel masqué de la barre d'outils (par nom) et option « Trains électriques seulement »
-  Hub/                    Local Hub : LocalHubBuildingSystem (prefab neuf SolarpunkLocalHub sur notre modèle, onglet « Solarpunk » du menu
-                          Transport, extension « Quai fret » = voie ferrée + arrêt cargo, ServiceUpgrade), LocalHubLocale (textes en/fr),
+  Rail/                   rail diesel masqué de la barre d'outils (par nom) et option « Trains électriques seulement » ;
+                          RailQuayBuilder : voie + arrêt d'une extension quai, `trackDepth` > 0 = voie en tunnel (hub urbain)
+  Hub/                    Local Hub : LocalHubBuildingSystem (table HubSize : un prefab neuf par taille sur notre modèle, SolarpunkLocalHub 4×5 et
+                          SolarpunkLocalHubLarge « urbain » 4×4 ; IsHub = ensemble de prefabs ; onglet « Solarpunk » du menu Transport ; extension
+                          « Quai fret » par taille = voie ferrée + arrêt cargo, ServiceUpgrade, en tunnel à −20 m pour l'urbain), LocalHubLocale (textes en/fr),
                           HubSaleSystem (vente faite par le mod, rayon seul), HubDeliveryVehicles / HubVehicleModels / CargoBikeSystem (petits véhicules)
   Station/                StationPlatformSystem : amélioration « Quai fret » / quai déchets sur gare (ServiceUpgrade)
   ModSettings.cs          Options (Trains électriques seulement, rayon du Local Hub 600 m)
@@ -52,10 +54,13 @@ enregistre les systèmes et détecte les mods compagnons optionnels.
 ## Sauvegarde et données sérialisées
 
 Règle (CLAUDE.md, assouplie le 05/10/2026) : un bâtiment du mod peut devenir « objet manquant » au
-retrait ; la partie doit toujours charger. Le Local Hub est un prefab neuf à nous (plus un clone de gare : seuls
-`ServiceObject`, `CityServiceBuilding` et `CargoTransportStation` sont copiés de `CargoTrainTerminal01`), reconnu par son
-prefab ; son quai fret est une extension (`BuildingExtensionPrefab` + `ServiceUpgrade`, voie et arrêt repris de
-`CargoTrainTerminal01 Extra Tracks`), sans lot ni route. Aucun composant du mod n'est sérialisé. Le panneau district n'écrit rien.
+retrait ; la partie doit toujours charger. Le Local Hub est un prefab neuf à nous, en deux tailles (`SolarpunkLocalHub`,
+`SolarpunkLocalHubLarge`), et non un clone de gare (seuls `ServiceObject`, `CityServiceBuilding` et `CargoTransportStation`
+sont copiés de `CargoTrainTerminal01`), reconnu par son prefab (`IsHub`, ensemble de prefabs) ; son quai fret est une
+extension (`BuildingExtensionPrefab` + `ServiceUpgrade`, voie et arrêt repris de `CargoTrainTerminal01 Extra Tracks`),
+sans lot ni route ; une voie en tunnel (quai du hub urbain) donne `m_ParentMesh = 0` au
+sous-réseau et à l'arrêt, sinon le jeu les remet au sol (`docs/references/base-connaissances/jeu-mecaniques-utiles.md`).
+Aucun composant du mod n'est sérialisé. Le panneau district n'écrit rien.
 Les extensions de gare/incinérateur copient les données cargo (`StorageCompanyData`, `StorageLimitData`,
 `CargoTransportStationData`, `TransportCompanyData`) sur le prefab principal, car `StorageCompanySystem`
 les lit avant d'additionner les extensions (plans 008, 009).

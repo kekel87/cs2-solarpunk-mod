@@ -122,7 +122,7 @@ namespace SolarpunkMod.Hub
             m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingExtensionPrefab), RailQuayBuilder.TerminalTracksName), out var terminalTracks);
             if (terminal == null || terminalTracks == null)
             {
-                Mod.Log.Info($"Local Hub not available, missing: {(terminal == null ? CargoUpgradeCloner.TemplateName + " " : "")}{(terminalTracks == null ? RailQuayBuilder.TerminalTracksName : "")}");
+                Mod.Log.Warn($"Local Hub not available, missing: {(terminal == null ? CargoUpgradeCloner.TemplateName + " " : "")}{(terminalTracks == null ? RailQuayBuilder.TerminalTracksName : "")}");
                 return;
             }
             if (terminal.GetComponent<UIObject>()?.m_Group is not UIAssetCategoryPrefab terminalCategory)

@@ -34,7 +34,7 @@ namespace SolarpunkMod.Waste
         private FieldInfo m_QueueDependenciesField;
         private FieldInfo m_QueueField;
         private FieldInfo m_SystemField;
-        private int m_RailOnlySearches;
+        private bool m_LoggedRailOnly;
 
         protected override void OnCreate()
         {
@@ -42,10 +42,10 @@ namespace SolarpunkMod.Waste
             m_PathfindSetupSystem = World.GetOrCreateSystemManaged<PathfindSetupSystem>();
             m_HubBuildingSystem = World.GetOrCreateSystemManaged<LocalHubBuildingSystem>();
             m_RailSidingSystem = World.GetOrCreateSystemManaged<RailSidingSystem>();
-            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
             var setupType = typeof(PathfindSetupSystem);
-            m_ActiveQueuesField = setupType.GetField("m_ActiveQueues", privateInstance);
-            m_QueueDependenciesField = setupType.GetField("m_QueueDependencies", privateInstance);
+            m_ActiveQueuesField = setupType.GetField("m_ActiveQueues", PrivateInstance);
+            m_QueueDependenciesField = setupType.GetField("m_QueueDependencies", PrivateInstance);
             var queueType = setupType.GetNestedType("SetupQueue", BindingFlags.NonPublic);
             m_QueueField = queueType?.GetField("m_Queue");
             m_SystemField = queueType?.GetField("m_System");
@@ -76,8 +76,11 @@ namespace SolarpunkMod.Waste
                         item.m_Parameters.m_Methods &= ~PathMethod.Road;
                         item.m_Origin.m_Methods &= ~PathMethod.Road;
                         item.m_Destination.m_Methods &= ~PathMethod.Road;
-                        if (m_RailOnlySearches++ % 50 == 0)
-                            Mod.Log.Info($"Garbage by rail only: {m_RailOnlySearches} storage transfer searches without roads");
+                        if (!m_LoggedRailOnly)
+                        {
+                            m_LoggedRailOnly = true;
+                            Mod.Log.Info("Garbage by rail only: first storage transfer search without roads");
+                        }
                     }
                     queue.Enqueue(item);
                 }

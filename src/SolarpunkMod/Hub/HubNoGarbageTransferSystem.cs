@@ -24,7 +24,11 @@ namespace SolarpunkMod.Hub
         {
             base.OnCreate();
             m_HubBuildingSystem = World.GetOrCreateSystemManaged<LocalHubBuildingSystem>();
-            m_HubQuery = GetEntityQuery(ComponentType.ReadWrite<Game.Buildings.GarbageFacility>(), ComponentType.ReadOnly<Game.Buildings.CargoTransportStation>(), ComponentType.ReadOnly<PrefabRef>());
+            m_HubQuery = new EntityQueryBuilder(Unity.Collections.Allocator.Temp)
+                .WithAllRW<Game.Buildings.GarbageFacility>()
+                .WithAll<Game.Buildings.CargoTransportStation, PrefabRef>()
+                .WithNone<Game.Tools.Temp, Game.Common.Deleted>()
+                .Build(this);
             RequireForUpdate(m_HubQuery);
         }
 

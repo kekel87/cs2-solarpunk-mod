@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 created: 2026-12-08
 updated: 2026-12-08
 ---
@@ -48,6 +48,10 @@ Lot B1 de la feuille de route 014. Recherche : `docs/references/ui-mods-cs2.md` 
   ceux des autres mods) : à voir en recette.
 - Piège : `View.ExecuteScript` a bloqué le fil principal deux fois (session de débogage perdue, jeu à relancer) ;
   faire défiler un panneau par la molette virtuelle (`MouseState.scroll`) à la place.
+
+- 08/12 soir : panneau ville vu en jeu (bouton arbre et banc, 2e en haut à gauche, identifié sur capture agrandie
+  avant le clic) ; section « Hubs de quartier » : 2 hubs, 0 trajet évité, 0 commande reportée, 0 hub en pénurie,
+  identique à `HubSaleSystem`. Plan terminé ; ressenti : recette Michaël.
 
 ## Hors périmètre
 
