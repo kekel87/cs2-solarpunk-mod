@@ -1,0 +1,51 @@
+# Plan 021 : stockages d'énergie (module 16)
+
+statut: in-progress (lancé en autonomie la nuit du 08/12, choix de gameplay à relire par Michaël)
+
+## Ce que tu verras en jeu
+
+- Dans le menu Électricité, 7 nouveaux stockages, du volant d'inertie (un quart d'heure) à l'hydrogène vert
+  (trois jours), avec chacun sa puissance, sa durée et son coût.
+- Sur une centrale solaire, une amélioration « Réservoir de sels fondus » qui garde 8 h de puissance pour la nuit.
+- Les stockages se chargent sur le surplus et se vident quand la production manque (comportement de la batterie
+  de secours vanilla).
+- Les coups durs (panne de centrale, sécheresse, nuit sans vent) arrivent dans un second temps.
+
+## Mécanique (vérifiée dans le décompilé)
+
+Composant vanilla `Battery` (`m_PowerOutput`, `m_Capacity` en heures × puissance, ×85 ticks). Décharge seulement en
+déficit, charge seulement en surplus, après les producteurs (`ElectricityFlowJob.cs:133-161, 232-240`). Les
+stockages sont des copies de `EmergencyBatteryStation01` (22 × 10, 150 000 / 25 000, 2 MW, 2,5 h).
+
+## Valeurs (choix de Claude, à relire)
+
+| Prefab | Nom FR | Puissance | Durée | Coût | Entretien |
+|---|---|---|---|---|---|
+| `SolarpunkFlywheelStorage` | Volant d'inertie | 1 MW | 0,25 h | 60 000 | 8 000 |
+| `SolarpunkSodiumBattery` | Batterie sodium | 2 MW | 4 h | 200 000 | 20 000 |
+| `SolarpunkGravityTower` | Tour de gravité | 1,5 MW | 6 h | 220 000 | 15 000 |
+| `SolarpunkSandBattery` | Batterie de sable | 0,5 MW | 24 h | 120 000 | 8 000 |
+| `SolarpunkPumpedHydro` | STEP | 4 MW | 10 h | 900 000 | 60 000 |
+| `SolarpunkCompressedAir` | Air comprimé | 3 MW | 12 h | 600 000 | 40 000 |
+| `SolarpunkGreenHydrogen` | Hydrogène vert | 1,5 MW | 72 h | 800 000 | 70 000 |
+| `SolarpunkMoltenSalt` (amélioration) | Sels fondus | 1 MW | 8 h | 90 000 | 6 000 |
+
+Logique : courte durée = forte puissance pas chère ; longue durée = cher, sauf le sable (lent, chaleur).
+
+## Étapes
+
+- [x] 1. Les 7 stockages, clones de la batterie de secours, textes FR/EN, menu Électricité
+- [x] 2. Sels fondus, amélioration des centrales solaires (`ServiceUpgrade` + `Battery`, combinés par le jeu)
+- [ ] 3. Modèles propres (aujourd'hui : le modèle vanilla de la batterie de secours pour les 7)
+- [ ] 4. Coups durs désactivables dans les options : panne aléatoire de centrale, sécheresse des barrages, nuit sans vent
+- [ ] 5. Batteries des bus et trams au dépôt (9e stockage)
+- [ ] 6. Panneau production / consommation / stockage sur 24 h
+- [ ] 7. Retrait du mod : un stockage posé devient un objet manquant
+
+## Suivi
+
+- 08/12 : étape 1. Log `Energy storages built` (7). STEP lue dans le monde : `BatteryData` 40 MWh / 4 MW, coût
+  900 000, groupe Electricity, débloquée, nom FR. Une batterie sodium posée par définition naît pleine
+  (68 000 000 = 8 MWh × 85), comme la vanilla. Charge et décharge pas vues : posée hors route, donc hors réseau.
+- 08/12 : étape 2. `SolarpunkMoltenSalt` proposé sur `SolarPowerStation01` (seule centrale avec `SolarPoweredData`) :
+  4e entrée de son `BuildingUpgradeElement`, `BatteryData` 8 MWh. Pas posée (outil non pilotable sans focus).
