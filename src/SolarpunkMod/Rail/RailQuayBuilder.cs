@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+using System.Linq;
+using Colossal.Mathematics;
+using Game.Prefabs;
+using Unity.Mathematics;
+
+namespace SolarpunkMod.Rail
+{
+    /// <summary>
+    /// Builds a rail quay extension: one train track and the vanilla integrated cargo train stop on it,
+    /// both taken from the cargo terminal's extra tracks, and nothing else (no lot, no mesh, no station
+    /// building), plus the terminal's cargo loading marker. A cargo train stopping there loads and
+    /// unloads into the storage of the building it is added to (TransportTrainAISystem walks up the
+    /// stop's owners to a storage company). The stop alone is no end for a storage transfer path: it
+    /// takes no road type, so the pathfind never starts or ends there (PathfindTargetSeeker.cs:639-647).
+    /// A terminal reaches its stops from cargo loading markers (a cargo spawn location for cars), which
+    /// the game links to the stops of the same building (RoadConnectionSystem.cs:1055-1135): the quay
+    /// takes one too, so a transfer can go by rail alone.
+    /// Shared by the Local Hub's freight quay and the waste rail siding.
+    /// </summary>
+    internal static class RailQuayBuilder
+    {
+        public const string TerminalTracksName = "CargoTrainTerminal01 Extra Tracks";
+
+        // Metres from the track towards the host building.
+        private const float LoadingMarkerOffset = 6f;
+
+        /// <summary>Names of the quays built this session, for RailQuayRefreshSystem.</summary>
+        public static readonly HashSet<string> QuayNames = new HashSet<string>();
+
+        /// <summary>
+        /// The quay, or null when the template has no train track or stop. The track runs along x at
+        /// <paramref name="trackZ"/>, from -<paramref name="trackHalfLength"/> to +<paramref name="trackHalfLength"/>.
+        /// </summary>
+        public static BuildingExtensionPrefab Build(PrefabBase terminal, PrefabBase terminalTracks, string name, BuildingPrefab[] hosts,
+            uint cost, int upkeep, float trackZ, float trackHalfLength, string icon)
+        {
+            var templateTrack = terminalTracks.GetComponent<ObjectSubNets>().m_SubNets
+                .FirstOrDefault(subNet => subNet.m_NetPrefab is TrackPrefab track && track.m_TrackType == Game.Net.TrackTypes.Train);
+            var templateStop = terminalTracks.GetComponent<ObjectSubObjects>().m_SubObjects
+                .FirstOrDefault(subObject => subObject.m_Object.Has<TransportStop>());
+            var loadingMarker = FindCargoLoadingMarker(terminalTracks) ?? FindCargoLoadingMarker(terminal);
+            if (templateTrack == null || templateStop == null || loadingMarker == null)
+            {
+                Mod.Log.Warn($"No {name}: no train track, stop or cargo loading marker in {terminalTracks.name} and {terminal.name}");
+                return null;
+            }
+
+            var quay = PrefabBase.Create<BuildingExtensionPrefab>(name);
+
+            var upgrade = quay.AddComponent<ServiceUpgrade>();
+            upgrade.m_Buildings = hosts;
+            upgrade.m_UpgradeCost = cost;
+            upgrade.m_XPReward = 50;
+
+            var consumption = quay.AddComponent<ServiceConsumption>();
+            consumption.m_Upkeep = upkeep;
+            consumption.m_ElectricityConsumption = 1000;
+            consumption.m_GarbageAccumulation = 1;
+
+            var workplace = quay.AddComponent<Workplace>();
+            workplace.m_Workplaces = 2;
+            workplace.m_Complexity = WorkplaceComplexity.Simple;
+
+            var start = new float3(-trackHalfLength, 0f, trackZ);
+            var end = new float3(trackHalfLength, 0f, trackZ);
+            quay.AddComponent<ObjectSubNets>().m_SubNets = new[]
+            {
+                new ObjectSubNetInfo
+                {
+                    m_NetPrefab = templateTrack.m_NetPrefab,
+                    m_Upgrades = templateTrack.m_Upgrades,
+                    m_BezierCurve = new Bezier4x3(start, math.lerp(start, end, 1f / 3f), math.lerp(start, end, 2f / 3f), end),
+                },
+            };
+
+            // The stop keeps its offset from the template's track.
+            quay.AddComponent<ObjectSubObjects>().m_SubObjects = new[]
+            {
+                new ObjectSubObjectInfo
+                {
+                    m_Object = templateStop.m_Object,
+                    m_Position = new float3(0f, templateStop.m_Position.y, trackZ + templateStop.m_Position.z - templateTrack.m_BezierCurve.a.z),
+                    m_Rotation = templateStop.m_Rotation,
+                    m_ParentMesh = -1,
+                },
+                // Between the track and the host building, in the stop's group: the game pairs them.
+                new ObjectSubObjectInfo
+                {
+                    m_Object = loadingMarker,
+                    m_Position = new float3(0f, 0f, trackZ + LoadingMarkerOffset),
+                    m_ParentMesh = -1,
+                },
+            };
+
+            quay.AddComponent<UIObject>().m_Icon = icon;
+            QuayNames.Add(name);
+            Mod.Log.Info($"{name} built, track {templateTrack.m_NetPrefab.name} at z={trackZ}, stop {templateStop.m_Object.name}, loading marker {loadingMarker.name}");
+            return quay;
+        }
+
+        /// <summary>A cargo spawn location cars can use, among the template's sub-objects.</summary>
+        private static ObjectPrefab FindCargoLoadingMarker(PrefabBase template)
+        {
+            if (template == null || !template.TryGet<ObjectSubObjects>(out var subObjects))
+                return null;
+            return subObjects.m_SubObjects
+                .Select(subObject => subObject.m_Object)
+                .FirstOrDefault(subObject => subObject != null && subObject.TryGet<SpawnLocation>(out var spawnLocation)
+                    && spawnLocation.m_ConnectionType == RouteConnectionType.Cargo
+                    && (spawnLocation.m_RoadTypes & Game.Net.RoadTypes.Car) != 0);
+        }
+    }
+}

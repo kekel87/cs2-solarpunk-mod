@@ -1,31 +1,43 @@
+using System.Collections.Generic;
+using System.Linq;
 using Colossal.Serialization.Entities;
 using Game;
 using Game.Prefabs;
+using SolarpunkMod.Rail;
 using SolarpunkMod.Station;
 using Unity.Entities;
 
 namespace SolarpunkMod.Waste
 {
     /// <summary>
-    /// The "Rail siding" upgrade of garbage facilities (incinerators, landfills, any vanilla or mod
-    /// building with a garbage facility and no cargo station of its own): a cargo upgrade
-    /// (CargoUpgradeCloner) trading garbage only, so garbage trains from a train garbage yard or a
-    /// station's waste platform unload straight into the facility, which processes it like the garbage
-    /// its trucks bring. Garbage transfers already path through cargo lines
-    /// (GarbageTransferDispatchSystem) and only target buildings with a garbage facility; the storage
-    /// and the garbage share the building's Resources buffer, like Tigon's train garbage yards.
+    /// The "Rail siding" upgrade of garbage facilities (incinerators, landfills, recycling centers,
+    /// any building with a garbage facility and no cargo station of its own), plan 013: a train track
+    /// along the back of the facility's lot and a cargo train stop (RailQuayBuilder), with a storage
+    /// trading garbage only grafted onto the facility. A cargo train line from the Local Hub unloads
+    /// its garbage there, into the facility's own garbage, which it processes like what its trucks
+    /// bring. An extension is fixed to its host's lot, so there is one siding per lot size.
     /// Uninstalling: remove the sidings first. Without the mod, a placed siding loads as a missing
     /// object, but the facility it was grafted onto keeps the storage components while its vanilla
     /// prefab no longer carries the neutral cargo data, which the storage systems read unchecked: in a
     /// release build, a lookup with no safety checks may crash the game natively rather than throw.
-    /// Never updated: it only hooks the game preload, so the prefab exists before a save is read.
+    /// Never updated: it only hooks the game preload, so the prefabs exist before a save is read.
     /// </summary>
     public partial class RailSidingSystem : GameSystemBase
     {
-        public const string RailSidingName = "SolarpunkWasteRailSiding";
+        private const string RailSidingName = "SolarpunkWasteRailSiding";
 
-        private const uint RailSidingCost = 50000;
+        private const uint RailSidingCost = 30000;
+        private const int RailSidingUpkeep = 2000;
+        // Above the host's own garbage (game-designer, plan 013): it exports past 0.8 × limit, which its trucks must not reach,
+        // and imports below 0.5 × limit, above the hub's import threshold, so garbage flows hub → facility.
+        private const int SidingStorageLimit = 150000;
+        private const string RailSidingIcon = "Media/Game/Icons/CargoTrain.svg";
+        // Behind the lot (a building's street side is +z), and past it on both sides so the player can connect the track.
+        private const float TrackDistanceBehindLot = 6f;
+        private const float TrackOverhang = 20f;
+        private const float LotCellSize = 8f;
 
+        private PrefabSystem m_PrefabSystem;
         private CargoUpgradeCloner m_Cloner;
         private EntityQuery m_GarbageFacilityQuery;
         private bool m_Registered;
@@ -33,7 +45,8 @@ namespace SolarpunkMod.Waste
         protected override void OnCreate()
         {
             base.OnCreate();
-            m_Cloner = new CargoUpgradeCloner(World.GetOrCreateSystemManaged<PrefabSystem>(), EntityManager);
+            m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
+            m_Cloner = new CargoUpgradeCloner(m_PrefabSystem, EntityManager);
             m_GarbageFacilityQuery = GetEntityQuery(new EntityQueryDesc
             {
                 All = new[] { ComponentType.ReadOnly<GarbageFacilityData>(), ComponentType.ReadOnly<BuildingData>(), ComponentType.ReadOnly<PrefabData>() },
@@ -52,9 +65,10 @@ namespace SolarpunkMod.Waste
                 return;
             m_Registered = true;
 
-            if (!m_Cloner.TryGetTemplate(out var template))
+            m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingExtensionPrefab), RailQuayBuilder.TerminalTracksName), out var terminalTracks);
+            if (!m_Cloner.TryGetTemplate(out var terminal) || terminalTracks == null)
             {
-                Mod.Log.Error($"Waste rail siding not available: no {CargoUpgradeCloner.TemplateName} prefab");
+                Mod.Log.Error($"Waste rail siding not available: no {CargoUpgradeCloner.TemplateName} or {RailQuayBuilder.TerminalTracksName} prefab");
                 return;
             }
             var facilities = m_Cloner.FindHosts(m_GarbageFacilityQuery, _ => true);
@@ -64,10 +78,33 @@ namespace SolarpunkMod.Waste
                 return;
             }
 
-            if (!m_Cloner.AddUpgrade(template, RailSidingName, RailSidingCost, facilities, CargoUpgradeCloner.TradeGarbageOnly))
-                return;
-            m_Cloner.GiveNeutralCargoData(template, facilities);
-            Mod.Log.Info($"Rail siding offered on {facilities.Length} garbage facilities: {string.Join(", ", System.Array.ConvertAll(facilities, facility => facility.name))}");
+            // All built before any is registered: a registered siding needs its hosts' neutral cargo data.
+            var built = new List<BuildingExtensionPrefab>();
+            foreach (var lotSize in facilities.GroupBy(facility => (facility.m_LotWidth, facility.m_LotDepth)))
+            {
+                var siding = RailQuayBuilder.Build(terminal, terminalTracks, $"{RailSidingName}{lotSize.Key.m_LotWidth}x{lotSize.Key.m_LotDepth}",
+                    lotSize.ToArray(), RailSidingCost, RailSidingUpkeep,
+                    -lotSize.Key.m_LotDepth * LotCellSize / 2f - TrackDistanceBehindLot, lotSize.Key.m_LotWidth * LotCellSize / 2f + TrackOverhang, RailSidingIcon);
+                if (siding == null)
+                    return;
+                var station = siding.AddComponentFrom(terminal.GetComponent<CargoTransportStation>());
+                station.transports = 0;
+                CargoUpgradeCloner.TradeGarbageOnly(siding);
+                siding.AddComponent<StorageLimit>().storageLimit = SidingStorageLimit;
+                built.Add(siding);
+            }
+
+            m_Cloner.GiveNeutralCargoData(terminal, facilities);
+            var sidings = new List<string>();
+            foreach (var siding in built)
+            {
+                if (m_PrefabSystem.AddPrefab(siding))
+                    sidings.Add(siding.name);
+                else
+                    Mod.Log.Error($"Could not register the {siding.name} upgrade");
+            }
+            RailSidingLocale.Register(sidings);
+            Mod.Log.Info($"Rail sidings {string.Join(", ", sidings)} offered on {facilities.Length} garbage facilities: {string.Join(", ", facilities.Select(facility => facility.name))}");
         }
     }
 }

@@ -1,13 +1,13 @@
 using System.Linq;
-using Colossal.Mathematics;
 using Colossal.Serialization.Entities;
 using Game;
+using Game.Companies;
 using Game.Economy;
 using Game.Prefabs;
+using SolarpunkMod.Rail;
 using SolarpunkMod.Station;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.Mathematics;
 
 namespace SolarpunkMod.Hub
 {
@@ -26,7 +26,6 @@ namespace SolarpunkMod.Hub
         public const string CategoryName = "SolarpunkCategory";
 
         private const string ModelName = "SolarpunkLocalHub01";
-        private const string TerminalTracksName = "CargoTrainTerminal01 Extra Tracks";
         private const string HubIcon = "Media/Game/Icons/DeliveryVan.svg";
         private const string FreightQuayIcon = "Media/Game/Icons/CargoTrain.svg";
         private const string CategoryIcon = "Media/Game/Icons/Trees.svg";
@@ -37,6 +36,8 @@ namespace SolarpunkMod.Hub
         private const float TrackZ = -14f;
         // Past the lot on both sides, so the player can connect the track.
         private const float TrackHalfLength = 20f;
+        private const uint FreightQuayCost = 25000;
+        private const int FreightQuayUpkeep = 2500;
 
         // Balancing from plan 012 (game-designer, 01/12/2026): goods shops sell, no mail, no raw materials.
         private static readonly ResourceInEditor[] ShopGoods =
@@ -46,6 +47,12 @@ namespace SolarpunkMod.Hub
             ResourceInEditor.Electronics, ResourceInEditor.Pharmaceuticals, ResourceInEditor.Plastics,
             ResourceInEditor.Chemicals,
         };
+
+        // Plan 013: the hub's own garbage trucks collect the neighbourhood and empty at the hub, trains take
+        // the garbage on to a facility with a rail siding. Nothing processed here.
+        private const int GarbageTrucks = 3;
+        private const int GarbageCapacity = 200000;
+        private const int StoragePerResource = 120000;
 
         private PrefabSystem m_PrefabSystem;
         private PrefabBase m_Hub;
@@ -79,11 +86,11 @@ namespace SolarpunkMod.Hub
 
             var model = FindBuilding(ModelName);
             m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingPrefab), CargoUpgradeCloner.TemplateName), out var terminal);
-            m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingExtensionPrefab), TerminalTracksName), out var terminalTracks);
+            m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingExtensionPrefab), RailQuayBuilder.TerminalTracksName), out var terminalTracks);
             if (model == null || terminal == null || terminalTracks == null)
             {
                 Mod.Log.Info($"Local Hub not available, missing: {(model == null ? $"{ModelName} (Solarpunk asset pack) " : "")}" +
-                    $"{(terminal == null ? CargoUpgradeCloner.TemplateName + " " : "")}{(terminalTracks == null ? TerminalTracksName : "")}");
+                    $"{(terminal == null ? CargoUpgradeCloner.TemplateName + " " : "")}{(terminalTracks == null ? RailQuayBuilder.TerminalTracksName : "")}");
                 return;
             }
 
@@ -98,8 +105,10 @@ namespace SolarpunkMod.Hub
             var hub = BuildHub((BuildingPrefab)model, terminal, category);
             if (!Register(hub))
                 return;
+            // The cargo station only gives prefabs with trucks a vehicle count; the hub needs one too.
+            EntityManager.AddComponentData(m_PrefabSystem.GetEntity(hub), new TransportCompanyData { m_MaxTransports = CargoUpgradeCloner.NoRoadVehicles });
             m_Hub = hub;
-            var freightQuay = BuildFreightQuay(terminalTracks, hub);
+            var freightQuay = RailQuayBuilder.Build(terminal, terminalTracks, FreightQuayPrefabName, new[] { hub }, FreightQuayCost, FreightQuayUpkeep, TrackZ, TrackHalfLength, FreightQuayIcon);
             if (freightQuay != null)
                 Register(freightQuay);
         }
@@ -160,78 +169,26 @@ namespace SolarpunkMod.Hub
             workplace.m_NightShiftProbability = 0f;
 
             var station = hub.AddComponentFrom(terminal.GetComponent<CargoTransportStation>());
-            station.m_TradedResources = (ResourceInEditor[])ShopGoods.Clone();
-            // No trucks of its own: goods arrive by train or by the senders' trucks.
+            station.m_TradedResources = ShopGoods.Append(ResourceInEditor.Garbage).ToArray();
+            // No trucks of its own: goods arrive by train or by the senders' trucks (vehicle count set after registering).
             station.transports = 0;
 
-            hub.AddComponent<StorageLimit>().storageLimit = 120000 * ShopGoods.Length;
+            hub.AddComponent<StorageLimit>().storageLimit = StoragePerResource * station.m_TradedResources.Length;
+
+            // After the cargo station: both set the update frame, the garbage facility's must win, as on Tigon's garbage yards.
+            var garbage = hub.AddComponent<GarbageFacility>();
+            garbage.m_VehicleCapacity = GarbageTrucks;
+            garbage.m_GarbageCapacity = GarbageCapacity;
+            garbage.m_ProcessingSpeed = 0;
+            garbage.m_TransportCapacity = 0;
+            garbage.m_LongTermStorage = false;
+            garbage.m_IndustrialWasteOnly = false;
 
             var uiObject = hub.AddComponent<UIObject>();
             uiObject.m_Group = category;
             uiObject.m_Icon = HubIcon;
             Mod.Log.Info($"Local Hub: {PrefabName} built on {ModelName}, components: {string.Join(", ", hub.components.Select(component => component.GetType().Name))}");
             return hub;
-        }
-
-        /// <summary>
-        /// The extension added from the hub's panel: a train track along the back of the lot and the
-        /// vanilla integrated cargo train stop on it, taken from the cargo terminal's extra tracks.
-        /// </summary>
-        private static PrefabBase BuildFreightQuay(PrefabBase terminalTracks, BuildingPrefab hub)
-        {
-            var templateTrack = terminalTracks.GetComponent<ObjectSubNets>().m_SubNets
-                .FirstOrDefault(subNet => subNet.m_NetPrefab is TrackPrefab track && track.m_TrackType == Game.Net.TrackTypes.Train);
-            var templateStop = terminalTracks.GetComponent<ObjectSubObjects>().m_SubObjects
-                .FirstOrDefault(subObject => subObject.m_Object.Has<TransportStop>());
-            if (templateTrack == null || templateStop == null)
-            {
-                Mod.Log.Warn($"Local Hub: no freight quay, no train track or stop in {terminalTracks.name}");
-                return null;
-            }
-
-            var freightQuay = PrefabBase.Create<BuildingExtensionPrefab>(FreightQuayPrefabName);
-
-            var upgrade = freightQuay.AddComponent<ServiceUpgrade>();
-            upgrade.m_Buildings = new[] { hub };
-            upgrade.m_UpgradeCost = 25000;
-            upgrade.m_XPReward = 50;
-
-            var consumption = freightQuay.AddComponent<ServiceConsumption>();
-            consumption.m_Upkeep = 2500;
-            consumption.m_ElectricityConsumption = 1000;
-            consumption.m_GarbageAccumulation = 1;
-
-            var workplace = freightQuay.AddComponent<Workplace>();
-            workplace.m_Workplaces = 2;
-            workplace.m_Complexity = WorkplaceComplexity.Simple;
-
-            var start = new float3(-TrackHalfLength, 0f, TrackZ);
-            var end = new float3(TrackHalfLength, 0f, TrackZ);
-            freightQuay.AddComponent<ObjectSubNets>().m_SubNets = new[]
-            {
-                new ObjectSubNetInfo
-                {
-                    m_NetPrefab = templateTrack.m_NetPrefab,
-                    m_Upgrades = templateTrack.m_Upgrades,
-                    m_BezierCurve = new Bezier4x3(start, math.lerp(start, end, 1f / 3f), math.lerp(start, end, 2f / 3f), end),
-                },
-            };
-
-            // The stop keeps its offset from the template's track.
-            freightQuay.AddComponent<ObjectSubObjects>().m_SubObjects = new[]
-            {
-                new ObjectSubObjectInfo
-                {
-                    m_Object = templateStop.m_Object,
-                    m_Position = new float3(0f, templateStop.m_Position.y, TrackZ + templateStop.m_Position.z - templateTrack.m_BezierCurve.a.z),
-                    m_Rotation = templateStop.m_Rotation,
-                    m_ParentMesh = -1,
-                },
-            };
-
-            freightQuay.AddComponent<UIObject>().m_Icon = FreightQuayIcon;
-            Mod.Log.Info($"Local Hub: {FreightQuayPrefabName} built, track {templateTrack.m_NetPrefab.name} at z={TrackZ}, stop {templateStop.m_Object.name}");
-            return freightQuay;
         }
 
         private bool Register(PrefabBase prefab)

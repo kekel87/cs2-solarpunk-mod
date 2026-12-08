@@ -21,6 +21,15 @@ namespace SolarpunkMod.Station
         // Like Tigon's rail extensions: placed near the host rather than snapped to its lot.
         private const float MaxPlacementDistance = 200f;
 
+        /// <summary>
+        /// Vehicle count for a storage that sends nothing by road. Never 0: when picking a cargo
+        /// station as trade partner, the game divides by its prefab's vehicle count
+        /// (ResourcePathfindSetup.cs:560-562), and 0 makes the cost infinite or NaN, so the partner is
+        /// never chosen and trains run empty. A negative count gives a finite cost and still no
+        /// vehicle (BuildingUtils.GetVehicleCapacity returns 0), so no truck leaves either.
+        /// </summary>
+        public const int NoRoadVehicles = -1;
+
         private readonly PrefabSystem m_PrefabSystem;
         private readonly EntityManager m_EntityManager;
 
@@ -75,7 +84,8 @@ namespace SolarpunkMod.Station
         /// The game's storage and cargo systems read these from the prefab of whatever building holds
         /// the storage (StorageCompanySystem indexes StorageLimitData and StorageCompanyData of the
         /// building's own prefab before adding its upgrades), and the hosts have none: give each a
-        /// neutral base the upgrades then combine onto (resources OR-ed, limit and transports added),
+        /// neutral base the upgrades then combine onto (resources OR-ed, limit and transports added, one
+        /// fewer vehicle than the upgrade's own: see NoRoadVehicles),
         /// so an upgrade's own data decides what is stored and how much. The transport interval is
         /// not combined, hence kept from the terminal. Prefab data only, rebuilt every launch;
         /// queries that look for storage company prefabs also require IndustrialProcessData, which
@@ -93,7 +103,7 @@ namespace SolarpunkMod.Station
                 AddIfMissing(entity, storage);
                 AddIfMissing(entity, new StorageLimitData { m_Limit = 0 });
                 AddIfMissing(entity, cargoStation);
-                AddIfMissing(entity, new TransportCompanyData { m_MaxTransports = 0 });
+                AddIfMissing(entity, new TransportCompanyData { m_MaxTransports = NoRoadVehicles });
             }
         }
 

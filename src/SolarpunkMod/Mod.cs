@@ -64,6 +64,10 @@ namespace SolarpunkMod
             LocalHubLocale.Register();
             // No phase: it only registers the Local Hub prefab on game preload.
             updateSystem.World.GetOrCreateSystemManaged<LocalHubBuildingSystem>();
+            // No phase: it only reacts to the end of a load.
+            updateSystem.World.GetOrCreateSystemManaged<HubGarbageMigrationSystem>();
+            // Before the game pairs garbage transfer requests, so the hub's never reach it.
+            updateSystem.UpdateBefore<HubNoGarbageTransferSystem, GarbageTransferDispatchSystem>(SystemUpdatePhase.GameSimulation);
             // Just before the game's seller search, so a shop's purchase is caught first.
             updateSystem.UpdateBefore<HubSaleSystem, ResourceBuyerSystem>(SystemUpdatePhase.GameSimulation);
             // Asks the cargo bikes' bicycle path before the game asks a road one, in both phases where the game runs it.
@@ -73,10 +77,19 @@ namespace SolarpunkMod
             StationPlatformLocale.Register();
             // No phase: it only registers the station platform upgrades on game preload.
             updateSystem.World.GetOrCreateSystemManaged<StationPlatformSystem>();
+            // Right after the game's own cargo station setup, for the stations our upgrades add.
+            updateSystem.UpdateAfter<CargoUpgradeRenterSystem, Game.Buildings.CargoTransportStationInitializeSystem>(SystemUpdatePhase.Modification5);
+            // Before the game turns a road transfer into a truck trip, which empties the stock of a truckless sender.
+            updateSystem.UpdateBefore<NoRoadTransferFilterSystem, CarStorageTransferRequestSystem>(SystemUpdatePhase.GameSimulation);
+            // Before the game reads the queued path searches, so garbage storage transfers search rail only.
+            updateSystem.UpdateBefore<GarbageRailOnlySystem, PathfindSetupSystem>(SystemUpdatePhase.MainLoop);
+            // No phase: it only reacts to the end of a load.
+            updateSystem.World.GetOrCreateSystemManaged<RailQuayRefreshSystem>();
 
-            RailSidingLocale.Register();
-            // No phase: it only registers the upgrade on game preload.
+            // No phase: it only registers the sidings and their names on game preload.
             updateSystem.World.GetOrCreateSystemManaged<RailSidingSystem>();
+            updateSystem.World.GetOrCreateSystemManaged<GarbageWagonSystem>();
+            updateSystem.World.GetOrCreateSystemManaged<NoGarbageByRoadSystem>();
         }
 
         public void OnDispose()
