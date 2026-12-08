@@ -1,5 +1,5 @@
 ---
-status: draft (à valider par Michaël)
+status: in-progress
 created: 2026-12-09
 updated: 2026-12-09
 ---
@@ -37,10 +37,10 @@ updated: 2026-12-09
   019). Critère : voyageurs qui montent au quai souterrain.
 - [ ] **3. Quai fret souterrain des gares** : `StationPlatformSystem` reçoit une variante en tunnel. Critère :
   un train cargo dessert la gare par le tunnel.
-- [ ] **4. Kit de quai** (Blender, `assets/props/platform-kit/build.py`) : dalle 8 × 4 m texturée avec bordure,
+- [x] **4. Kit de quai** (Blender, `assets/props/platform-kit/build.py`) : dalle 8 × 4 m texturée avec bordure,
   marquise solaire, banc, lampadaire, bac planté, quai de chargement camion. Import en éditeur par eval.
   Critère : `UV_CHECK` à 0, import sans erreur.
-- [ ] **5. Habillage** : les quais de surface (plan 015, étape 1) reçoivent le kit en sous-objets, répétés le
+- [~] **5. Habillage** : les quais de surface (plan 015, étape 1) reçoivent le kit en sous-objets, répétés le
   long de la voie. Critère : vu en jeu, pas de collision avec la voie.
 - [ ] **6. Textes FR / EN**, **valeurs** relues par `game-designer`.
 - [ ] **7. Retrait du mod** avec quais posés et lignes actives : la partie se charge, 5 min sans erreur.
@@ -48,9 +48,9 @@ updated: 2026-12-09
 ## Noms de prefabs (identifiants de sauvegarde : ne plus les renommer)
 
 `SolarpunkPassengerQuay`, `SolarpunkPassengerQuayUnderground`, `SolarpunkFreightQuayUnderground` (suffixe de
-taille comme `SolarpunkFreightQuay`), et un nom par pièce du kit : `SolarpunkPlatformSlab01`,
-`SolarpunkPlatformCanopy01`, `SolarpunkPlatformBench01`, `SolarpunkPlatformLamp01`, `SolarpunkPlatformPlanter01`,
-`SolarpunkTruckLoadingDock01`.
+taille comme `SolarpunkFreightQuay`). Kit : deux modules au lieu d'une pièce par élément (moins d'objets à placer),
+`SolarpunkPlatformModule01` (dalle, bordure, bande podotactile, marquise solaire, banc, lampadaire, bac planté)
+et `SolarpunkLoadingDock01` (quai camion à 1,2 m, butoirs, niveleur, auvent solaire, palettes).
 
 ## Critères de complétion
 
@@ -73,3 +73,12 @@ taille comme `SolarpunkFreightQuay`), et un nom par pièce du kit : `SolarpunkPl
 ## Suivi
 
 - 09/12 : brouillon rédigé de nuit, sans code. À valider.
+- 08/12 (soir) : Michaël : « va le plus loin possible, tu peux trancher le gameplay ». Plan passé en cours.
+- 08/12 : étape 4 faite. `assets/buildings/platform-module/` (328 triangles) et `loading-dock/` (252), UV_CHECK 0,
+  importés en éditeur comme objets statiques (préréglage `StaticObject` = 7), 0 erreur.
+- 08/12 : étape 5 codée (`Rail/QuayDecor`). Quais fret des gares et quai du relais : modules de quai et quais de
+  chargement en alternance tous les 8 m, côté bâtiment, entre la voie et le lot. La voie du relais passe à z = −18
+  pour laisser les 6 m. Pas sur le quai du Local Hub, dont le modèle a déjà son quai couvert, ni sur les quais
+  souterrains. Au chargement : log `built` pour toutes les tailles, quais posés reconstruits (3). Pas encore vu
+  à l'écran : aucun quai fret de gare n'est posé dans la sauvegarde, et l'outil ne se pilote pas quand le PC est
+  utilisé (plan 019, suivi).

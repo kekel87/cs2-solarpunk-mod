@@ -74,11 +74,13 @@ namespace SolarpunkMod.Station
             var built = new List<BuildingExtensionPrefab>();
             foreach (var lotSize in stations.GroupBy(station => (station.m_LotWidth, station.m_LotDepth)))
             {
+                var trackZ = -lotSize.Key.m_LotDepth * LotCellSize / 2f - TrackDistanceBehindLot;
+                var trackHalfLength = lotSize.Key.m_LotWidth * LotCellSize / 2f + TrackOverhang;
                 var quay = RailQuayBuilder.Build(terminal, terminalTracks, $"{FreightQuayName}{lotSize.Key.m_LotWidth}x{lotSize.Key.m_LotDepth}",
-                    lotSize.ToArray(), FreightQuayCost, FreightQuayUpkeep,
-                    -lotSize.Key.m_LotDepth * LotCellSize / 2f - TrackDistanceBehindLot, lotSize.Key.m_LotWidth * LotCellSize / 2f + TrackOverhang, FreightQuayIcon);
+                    lotSize.ToArray(), FreightQuayCost, FreightQuayUpkeep, trackZ, trackHalfLength, FreightQuayIcon);
                 if (quay == null)
                     return;
+                QuayDecor.Dress(EntityManager, m_PrefabSystem, quay, trackZ, trackHalfLength);
                 var station = quay.AddComponentFrom(terminal.GetComponent<CargoTransportStation>());
                 station.transports = 0;
                 quay.AddComponentFrom(terminal.GetComponent<StorageLimit>());

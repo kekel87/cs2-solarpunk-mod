@@ -76,6 +76,7 @@ namespace SolarpunkMod.Hub
             public int QuayUpkeep;
             public string RoadAccessPrefabName;
             public string BusQuayPrefabName;
+            public bool DressedQuay;
             public float RoadZ;
             public float RoadDepth;
         }
@@ -123,7 +124,8 @@ namespace SolarpunkMod.Hub
             ConstructionCost = 30000, Upkeep = 3000, Workplaces = 4,
             ElectricityConsumption = 800, WaterConsumption = 80, GarbageAccumulation = 50, GarbageTrucks = 1, GarbageCapacity = 100000,
             StoragePerResource = 100000,
-            QuayPrefabName = "SolarpunkLocalHubRelayFreightQuay", TrackZ = -16f, TrackHalfLength = 16f, TrackDepth = 0f,
+            QuayPrefabName = "SolarpunkLocalHubRelayFreightQuay", TrackZ = -18f, TrackHalfLength = 16f, TrackDepth = 0f,
+            DressedQuay = true,
             QuayCost = 20000, QuayUpkeep = 2000,
         };
 
@@ -172,7 +174,7 @@ namespace SolarpunkMod.Hub
             var models = new Dictionary<HubSize, BuildingPrefab>();
             foreach (var size in Sizes)
             {
-                if (FindBuilding(size.ModelName) is BuildingPrefab model)
+                if (QuayDecor.FindImported(EntityManager, m_PrefabSystem, size.ModelName) is BuildingPrefab model)
                     models[size] = model;
                 else
                     Mod.Log.Info($"{size.PrefabName} not available, missing {size.ModelName} (Solarpunk asset pack)");
@@ -205,7 +207,12 @@ namespace SolarpunkMod.Hub
             var freightQuay = RailQuayBuilder.Build(terminal, terminalTracks, size.QuayPrefabName, new[] { hub }, size.QuayCost, size.QuayUpkeep,
                 size.TrackZ, size.TrackHalfLength, FreightQuayIcon, size.TrackDepth);
             if (freightQuay != null)
+            {
+                // The Local Hub's model has its own covered quay, the others' tracks run underground.
+                if (size.DressedQuay)
+                    QuayDecor.Dress(EntityManager, m_PrefabSystem, freightQuay, size.TrackZ, size.TrackHalfLength);
                 Register(freightQuay);
+            }
 
             if (size.RoadAccessPrefabName == null)
                 return;
@@ -217,19 +224,6 @@ namespace SolarpunkMod.Hub
             }
             Register(UndergroundRoadAccessBuilder.Build((NetPrefab)road, loadingMarker, size.RoadAccessPrefabName, new[] { hub }, RoadAccessCost, RoadAccessUpkeep,
                 size.RoadZ, size.TrackHalfLength, size.RoadDepth, RoadAccessIcon));
-        }
-
-        /// <summary>Imported assets cannot be found by PrefabID, which also compares their asset hash.</summary>
-        private PrefabBase FindBuilding(string name)
-        {
-            using var query = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<BuildingData>(), ComponentType.ReadOnly<PrefabData>());
-            using var entities = query.ToEntityArray(Allocator.Temp);
-            foreach (var entity in entities)
-            {
-                if (m_PrefabSystem.GetPrefabName(entity) == name)
-                    return m_PrefabSystem.GetPrefab<PrefabBase>(entity);
-            }
-            return null;
         }
 
         /// <summary>Our tab in the Transportation menu, next to the cargo terminal's.</summary>
