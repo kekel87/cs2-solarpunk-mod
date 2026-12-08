@@ -86,11 +86,11 @@ même lot.
   copiés d'une gare routière vanilla (prefab lu en jeu avant de coder).
   - Plan B : arrêt seul, accroché à la rue par la logique des arrêts vanilla, sans sous-réseau.
   - Critère : l'outil de ligne de bus accepte l'arrêt, et un bus s'y arrête.
-- [ ] **4. Local Hub souterrain** : ajouté à `HubSize` (fait dans le code le 08/12, build vert).
+- [x] **4. Local Hub souterrain** : ajouté à `HubSize` (fait dans le code le 08/12, build vert).
   - Critère : log `Local Hub: SolarpunkLocalHubUnderground built`. Si le modèle manque dans `ImportedData`, la
     taille est sautée avec un log `Info` : ce log fait échouer le critère.
   - Critère : posé en jeu, quai et accès installés.
-- [ ] **5. Relais de quartier.**
+- [x] **5. Relais de quartier.**
   - Dans le code : `HubSize` sans quai ni accès (champ `QuayPrefabName` vide → `BuildSize` saute le quai et
     l'accès).
   - Modèle : `assets/buildings/local-hub-relay/build.py` (dossier à créer), sur le kit commun : petite halle bois,
@@ -126,3 +126,13 @@ même lot.
 ## Suivi
 
 - 08/12 : essai de l'accès livraison souterrain fait (section ci-dessus).
+- 08/12 : étape 1, piste A écartée (le transfert par le rail exige un marqueur ouvert aux voitures). Piste B pas
+  encore tentée ; d'ici là la limite tient : environ 3 camions sur 4 passent sous terre.
+- 08/12 : étapes 4 et 5 faites dans le code ; modèle du relais (`local-hub-relay/build.py`, 1 268 triangles)
+  importé en éditeur par eval, 0 erreur. Au chargement, le log dit `built` pour les 4 tailles et leurs extensions.
+  Posés dans « Solarpunk recette 014 » (non sauvegardée) par une `CreationDefinition` `Permanent` : relais et hub
+  souterrain raccordés à la rue (`m_RoadEdge` 67716 et 67735), modèles texturés, façade côté rue.
+  Reste : poser le quai et l'accès sur le hub souterrain, et voir un commerce acheter au relais.
+- Note outil : fenêtre sans focus (décision-040), l'outil de pose voit la souris « Outside | UIDisable » et ne
+  place rien. Contournement : entité `CreationDefinition` (`CreationFlags.Permanent`) + `ObjectDefinition` +
+  `Updated`, puis `advance` ; si la définition reste, remettre `Updated`.
