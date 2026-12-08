@@ -3,6 +3,11 @@
   font-weight: bold;
 }
 
+.warning {
+  color: var(--warningColor);
+  font-weight: bold;
+}
+
 .stockLine {
   display: flex;
   align-items: center;

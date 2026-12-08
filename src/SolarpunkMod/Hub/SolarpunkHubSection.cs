@@ -14,8 +14,9 @@ namespace SolarpunkMod.Hub
     /// <summary>
     /// "Local Hub" section of a selected hub's info panel: what it delivers to its neighbourhood since
     /// the city was loaded (sales by cargo bike, small vehicle or the shop's own trip, the first two
-    /// shown as truck trips avoided, an estimate), its delivery radii, its own vehicles, and its stock
-    /// against its limit per resource. Read on each panel refresh; nothing kept.
+    /// shown as truck trips avoided, an estimate), the goods it is short of and its shops that waited
+    /// or went elsewhere (plan 016), its delivery radii, its own vehicles, and its stock against its
+    /// limit per resource. Read on each panel refresh; nothing kept.
     /// </summary>
     public partial class SolarpunkHubSection : InfoSectionBase
     {
@@ -26,6 +27,7 @@ namespace SolarpunkMod.Hub
         private int m_OwnVehicles;
         private int m_StockLimitPerResource;
         private readonly List<(string name, int amount)> m_Stock = new List<(string, int)>();
+        private readonly List<Resource> m_ShortResources = new List<Resource>();
         private int m_IncomingTransfers;
         private int m_OutgoingTransfers;
 
@@ -50,11 +52,13 @@ namespace SolarpunkMod.Hub
         protected override void Reset()
         {
             m_Stock.Clear();
+            m_ShortResources.Clear();
         }
 
         protected override void OnProcess()
         {
             m_Sales = m_HubSaleSystem.SaleCountOf(selectedEntity);
+            m_HubSaleSystem.ShortResourcesOf(selectedEntity, m_ShortResources);
             m_OwnVehicles = EntityManager.TryGetBuffer<OwnedVehicle>(selectedEntity, true, out var vehicles) ? vehicles.Length : 0;
 
             var prefab = EntityManager.GetComponentData<PrefabRef>(selectedEntity).m_Prefab;
@@ -95,6 +99,15 @@ namespace SolarpunkMod.Hub
             writer.Write(m_Sales.SmallVehicleSales);
             writer.PropertyName("shopTripSales");
             writer.Write(m_Sales.ShopTripSales);
+            writer.PropertyName("shopsWaited");
+            writer.Write(m_Sales.ShopsWaited);
+            writer.PropertyName("boughtElsewhere");
+            writer.Write(m_Sales.BoughtElsewhere);
+            writer.PropertyName("shortResources");
+            writer.ArrayBegin(m_ShortResources.Count);
+            foreach (var resource in m_ShortResources)
+                writer.Write(resource.ToString());
+            writer.ArrayEnd();
             writer.PropertyName("cargoBikeRadius");
             writer.Write(math.min(Mod.Settings.HubCargoBikeRadius, Mod.Settings.HubSmallVehicleRadius));
             writer.PropertyName("smallVehicleRadius");

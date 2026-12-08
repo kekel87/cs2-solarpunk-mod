@@ -50,6 +50,10 @@ namespace SolarpunkMod.Info
         private ValueBinding<int> m_GarbageTrainCountBinding;
         private ValueBinding<int> m_GarbageOnTrainsBinding;
         private ValueBinding<float> m_RenewableElectricityShareBinding;
+        private ValueBinding<int> m_HubCountBinding;
+        private ValueBinding<int> m_HubTruckTripsAvoidedBinding;
+        private ValueBinding<int> m_HubShopsWaitedBinding;
+        private ValueBinding<int> m_ShortHubCountBinding;
 
         private BufferLookup<LayoutElement> m_LayoutLookup;
         private BufferLookup<Resources> m_ResourcesLookup;
@@ -107,6 +111,10 @@ namespace SolarpunkMod.Info
             m_GarbageTrainCountBinding = Bind("garbageTrainCount", 0);
             m_GarbageOnTrainsBinding = Bind("garbageOnTrains", 0);
             m_RenewableElectricityShareBinding = Bind("renewableElectricityShare", 0f);
+            m_HubCountBinding = Bind("hubCount", 0);
+            m_HubTruckTripsAvoidedBinding = Bind("hubTruckTripsAvoided", 0);
+            m_HubShopsWaitedBinding = Bind("hubShopsWaited", 0);
+            m_ShortHubCountBinding = Bind("shortHubCount", 0);
         }
 
         protected override void OnUpdate()
@@ -133,6 +141,17 @@ namespace SolarpunkMod.Info
             m_GarbageTruckCountBinding.Update(m_GarbageTruckQuery.CalculateEntityCount());
             UpdateCargoTrains();
             m_RenewableElectricityShareBinding.Update(Share(SumCapacity(m_RenewableElectricityProducerQuery), SumCapacity(m_ElectricityProducerQuery)));
+            UpdateHubs();
+        }
+
+        /// <summary>Local Hubs of the city, from HubSaleSystem's counts since the city was loaded.</summary>
+        private void UpdateHubs()
+        {
+            var sales = m_HubSaleSystem.CitySaleCount();
+            m_HubCountBinding.Update(m_HubSaleSystem.CountHubs());
+            m_HubTruckTripsAvoidedBinding.Update(sales.TruckTripsAvoided);
+            m_HubShopsWaitedBinding.Update(sales.ShopsWaited);
+            m_ShortHubCountBinding.Update(m_HubSaleSystem.ShortHubCount());
         }
 
         private EntityQuery LiveQuery(params ComponentType[] components)

@@ -21,7 +21,8 @@ namespace SolarpunkMod.Hub
 {
     /// <summary>
     /// Shops near a Local Hub buy from the hub while it has the goods. The game would sell them the
-    /// hub's goods by truck only, which HubNoTruckSaleSystem refuses, so this system makes the sale itself, the way ResourceBuyerSystem does with a storage seller, before the
+    /// hub's goods by truck only, so HubNoTruckSaleSystem takes hubs out of its seller search and this
+    /// system makes the sale itself, the way ResourceBuyerSystem does with a storage seller, before the
     /// game starts looking for a seller: the shop pays, then fetches the goods with a real vehicle.
     /// Small vehicles replace the game's truck: closest, the hub sends the goods on cargo bikes, several
     /// to an order if needed (what they cannot carry is not sold: the shop orders it again later,
@@ -59,6 +60,10 @@ namespace SolarpunkMod.Hub
         private readonly Dictionary<Entity, HubSaleCount> m_SaleCounts = new Dictionary<Entity, HubSaleCount>();
         // Plan 016: since when a hub has had too little of a good for the shops of its radius, in memory only.
         private readonly Dictionary<(Entity hub, Resource resource), uint> m_ShortSince = new Dictionary<(Entity, Resource), uint>();
+        private readonly List<(Entity hub, Resource resource)> m_Restocked = new List<(Entity, Resource)>();
+        private readonly HashSet<Entity> m_ShortHubs = new HashSet<Entity>();
+        // A tonne back in stock ends a shortage even before a shop buys it again, so the panel stops showing it.
+        private const int RestockedAmount = 1000;
         private int m_WaitsSinceLog;
         private int m_FallbacksSinceLog;
 
@@ -66,6 +71,41 @@ namespace SolarpunkMod.Hub
 
         /// <summary>Sales of one hub since the city was loaded; zero for a hub that sold nothing yet.</summary>
         public HubSaleCount SaleCountOf(Entity hub) => m_SaleCounts.TryGetValue(hub, out var count) ? count : default;
+
+        /// <summary>Hubs of the city now, even before this system's first pass (it waits for a buyer).</summary>
+        public int CountHubs()
+        {
+            FindHubs();
+            return m_Hubs.Count;
+        }
+
+        /// <summary>Sales of every hub since the city was loaded.</summary>
+        public HubSaleCount CitySaleCount()
+        {
+            var total = default(HubSaleCount);
+            foreach (var count in m_SaleCounts.Values)
+                total = total.Plus(count);
+            return total;
+        }
+
+        /// <summary>Hubs short of at least one good for their shops.</summary>
+        public int ShortHubCount()
+        {
+            m_ShortHubs.Clear();
+            foreach (var (hub, _) in m_ShortSince.Keys)
+                m_ShortHubs.Add(hub);
+            return m_ShortHubs.Count;
+        }
+
+        /// <summary>The goods this hub is short of for its shops, as ShouldWait found them.</summary>
+        public void ShortResourcesOf(Entity hub, List<Resource> shortResources)
+        {
+            foreach (var (shortHub, resource) in m_ShortSince.Keys)
+            {
+                if (shortHub == hub)
+                    shortResources.Add(resource);
+            }
+        }
 
         // Ordered just before ResourceBuyerSystem, it inherits its pass: it sees every new buyer the game would.
         public override int GetUpdateInterval(SystemUpdatePhase phase) => 16;
@@ -137,6 +177,7 @@ namespace SolarpunkMod.Hub
             m_PrefabRefLookup.Update(this);
             m_StorageCompanyDataLookup.Update(this);
             m_SoldThisPass.Clear();
+            EndRestockedShortages();
 
             var resourcePrefabs = m_ResourceSystem.GetPrefabs();
             var smallVehicleRadius = Mod.Settings.HubSmallVehicleRadius;
@@ -203,11 +244,11 @@ namespace SolarpunkMod.Hub
                 {
                     m_DeliveryVehicles.SendToHub(commandBuffer, ref random, van, resource, amount, shopTransform, property, buyer, hub);
                     m_SmallVehicleSalesSinceLog++;
-                    Count(hub, resource, HubSaleCount.Kind.SmallVehicle);
+                    CountSale(hub, resource, HubSaleCount.Kind.SmallVehicle);
                 }
                 else
                 {
-                    Count(hub, resource, HubSaleCount.Kind.ShopTrip);
+                    CountSale(hub, resource, HubSaleCount.Kind.ShopTrip);
                     commandBuffer.AppendToBuffer(buyer, new TripNeeded
                     {
                         m_TargetAgent = hub,
@@ -257,13 +298,31 @@ namespace SolarpunkMod.Hub
             }
             m_SmallVehicleSalesSinceLog++;
             m_SalesSinceLog++;
-            Count(hub, resource, HubSaleCount.Kind.CargoBike);
+            CountSale(hub, resource, HubSaleCount.Kind.CargoBike);
+        }
+
+        private void EndRestockedShortages()
+        {
+            m_Restocked.Clear();
+            foreach (var key in m_ShortSince.Keys)
+            {
+                if (!EntityManager.TryGetBuffer<Game.Economy.Resources>(key.hub, true, out var stock)
+                    || EconomyUtils.GetResources(key.resource, stock) >= RestockedAmount)
+                    m_Restocked.Add(key);
+            }
+            foreach (var key in m_Restocked)
+                m_ShortSince.Remove(key);
         }
 
         /// <summary>A sale also ends the hub's shortage of that good.</summary>
-        private void Count(Entity hub, Resource resource, HubSaleCount.Kind kind)
+        private void CountSale(Entity hub, Resource resource, HubSaleCount.Kind kind)
         {
             m_ShortSince.Remove((hub, resource));
+            Count(hub, kind);
+        }
+
+        private void Count(Entity hub, HubSaleCount.Kind kind)
+        {
             m_SaleCounts.TryGetValue(hub, out var count);
             m_SaleCounts[hub] = count.With(kind);
         }
@@ -311,9 +370,11 @@ namespace SolarpunkMod.Hub
             if (now - since < WaitForHubFrames)
             {
                 m_WaitsSinceLog++;
+                Count(hub, HubSaleCount.Kind.ShopWaited);
                 return true;
             }
             m_FallbacksSinceLog++;
+            Count(hub, HubSaleCount.Kind.BoughtElsewhere);
             return false;
         }
 

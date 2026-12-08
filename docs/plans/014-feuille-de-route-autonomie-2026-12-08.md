@@ -122,7 +122,7 @@ Gros chantiers de recherche : chaque jalon commence par une version minimale dé
 |-----|------|--------|------|
 | A1 | fait | 8d8c81b | Validé en jeu (wagon chargé au hub, centre au-dessus du seuil d'export sans demande sortante). Revue : le hub n'envoie qu'à une usine à embranchement (cour Tigon par la route exclue) |
 | A2 | à faire | | |
-| A3 | à faire | | |
+| A3 | fait | (hors dépôt) | Réimport par eval en éditeur (`AssetImportPanel.ImportAssets`), 0 erreur. Anciens fichiers dans `~/Jeux/cs2-import-backup/`. LOD1 texturé (surface 171 o au lieu de 56), voie du quai visible sous la marquise sans dalle, les 2 hubs de la sauvegarde gardés. Fichiers désormais à la racine d'`ImportedData` (identifiant du prefab changé, sans effet : notre prefab est construit par nom) |
 | A4 | en cours | | Posé en jeu par l'outil vanilla sur TrainStation03 (25×5) : extension réelle, stock 15,5 k, entretien +7 500. Reste en recette : train cargo qui s'y arrête, ancienne gare-quai en objet manquant. Panneau : 32 ressources listées |
 | A5 | fait (par A4) | | Vignette vide restante = extension vanilla « Ticket Machines » (pas d'icône déclarée par le jeu). Notre quai a son icône ; installé, il s'affiche avec une étoile (comme le quai du hub) : phase B |
 | A6 | en cours | | Étape 1 vue en jeu : « 1 truck purchases at a hub sent back ». Étape 2 (repli après 1 jour) à coder |

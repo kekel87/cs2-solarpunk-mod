@@ -46,6 +46,13 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
           right={<LocalizedNumber value={useValue(bindings.garbageOnTrains)} unit={Unit.Weight} />}
         />
       </PanelSection>
+      <PanelSection tooltip={infoText("HUBS_TOOLTIP")}>
+        <PanelSectionRow uppercase left={infoText("HUBS")} />
+        <CountRow labelKey="HUB_COUNT" binding={bindings.hubCount} />
+        <CountRow labelKey="TRUCK_TRIPS_AVOIDED" binding={bindings.hubTruckTripsAvoided} />
+        <CountRow labelKey="SHOPS_WAITED" binding={bindings.hubShopsWaited} />
+        <CountRow labelKey="SHORT_HUBS" binding={bindings.shortHubCount} />
+      </PanelSection>
       <PanelSection tooltip={infoText("RENEWABLE_TOOLTIP")}>
         <PanelSectionRow uppercase left={infoText("ELECTRICITY")} />
         <ShareRow labelKey="RENEWABLE_SHARE" binding={bindings.renewableElectricityShare} />

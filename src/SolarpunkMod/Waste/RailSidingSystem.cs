@@ -42,9 +42,13 @@ namespace SolarpunkMod.Waste
         private EntityQuery m_GarbageFacilityQuery;
         private bool m_Registered;
         private readonly HashSet<Entity> m_HostPrefabs = new HashSet<Entity>();
+        private readonly HashSet<Entity> m_SidingPrefabs = new HashSet<Entity>();
 
         /// <summary>A garbage facility this mod offers its rail siding to (prefab entity).</summary>
         public bool IsSidingHost(Entity prefab) => m_HostPrefabs.Contains(prefab);
+
+        /// <summary>One of this mod's rail sidings (prefab entity).</summary>
+        public bool IsSiding(Entity prefab) => m_SidingPrefabs.Contains(prefab);
 
         protected override void OnCreate()
         {
@@ -105,7 +109,10 @@ namespace SolarpunkMod.Waste
             foreach (var siding in built)
             {
                 if (m_PrefabSystem.AddPrefab(siding))
+                {
                     sidings.Add(siding.name);
+                    m_SidingPrefabs.Add(m_PrefabSystem.GetEntity(siding));
+                }
                 else
                     Mod.Log.Error($"Could not register the {siding.name} upgrade");
             }

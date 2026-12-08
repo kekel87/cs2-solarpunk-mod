@@ -50,6 +50,7 @@ namespace SolarpunkMod
             var selectedInfo = updateSystem.World.GetOrCreateSystemManaged<SelectedInfoUISystem>();
             selectedInfo.AddMiddleSection(updateSystem.World.GetOrCreateSystemManaged<SolarpunkDistrictSection>());
             selectedInfo.AddMiddleSection(updateSystem.World.GetOrCreateSystemManaged<SolarpunkHubSection>());
+            selectedInfo.AddMiddleSection(updateSystem.World.GetOrCreateSystemManaged<SolarpunkSidingSection>());
             // Drawn into the overlay buffer before the game renders it, as its own guide lines are.
             updateSystem.UpdateBefore<HubRadiusOverlaySystem, OverlayRenderSystem>(SystemUpdatePhase.Rendering);
 
@@ -74,8 +75,8 @@ namespace SolarpunkMod
             updateSystem.UpdateBefore<HubNoGarbageTransferSystem, GarbageTransferDispatchSystem>(SystemUpdatePhase.GameSimulation);
             // Just before the game's seller search, so a shop's purchase is caught first.
             updateSystem.UpdateBefore<HubSaleSystem, ResourceBuyerSystem>(SystemUpdatePhase.GameSimulation);
-            // Before the game pays a seller it found, so a hub is never bought from by truck.
-            updateSystem.UpdateBefore<HubNoTruckSaleSystem, ResourceBuyerSystem>(SystemUpdatePhase.GameSimulation);
+            // No phase: it only takes the hubs out of the game's seller search, once.
+            updateSystem.World.GetOrCreateSystemManaged<HubNoTruckSaleSystem>();
             // Asks the cargo bikes' bicycle path before the game asks a road one, in both phases where the game runs it.
             updateSystem.UpdateBefore<CargoBikeSystem, DeliveryTruckAISystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateBefore<CargoBikeSystem, DeliveryTruckAISystem>(SystemUpdatePhase.LoadSimulation);

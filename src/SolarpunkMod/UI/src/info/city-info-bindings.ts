@@ -15,3 +15,7 @@ export const cargoTrainCount = bind("cargoTrainCount");
 export const garbageTrainCount = bind("garbageTrainCount");
 export const garbageOnTrains = bind("garbageOnTrains");
 export const renewableElectricityShare = bind("renewableElectricityShare");
+export const hubCount = bind("hubCount");
+export const hubTruckTripsAvoided = bind("hubTruckTripsAvoided");
+export const hubShopsWaited = bind("hubShopsWaited");
+export const shortHubCount = bind("shortHubCount");

@@ -12,6 +12,9 @@ type HubSectionProps = {
   cargoBikeSales: number;
   smallVehicleSales: number;
   shopTripSales: number;
+  shopsWaited: number;
+  boughtElsewhere: number;
+  shortResources: string[];
   cargoBikeRadius: number;
   smallVehicleRadius: number;
   ownVehicles: number;
@@ -39,15 +42,28 @@ const StockBar = ({ line, limit }: { line: StockLine; limit: number }) => {
   );
 };
 
+/** First line: supplied, or the goods its shops are waiting for. */
+const HubStatus = ({ shortResources }: { shortResources: string[] }) => {
+  const infoText = useInfoText();
+  const { translate } = useLocalization();
+  if (shortResources.length === 0)
+    return <PanelSectionRow left={infoText("HUB_STATUS")} right={<span className={styles.highlight}>{infoText("HUB_SUPPLIED")}</span>} />;
+  const names = shortResources.map((resource) => translate(`Resources.TITLE[${resource}]`, resource)).join(", ");
+  return <PanelSectionRow left={infoText("HUB_SHORT_OF")} right={<span className={styles.warning}>{names}</span>} />;
+};
+
 const HubSection = (props: HubSectionProps) => {
   const infoText = useInfoText();
   return (
     <PanelSection tooltip={infoText("HUB_TOOLTIP")}>
       <PanelSectionRow uppercase left={infoText("HUB_TITLE")} />
+      <HubStatus shortResources={props.shortResources} />
       <PanelSectionRow left={infoText("TRUCK_TRIPS_AVOIDED")} right={<span className={styles.highlight}><Count value={props.truckTripsAvoided} /></span>} />
       <PanelSectionRow subRow left={infoText("BY_CARGO_BIKE")} right={<Count value={props.cargoBikeSales} />} />
       <PanelSectionRow subRow left={infoText("BY_SMALL_VEHICLE")} right={<Count value={props.smallVehicleSales} />} />
       <PanelSectionRow subRow left={infoText("BY_SHOP_TRIP")} right={<Count value={props.shopTripSales} />} />
+      <PanelSectionRow left={infoText("SHOPS_WAITED")} right={<Count value={props.shopsWaited} />} />
+      <PanelSectionRow left={infoText("BOUGHT_ELSEWHERE")} right={<Count value={props.boughtElsewhere} />} />
       <PanelSectionRow left={infoText("RADII")} right={`${props.cargoBikeRadius} m / ${props.smallVehicleRadius} m`} />
       <PanelSectionRow left={infoText("OWN_VEHICLES")} right={<Count value={props.ownVehicles} />} />
       <PanelSectionRow left={infoText("TRANSFERS")} right={`${props.incomingTransfers} / ${props.outgoingTransfers}`} />

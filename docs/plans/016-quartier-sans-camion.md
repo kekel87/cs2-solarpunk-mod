@@ -1,5 +1,5 @@
 ---
-status: ready
+status: in-progress
 created: 2026-12-08
 updated: 2026-12-08
 ---
@@ -47,6 +47,18 @@ Lot A6 de la feuille de route 014 (choix de Michaël du 08/12 : chantier « quar
    (262 144 images) sans service pour ce bien, repli vanilla. Délai en mémoire, par hub et ressource.
 3. Exemptés : camions vers ou depuis le hub (son réapprovisionnement), achats industriels et de services, courrier,
    bennes, matériaux de montée de niveau, connexions extérieures.
+
+## Fait (08/12)
+
+- Point 1, première version (abandon de l'achat une fois le hub trouvé) : vu en jeu, mais des commerces
+  retombaient sans cesse sur le hub (23 abandons en 65 000 images). Remplacée, avec l'accord de Michaël, par le
+  **point 1 bis** : `Hub/HubNoTruckSaleSystem` reconstruit une fois la requête des vendeurs du jeu
+  (`ResourcePathfindSetup.m_ResourceSellerQuery`) avec `GarbageFacility` en plus dans `None`. Le hub en porte un,
+  aucun vendeur vanilla n'en a (un centre de recyclage n'est vendeur qu'avec notre embranchement). Log
+  « hubs removed from the game's seller search ».
+- Point 2 : `HubSaleSystem.ShouldWait` (commerces seulement, hub le plus proche qui stocke le bien, attente
+  remise à zéro à chaque vente du bien par ce hub, repli après 262 144 images). Log « waiting for the hub /
+  bought elsewhere ».
 
 ## Étapes
 
