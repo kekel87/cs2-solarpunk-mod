@@ -5,32 +5,36 @@ using Game.SceneFlow;
 namespace SolarpunkMod.Station
 {
     /// <summary>
-    /// Names and descriptions of the station platform upgrades, under the game's own keys for assets.
+    /// Name and description of the passenger stations' freight quays, one prefab per lot size, under
+    /// the game's own keys for assets (an upgrade is titled by Assets.UPGRADE_NAME in the upgrade menu).
     /// </summary>
     public static class StationPlatformLocale
     {
-        private const string FreightName = "Assets.NAME[" + StationPlatformSystem.FreightPlatformName + "]";
-        private const string FreightDescription = "Assets.DESCRIPTION[" + StationPlatformSystem.FreightPlatformName + "]";
-        private const string WasteName = "Assets.NAME[" + StationPlatformSystem.WastePlatformName + "]";
-        private const string WasteDescription = "Assets.DESCRIPTION[" + StationPlatformSystem.WastePlatformName + "]";
+        private const string EnglishName = "Freight quay";
+        private const string EnglishDescription = "A train track along the back of the passenger station with a cargo train stop and its own storage. Connect the track and add the station to a cargo train line: it then serves a passenger line and a cargo line, each on its own track.";
+        private const string FrenchName = "Quai fret";
+        private const string FrenchDescription = "Une voie ferrée à l'arrière de la gare voyageurs avec un arrêt de train de marchandises et son propre stockage. Raccordez la voie et ajoutez la gare à une ligne de train cargo : elle accueille alors une ligne voyageurs et une ligne de marchandises, chacune sur sa voie.";
 
-        public static void Register()
+        public static void Register(IEnumerable<string> prefabNames)
         {
+            var english = new Dictionary<string, string>();
+            var french = new Dictionary<string, string>();
+            foreach (var prefabName in prefabNames)
+            {
+                foreach (var key in new[] { "NAME", "UPGRADE_NAME" })
+                {
+                    english[$"Assets.{key}[{prefabName}]"] = EnglishName;
+                    french[$"Assets.{key}[{prefabName}]"] = FrenchName;
+                }
+                foreach (var key in new[] { "DESCRIPTION", "UPGRADE_DESCRIPTION" })
+                {
+                    english[$"Assets.{key}[{prefabName}]"] = EnglishDescription;
+                    french[$"Assets.{key}[{prefabName}]"] = FrenchDescription;
+                }
+            }
             var localizationManager = GameManager.instance.localizationManager;
-            localizationManager.AddSource("en-US", new MemorySource(new Dictionary<string, string>
-            {
-                [FreightName] = "Freight platform",
-                [FreightDescription] = "A cargo platform beside the passenger station, with its own track and storage. The station then serves a passenger line and a cargo line, each on its own platform.",
-                [WasteName] = "Waste platform",
-                [WasteDescription] = "A garbage platform beside the passenger station, with its own track. Garbage trucks unload there and garbage trains carry it away on their own line; part of it is processed on site.",
-            }));
-            localizationManager.AddSource("fr-FR", new MemorySource(new Dictionary<string, string>
-            {
-                [FreightName] = "Quai fret",
-                [FreightDescription] = "Un quai de marchandises à côté de la gare voyageurs, avec sa propre voie et son stockage. La gare accueille alors une ligne voyageurs et une ligne de marchandises, chacune sur son quai.",
-                [WasteName] = "Quai déchets",
-                [WasteDescription] = "Un quai à déchets à côté de la gare voyageurs, avec sa propre voie. Les bennes y déchargent et des trains-poubelles emportent les déchets sur leur propre ligne ; une partie est traitée sur place.",
-            }));
+            localizationManager.AddSource("en-US", new MemorySource(english));
+            localizationManager.AddSource("fr-FR", new MemorySource(french));
         }
     }
 }

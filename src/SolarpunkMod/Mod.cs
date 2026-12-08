@@ -74,7 +74,6 @@ namespace SolarpunkMod
             updateSystem.UpdateBefore<CargoBikeSystem, DeliveryTruckAISystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateBefore<CargoBikeSystem, DeliveryTruckAISystem>(SystemUpdatePhase.LoadSimulation);
 
-            StationPlatformLocale.Register();
             // No phase: it only registers the station platform upgrades on game preload.
             updateSystem.World.GetOrCreateSystemManaged<StationPlatformSystem>();
             // Right after the game's own cargo station setup, for the stations our upgrades add.

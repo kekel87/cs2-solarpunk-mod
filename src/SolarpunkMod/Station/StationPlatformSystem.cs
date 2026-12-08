@@ -1,30 +1,33 @@
+using System.Collections.Generic;
+using System.Linq;
 using Colossal.Serialization.Entities;
 using Game;
 using Game.Prefabs;
+using SolarpunkMod.Rail;
 using Unity.Entities;
 
 namespace SolarpunkMod.Station
 {
     /// <summary>
-    /// The dedicated platforms of passenger train stations, cargo upgrades (CargoUpgradeCloner) that
-    /// graft storage onto the passenger station, so one station serves a passenger line and cargo
-    /// lines, each on its own platform.
-    /// - Freight platform: the terminal's own traded resources.
-    /// - Waste platform: garbage only, plus a garbage facility like Tigon's train garbage yards, so
-    ///   garbage trucks unload there and garbage trains carry it away.
-    /// Uninstalling: remove the platforms first. Without the mod, a placed platform loads as a missing
-    /// object, but the station it was grafted onto keeps the storage components while its vanilla
-    /// prefab no longer carries the data below, which the storage systems read unchecked: in a release
-    /// build, a lookup with no safety checks may crash the game natively rather than throw.
+    /// The freight quay of passenger train stations (plan 015): a train track along the back of the
+    /// station with a cargo train stop, built by RailQuayBuilder like the Local Hub's quay and the
+    /// waste rail siding, one prefab per lot size. It grafts the cargo terminal's storage onto the
+    /// station, so one station serves a passenger line and a cargo line, each on its own track.
+    /// Uninstalling: remove the quays first. Without the mod, a placed quay loads as a missing object,
+    /// but the station keeps the storage components while its vanilla prefab no longer carries the
+    /// neutral cargo data, which the storage systems read unchecked.
     /// Never updated: it only hooks the game preload, so the prefabs exist before a save is read.
     /// </summary>
     public partial class StationPlatformSystem : GameSystemBase
     {
-        public const string FreightPlatformName = "SolarpunkFreightPlatform";
-        public const string WastePlatformName = "SolarpunkWastePlatform";
+        public const string FreightQuayName = "SolarpunkFreightQuay";
 
-        private const uint FreightPlatformCost = 60000;
-        private const uint WastePlatformCost = 60000;
+        private const uint FreightQuayCost = 60000;
+        private const int FreightQuayUpkeep = 4000;
+        private const string FreightQuayIcon = "Media/Game/Icons/CargoTrain.svg";
+        private const float TrackDistanceBehindLot = 6f;
+        private const float TrackOverhang = 20f;
+        private const float LotCellSize = 8f;
 
         private PrefabSystem m_PrefabSystem;
         private CargoUpgradeCloner m_Cloner;
@@ -54,52 +57,45 @@ namespace SolarpunkMod.Station
                 return;
             m_Registered = true;
 
-            if (!m_Cloner.TryGetTemplate(out var template))
+            m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingExtensionPrefab), RailQuayBuilder.TerminalTracksName), out var terminalTracks);
+            if (!m_Cloner.TryGetTemplate(out var terminal) || terminalTracks == null)
             {
-                Mod.Log.Error($"Station platforms not available: no {CargoUpgradeCloner.TemplateName} prefab");
+                Mod.Log.Error($"Station freight quay not available: no {CargoUpgradeCloner.TemplateName} or {RailQuayBuilder.TerminalTracksName} prefab");
                 return;
             }
             var stations = m_Cloner.FindHosts(m_PassengerStationQuery, station => TrainStops.Has(station, passengersOnly: true));
             if (stations.Length == 0)
             {
-                Mod.Log.Warn("Station platforms not available: no passenger train station found");
+                Mod.Log.Warn("Station freight quay not available: no passenger train station found");
                 return;
             }
 
-            var freight = m_Cloner.AddUpgrade(template, FreightPlatformName, FreightPlatformCost, stations, _ => { });
-            var waste = m_Cloner.AddUpgrade(template, WastePlatformName, WastePlatformCost, stations, MakeWastePlatform);
-            if (freight || waste)
-                m_Cloner.GiveNeutralCargoData(template, stations);
-            if (waste)
-                GiveGarbagePrefabData(stations);
-            Mod.Log.Info($"Station platforms offered on {stations.Length} passenger train stations");
-        }
-
-        /// <summary>Garbage only, with the collection and processing of Tigon's medium train garbage yard.</summary>
-        private static void MakeWastePlatform(PrefabBase platform)
-        {
-            CargoUpgradeCloner.TradeGarbageOnly(platform);
-            var garbageFacility = platform.AddComponent<GarbageFacility>();
-            garbageFacility.m_GarbageCapacity = 500000;
-            garbageFacility.m_VehicleCapacity = 5;
-            garbageFacility.m_TransportCapacity = 1;
-            garbageFacility.m_ProcessingSpeed = 25000;
-        }
-
-        /// <summary>
-        /// Same reason as the neutral cargo data, for the garbage facility the waste platform grafts:
-        /// GarbageFacilityAISystem indexes the station's own prefab data before adding its upgrades'.
-        /// An empty one adds nothing.
-        /// </summary>
-        private void GiveGarbagePrefabData(BuildingPrefab[] stations)
-        {
-            foreach (var station in stations)
+            // All built before any is registered: a registered quay needs its hosts' neutral cargo data.
+            var built = new List<BuildingExtensionPrefab>();
+            foreach (var lotSize in stations.GroupBy(station => (station.m_LotWidth, station.m_LotDepth)))
             {
-                var entity = m_PrefabSystem.GetEntity(station);
-                m_Cloner.AddIfMissing(entity, default(GarbageFacilityData));
+                var quay = RailQuayBuilder.Build(terminal, terminalTracks, $"{FreightQuayName}{lotSize.Key.m_LotWidth}x{lotSize.Key.m_LotDepth}",
+                    lotSize.ToArray(), FreightQuayCost, FreightQuayUpkeep,
+                    -lotSize.Key.m_LotDepth * LotCellSize / 2f - TrackDistanceBehindLot, lotSize.Key.m_LotWidth * LotCellSize / 2f + TrackOverhang, FreightQuayIcon);
+                if (quay == null)
+                    return;
+                var station = quay.AddComponentFrom(terminal.GetComponent<CargoTransportStation>());
+                station.transports = 0;
+                quay.AddComponentFrom(terminal.GetComponent<StorageLimit>());
+                built.Add(quay);
             }
-        }
 
-        /// <summary>Stations with a passenger train stop among their sub-objects, vanilla and mods alike.</summary>
+            m_Cloner.GiveNeutralCargoData(terminal, stations);
+            var quays = new List<string>();
+            foreach (var quay in built)
+            {
+                if (m_PrefabSystem.AddPrefab(quay))
+                    quays.Add(quay.name);
+                else
+                    Mod.Log.Error($"Could not register the {quay.name} upgrade");
+            }
+            StationPlatformLocale.Register(quays);
+            Mod.Log.Info($"Station freight quays {string.Join(", ", quays)} offered on {stations.Length} passenger train stations");
+        }
     }
 }

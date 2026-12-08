@@ -9,17 +9,14 @@ using Unity.Entities;
 namespace SolarpunkMod.Station
 {
     /// <summary>
-    /// Builds upgrades that graft cargo storage onto a vanilla building, like a harbor's railway
-    /// connection: copies of the vanilla cargo train terminal, whose cargo station parts add the
+    /// Helps rail quay upgrades graft cargo storage onto a vanilla building, like a harbor's railway
+    /// connection: the cargo train terminal is their template, and its cargo station parts add the
     /// storage to the building they are placed on (CargoTransportStation.GetUpgradeComponents).
-    /// Shared by the station platforms and the waste rail sidings.
+    /// Shared by the stations' freight quays and the waste rail sidings.
     /// </summary>
     internal class CargoUpgradeCloner
     {
         public const string TemplateName = "CargoTrainTerminal01";
-
-        // Like Tigon's rail extensions: placed near the host rather than snapped to its lot.
-        private const float MaxPlacementDistance = 200f;
 
         /// <summary>
         /// Vehicle count for a storage that sends nothing by road. Never 0: when picking a cargo
@@ -53,24 +50,6 @@ namespace SolarpunkMod.Station
                     hosts.Add(host);
             }
             return hosts.ToArray();
-        }
-
-        public bool AddUpgrade(PrefabBase template, string name, uint cost, BuildingPrefab[] hosts, Action<PrefabBase> specialise)
-        {
-            var upgradePrefab = template.Clone(name);
-            upgradePrefab.Remove<ObsoleteIdentifiers>();
-            if (upgradePrefab.TryGet<UIObject>(out var uiObject))
-                uiObject.m_Group = null;
-            var upgrade = upgradePrefab.AddComponent<ServiceUpgrade>();
-            upgrade.m_Buildings = hosts;
-            upgrade.m_UpgradeCost = cost;
-            upgrade.m_MaxPlacementDistance = MaxPlacementDistance;
-            specialise(upgradePrefab);
-
-            if (m_PrefabSystem.AddPrefab(upgradePrefab))
-                return true;
-            Mod.Log.Error($"Could not register the {name} upgrade");
-            return false;
         }
 
         /// <summary>Upgrades that only trade garbage.</summary>
