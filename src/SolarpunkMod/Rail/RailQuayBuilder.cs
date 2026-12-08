@@ -107,7 +107,7 @@ namespace SolarpunkMod.Rail
         }
 
         /// <summary>A cargo spawn location cars can use, among the template's sub-objects.</summary>
-        private static ObjectPrefab FindCargoLoadingMarker(PrefabBase template)
+        internal static ObjectPrefab FindCargoLoadingMarker(PrefabBase template)
         {
             if (template == null || !template.TryGet<ObjectSubObjects>(out var subObjects))
                 return null;

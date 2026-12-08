@@ -27,6 +27,10 @@ namespace SolarpunkMod.Hub
 
         private const string HubIcon = "Media/Game/Icons/DeliveryVan.svg";
         private const string FreightQuayIcon = "Media/Game/Icons/CargoTrain.svg";
+        private const string RoadAccessIcon = "Media/Game/Icons/DeliveryVan.svg";
+        // Balancing (game-designer to confirm): a short tunnel and a loading bay.
+        private const uint RoadAccessCost = 20000;
+        private const int RoadAccessUpkeep = 1500;
         private const string CategoryIcon = "Media/Game/Icons/Trees.svg";
 
         // Balancing from plan 012 (game-designer, 01/12/2026): goods shops sell, no mail, no raw materials.
@@ -66,6 +70,9 @@ namespace SolarpunkMod.Hub
             public float TrackDepth;
             public uint QuayCost;
             public int QuayUpkeep;
+            public string RoadAccessPrefabName;
+            public float RoadZ;
+            public float RoadDepth;
         }
 
         // Balancing: plan 012 (Local Hub), plan 018 (Urban Local Hub, ×1.5), game-designer.
@@ -77,6 +84,7 @@ namespace SolarpunkMod.Hub
             StoragePerResource = 120000,
             QuayPrefabName = "SolarpunkLocalHubFreightQuay", TrackZ = -14f, TrackHalfLength = 20f, TrackDepth = 0f,
             QuayCost = 25000, QuayUpkeep = 2500,
+            RoadAccessPrefabName = "SolarpunkLocalHubRoadAccess", RoadZ = 8f, RoadDepth = 10f,
         };
 
         public static readonly HubSize UrbanLocalHub = new HubSize
@@ -87,6 +95,7 @@ namespace SolarpunkMod.Hub
             StoragePerResource = 180000,
             QuayPrefabName = "SolarpunkLocalHubLargeFreightQuay", TrackZ = 0f, TrackHalfLength = 30f, TrackDepth = 20f,
             QuayCost = 45000, QuayUpkeep = 3500,
+            RoadAccessPrefabName = "SolarpunkLocalHubLargeRoadAccess", RoadZ = 6f, RoadDepth = 10f,
         };
 
         private static readonly HubSize[] Sizes = { LocalHub, UrbanLocalHub };
@@ -161,6 +170,15 @@ namespace SolarpunkMod.Hub
                 size.TrackZ, size.TrackHalfLength, FreightQuayIcon, size.TrackDepth);
             if (freightQuay != null)
                 Register(freightQuay);
+
+            var loadingMarker = RailQuayBuilder.FindCargoLoadingMarker(terminalTracks) ?? RailQuayBuilder.FindCargoLoadingMarker(terminal);
+            if (!m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(RoadPrefab), UndergroundRoadAccessBuilder.RoadName), out var road) || loadingMarker == null)
+            {
+                Mod.Log.Warn($"No {size.RoadAccessPrefabName}: missing {UndergroundRoadAccessBuilder.RoadName} or a cargo loading marker");
+                return;
+            }
+            Register(UndergroundRoadAccessBuilder.Build(road, loadingMarker, size.RoadAccessPrefabName, new[] { hub }, RoadAccessCost, RoadAccessUpkeep,
+                size.RoadZ, size.TrackHalfLength, size.RoadDepth, RoadAccessIcon));
         }
 
         /// <summary>Imported assets cannot be found by PrefabID, which also compares their asset hash.</summary>

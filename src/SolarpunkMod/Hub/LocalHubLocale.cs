@@ -47,6 +47,11 @@ namespace SolarpunkMod.Hub
                 ("Underground freight quay", "A train track in a tunnel 20 m under the hub with a cargo train stop: connect it with a train tunnel and add the hub to a cargo train line to fill its stock by rail."),
                 ("Quai fret souterrain", "Une voie ferrée en tunnel à 20 m sous le hub avec un arrêt de train de marchandises : raccordez-la par un tunnel ferroviaire et ajoutez le hub à une ligne de train cargo pour remplir son stock par le rail."));
 
+            foreach (var size in new[] { LocalHubBuildingSystem.LocalHub, LocalHubBuildingSystem.UrbanLocalHub })
+                AddUpgrade(english, french, size.RoadAccessPrefabName,
+                    ("Underground delivery access", "A road in a tunnel 10 m under the hub with a loading bay: connect it with a tunnel road and the trucks delivering the hub drive underground instead of stopping in the street."),
+                    ("Accès livraison souterrain", "Une route en tunnel à 10 m sous le hub avec un quai de chargement : raccordez-la par une route en tunnel et les camions qui livrent le hub passent sous terre au lieu de s'arrêter dans la rue."));
+
             foreach (var vehicle in VehicleNames)
             {
                 english[$"Assets.NAME[{vehicle.prefabName}]"] = vehicle.english;
