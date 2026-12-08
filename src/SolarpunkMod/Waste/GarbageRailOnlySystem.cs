@@ -1,10 +1,14 @@
 using System.Collections;
 using System.Reflection;
+using Colossal.Entities;
 using Game;
 using Game.Economy;
 using Game.Pathfind;
+using Game.Prefabs;
 using Game.Simulation;
+using SolarpunkMod.Hub;
 using Unity.Collections;
+using Unity.Entities;
 using Unity.Jobs;
 
 namespace SolarpunkMod.Waste
@@ -15,7 +19,8 @@ namespace SolarpunkMod.Waste
     /// CargoLoading, in a Burst job), and roads cost about half a cargo line per metre
     /// (CarPathfind, TransportPathfind): garbage would always go by truck. The search waits in the
     /// pathfind setup queues until PathfindSetupSystem reads them, on the main thread: just before,
-    /// the road is taken out of every garbage storage transfer, so the path is a cargo line or none
+    /// the road is taken out of every garbage storage transfer a Local Hub or a facility with our rail
+    /// siding asks for, so the path is a cargo line or none
     /// (the game then drops the transfer itself, StorageTransferSystem.cs:236-241).
     /// The queues are private: read by reflection, checked once; if the game changes them, the system
     /// logs it and stops, and garbage storages simply trade nothing. Nothing is saved.
@@ -23,6 +28,8 @@ namespace SolarpunkMod.Waste
     public partial class GarbageRailOnlySystem : GameSystemBase
     {
         private PathfindSetupSystem m_PathfindSetupSystem;
+        private LocalHubBuildingSystem m_HubBuildingSystem;
+        private RailSidingSystem m_RailSidingSystem;
         private FieldInfo m_ActiveQueuesField;
         private FieldInfo m_QueueDependenciesField;
         private FieldInfo m_QueueField;
@@ -33,6 +40,8 @@ namespace SolarpunkMod.Waste
         {
             base.OnCreate();
             m_PathfindSetupSystem = World.GetOrCreateSystemManaged<PathfindSetupSystem>();
+            m_HubBuildingSystem = World.GetOrCreateSystemManaged<LocalHubBuildingSystem>();
+            m_RailSidingSystem = World.GetOrCreateSystemManaged<RailSidingSystem>();
             const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
             var setupType = typeof(PathfindSetupSystem);
             m_ActiveQueuesField = setupType.GetField("m_ActiveQueues", privateInstance);
@@ -62,7 +71,7 @@ namespace SolarpunkMod.Waste
                 for (var remaining = queue.Count; remaining > 0; remaining--)
                 {
                     var item = queue.Dequeue();
-                    if (IsGarbageTransfer(item.m_Origin) || IsGarbageTransfer(item.m_Destination))
+                    if ((IsGarbageTransfer(item.m_Origin) || IsGarbageTransfer(item.m_Destination)) && IsOurs(item.m_Owner))
                     {
                         item.m_Parameters.m_Methods &= ~PathMethod.Road;
                         item.m_Origin.m_Methods &= ~PathMethod.Road;
@@ -73,6 +82,13 @@ namespace SolarpunkMod.Waste
                     queue.Enqueue(item);
                 }
             }
+        }
+
+        /// <summary>A Local Hub or a facility offered our siding: other garbage storages (Tigon's yards) keep their trucks.</summary>
+        private bool IsOurs(Entity storage)
+        {
+            return EntityManager.TryGetComponent<PrefabRef>(storage, out var prefabRef)
+                && (m_HubBuildingSystem.IsHub(prefabRef.m_Prefab) || m_RailSidingSystem.IsSidingHost(prefabRef.m_Prefab));
         }
 
         private static bool IsGarbageTransfer(SetupQueueTarget target)

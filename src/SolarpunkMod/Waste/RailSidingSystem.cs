@@ -41,6 +41,10 @@ namespace SolarpunkMod.Waste
         private CargoUpgradeCloner m_Cloner;
         private EntityQuery m_GarbageFacilityQuery;
         private bool m_Registered;
+        private readonly HashSet<Entity> m_HostPrefabs = new HashSet<Entity>();
+
+        /// <summary>A garbage facility this mod offers its rail siding to (prefab entity).</summary>
+        public bool IsSidingHost(Entity prefab) => m_HostPrefabs.Contains(prefab);
 
         protected override void OnCreate()
         {
@@ -95,6 +99,8 @@ namespace SolarpunkMod.Waste
             }
 
             m_Cloner.GiveNeutralCargoData(terminal, facilities);
+            foreach (var facility in facilities)
+                m_HostPrefabs.Add(m_PrefabSystem.GetEntity(facility));
             var sidings = new List<string>();
             foreach (var siding in built)
             {

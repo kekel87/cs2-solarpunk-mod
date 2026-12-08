@@ -83,6 +83,8 @@ namespace SolarpunkMod
             updateSystem.UpdateBefore<NoRoadTransferFilterSystem, CarStorageTransferRequestSystem>(SystemUpdatePhase.GameSimulation);
             // Before the game reads the queued path searches, so garbage storage transfers search rail only.
             updateSystem.UpdateBefore<GarbageRailOnlySystem, PathfindSetupSystem>(SystemUpdatePhase.MainLoop);
+            // Before the game turns a found path into a storage transfer, so garbage only goes hub to facility.
+            updateSystem.UpdateBefore<GarbageOneWaySystem, StorageTransferSystem>(SystemUpdatePhase.GameSimulation);
             // No phase: it only reacts to the end of a load.
             updateSystem.World.GetOrCreateSystemManaged<RailQuayRefreshSystem>();
 
