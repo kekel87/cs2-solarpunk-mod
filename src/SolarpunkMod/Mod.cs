@@ -103,6 +103,8 @@ namespace SolarpunkMod
             // Right after the game sets each plant's output, which it does again on its next pass.
             updateSystem.UpdateAfter<Energy.EnergyHardshipSystem, PowerPlantAISystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.World.GetOrCreateSystemManaged<NoGarbageByRoadSystem>();
+            // No phase: it only registers the policy prefab on game preload.
+            updateSystem.World.GetOrCreateSystemManaged<SourceSortingPolicySystem>();
         }
 
         public void OnDispose()
