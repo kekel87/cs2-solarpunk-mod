@@ -64,6 +64,7 @@ namespace SolarpunkMod.Hub
             public int GarbageTrucks;
             public int GarbageCapacity;
             public int StoragePerResource;
+            /// <summary>Null for a hub without rail nor underground access.</summary>
             public string QuayPrefabName;
             public float TrackZ;
             public float TrackHalfLength;
@@ -98,7 +99,28 @@ namespace SolarpunkMod.Hub
             RoadAccessPrefabName = "SolarpunkLocalHubLargeRoadAccess", RoadZ = 6f, RoadDepth = 10f,
         };
 
-        private static readonly HubSize[] Sizes = { LocalHub, UrbanLocalHub };
+        // Plan 019: between the two others, a pavilion over an underground quay; fewer garbage trucks (small forecourt).
+        public static readonly HubSize UndergroundLocalHub = new HubSize
+        {
+            PrefabName = "SolarpunkLocalHubUnderground", ModelName = "SolarpunkLocalHubUnderground01", LotWidth = 3, LotDepth = 4,
+            ConstructionCost = 80000, Upkeep = 8000, Workplaces = 10,
+            ElectricityConsumption = 2500, WaterConsumption = 200, GarbageAccumulation = 100, GarbageTrucks = 3, GarbageCapacity = 200000,
+            StoragePerResource = 150000,
+            QuayPrefabName = "SolarpunkLocalHubUndergroundFreightQuay", TrackZ = 0f, TrackHalfLength = 30f, TrackDepth = 20f,
+            QuayCost = 45000, QuayUpkeep = 3500,
+            RoadAccessPrefabName = "SolarpunkLocalHubUndergroundRoadAccess", RoadZ = 6f, RoadDepth = 10f,
+        };
+
+        // Plan 019: the smallest, no rail and no underground access, for a small neighbourhood.
+        public static readonly HubSize Relay = new HubSize
+        {
+            PrefabName = "SolarpunkLocalHubRelay", ModelName = "SolarpunkLocalHubRelay01", LotWidth = 2, LotDepth = 3,
+            ConstructionCost = 30000, Upkeep = 3000, Workplaces = 4,
+            ElectricityConsumption = 800, WaterConsumption = 80, GarbageAccumulation = 50, GarbageTrucks = 1, GarbageCapacity = 80000,
+            StoragePerResource = 60000,
+        };
+
+        public static readonly HubSize[] Sizes = { LocalHub, UrbanLocalHub, UndergroundLocalHub, Relay };
 
         private PrefabSystem m_PrefabSystem;
         private readonly HashSet<Entity> m_HubPrefabs = new HashSet<Entity>();
@@ -166,6 +188,8 @@ namespace SolarpunkMod.Hub
             // The cargo station only gives prefabs with trucks a vehicle count; the hub needs one too.
             EntityManager.AddComponentData(hubPrefab, new TransportCompanyData { m_MaxTransports = CargoUpgradeCloner.NoRoadVehicles });
             m_HubPrefabs.Add(hubPrefab);
+            if (size.QuayPrefabName == null)
+                return;
             var freightQuay = RailQuayBuilder.Build(terminal, terminalTracks, size.QuayPrefabName, new[] { hub }, size.QuayCost, size.QuayUpkeep,
                 size.TrackZ, size.TrackHalfLength, FreightQuayIcon, size.TrackDepth);
             if (freightQuay != null)

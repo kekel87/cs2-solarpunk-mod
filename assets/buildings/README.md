@@ -7,6 +7,7 @@ Modèles low-poly des bâtiments du mod, **générés par script Blender**, comm
 |---|---|---|
 | `local-hub/` | Local Hub de quartier : halle à sheds, quai rail couvert, rampe vélos-cargo | 4 × 5 cellules (32 × 40 m) |
 | `local-hub-large/` | Grand Local Hub urbain **d'insertion** : immeuble mitoyen aligné sur la rue, rez logistique (2 portes de chargement, vitrine « LOCAL HUB », arcade vélos-cargo), 3 étages logements/bureaux à balcons plantés, attique bois en retrait, toit végétalisé + pergola solaire ; quai ferroviaire **souterrain** à −20 m | 4 × 4 cellules (32 × 32 m) |
+| `local-hub-relay/` | Relais de quartier : halle bois à toit solaire mono-pente, porte de chargement et vitrine côté rue, abri vélos-cargo végétalisé, bennes et arbre à l'arrière | 2 × 3 cellules (16 × 24 m) |
 | `local-hub-underground/` | Local Hub souterrain : pavillon vitré, 2 monte-charges vers le quai à −20 m, abri d'escalier, auvent solaire côté vélos | 3 × 4 cellules (24 × 32 m) |
 
 `common/building_kit.py` réutilise `../vehicles/common/vehicle_kit.py` (maillages, atlas, export,

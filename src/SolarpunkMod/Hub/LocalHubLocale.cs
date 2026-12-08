@@ -34,6 +34,9 @@ namespace SolarpunkMod.Hub
                 [$"Assets.SUB_SERVICE_DESCRIPTION[{LocalHubBuildingSystem.CategoryName}]"] = "Les bâtiments du mod Solarpunk : une ville sans voiture ni camion.",
             };
 
+            var undergroundQuayEnglish = ("Underground freight quay", "A train track in a tunnel 20 m under the hub with a cargo train stop: connect it with a train tunnel and add the hub to a cargo train line to fill its stock by rail.");
+            var undergroundQuayFrench = ("Quai fret souterrain", "Une voie ferrée en tunnel à 20 m sous le hub avec un arrêt de train de marchandises : raccordez-la par un tunnel ferroviaire et ajoutez le hub à une ligne de train cargo pour remplir son stock par le rail.");
+
             Add(english, french, LocalHubBuildingSystem.LocalHub.PrefabName,
                 ("Local Hub", "A neighbourhood cargo station. Shops nearby buy their goods here as long as it has them in stock, with short trips instead of crossing the city, delivered by cargo bikes and small electric vehicles. Goods come by the senders' trucks, or by train once it has its freight quay. Its garbage trucks collect the neighbourhood; trains take the garbage on to a facility with a rail siding."),
                 ("Local Hub", "Une gare de marchandises de quartier. Les commerces proches s'y approvisionnent tant qu'il a la marchandise en stock, par de courts trajets au lieu de traverser la ville, livrés en vélo-cargo et petits véhicules électriques. Les marchandises arrivent par les camions des expéditeurs, ou par le train une fois son quai fret construit. Ses bennes collectent le quartier ; les trains emportent les déchets vers une installation dotée d'un embranchement ferroviaire."));
@@ -44,11 +47,23 @@ namespace SolarpunkMod.Hub
                 ("Urban Local Hub", "A neighbourhood cargo station built into a city block: more stock and more garbage trucks than the Local Hub, the same service. Shops nearby buy their goods here, delivered by cargo bikes and small electric vehicles. Goods come by the senders' trucks, or by train through its underground freight quay. Its garbage trucks collect the neighbourhood; trains take the garbage on to a facility with a rail siding."),
                 ("Local Hub urbain", "Une gare de marchandises de quartier insérée dans un îlot : plus de stock et de bennes que le Local Hub, le même service. Les commerces proches s'y approvisionnent, livrés en vélo-cargo et petits véhicules électriques. Les marchandises arrivent par les camions des expéditeurs, ou par le train grâce à son quai fret souterrain. Ses bennes collectent le quartier ; les trains emportent les déchets vers une installation dotée d'un embranchement ferroviaire."));
             AddUpgrade(english, french, LocalHubBuildingSystem.UrbanLocalHub.QuayPrefabName,
-                ("Underground freight quay", "A train track in a tunnel 20 m under the hub with a cargo train stop: connect it with a train tunnel and add the hub to a cargo train line to fill its stock by rail."),
-                ("Quai fret souterrain", "Une voie ferrée en tunnel à 20 m sous le hub avec un arrêt de train de marchandises : raccordez-la par un tunnel ferroviaire et ajoutez le hub à une ligne de train cargo pour remplir son stock par le rail."));
+                undergroundQuayEnglish,
+                undergroundQuayFrench);
 
-            foreach (var size in new[] { LocalHubBuildingSystem.LocalHub, LocalHubBuildingSystem.UrbanLocalHub })
-                AddUpgrade(english, french, size.RoadAccessPrefabName,
+            Add(english, french, LocalHubBuildingSystem.UndergroundLocalHub.PrefabName,
+                ("Underground Local Hub", "A neighbourhood cargo station almost entirely underground: on the street, only a glass pavilion with two goods lifts for cargo bikes and trikes. Shops nearby buy their goods here, delivered by cargo bikes and small electric vehicles. Goods come by train through its underground freight quay, or by truck through an underground delivery access. Its garbage trucks collect the neighbourhood; trains take the garbage on to a facility with a rail siding."),
+                ("Local Hub souterrain", "Une gare de marchandises de quartier presque entièrement sous terre : sur la rue, seulement un pavillon vitré et deux monte-charges pour les vélos-cargo et triporteurs. Les commerces proches s'y approvisionnent, livrés en vélo-cargo et petits véhicules électriques. Les marchandises arrivent par le train grâce à son quai fret souterrain, ou par camion grâce à un accès livraison souterrain. Ses bennes collectent le quartier ; les trains emportent les déchets vers une installation dotée d'un embranchement ferroviaire."));
+            AddUpgrade(english, french, LocalHubBuildingSystem.UndergroundLocalHub.QuayPrefabName,
+                undergroundQuayEnglish,
+                undergroundQuayFrench);
+
+            Add(english, french, LocalHubBuildingSystem.Relay.PrefabName,
+                ("Neighbourhood Relay", "The smallest neighbourhood cargo station, for a few streets: no rail, goods come by the senders' trucks. Shops nearby buy their goods here, delivered by cargo bikes and small electric vehicles. Its garbage truck collects the streets around."),
+                ("Relais de quartier", "La plus petite gare de marchandises de quartier, pour quelques rues : pas de rail, les marchandises arrivent par les camions des expéditeurs. Les commerces proches s'y approvisionnent, livrés en vélo-cargo et petits véhicules électriques. Sa benne collecte les rues alentour."));
+
+            foreach (var size in LocalHubBuildingSystem.Sizes)
+                if (size.RoadAccessPrefabName != null)
+                    AddUpgrade(english, french, size.RoadAccessPrefabName,
                     ("Underground delivery access", "A road in a tunnel 10 m under the hub with a loading bay: connect it with a tunnel road and the trucks delivering the hub drive underground instead of stopping in the street."),
                     ("Accès livraison souterrain", "Une route en tunnel à 10 m sous le hub avec un quai de chargement : raccordez-la par une route en tunnel et les camions qui livrent le hub passent sous terre au lieu de s'arrêter dans la rue."));
 

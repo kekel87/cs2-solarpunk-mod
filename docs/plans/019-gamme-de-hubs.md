@@ -9,7 +9,7 @@ updated: 2026-12-08
 ## Ce que tu verras en jeu
 
 - Chaque hub a une nouvelle extension **« Accès livraison souterrain »** : une route en tunnel à −10 m sous le
-  bâtiment, avec un quai de chargement. Tu y raccordes une route en tunnel, et les camions qui livrent le hub passent
+  lot, qui dépasse de chaque côté, avec un quai de chargement. Tu y raccordes une route en tunnel, et les camions qui livrent le hub passent
   dessous au lieu de s'arrêter dans la rue.
 - Une extension **« Quai bus »** : un arrêt de bus sur la rue devant le hub, que tu ajoutes à tes lignes.
 - Deux nouvelles tailles dans l'onglet Solarpunk :
@@ -50,33 +50,69 @@ Vérifié en jeu (« Solarpunk recette 014 », Local Hub 85774) :
 transferts par le rail). Les camions choisissent parmi tous les points d'accès du hub
 (`PathfindTargetSeeker.AddBuildingTargets`, coût plus un tirage aléatoire).
 
+## Noms de prefabs (identifiants de sauvegarde : ne plus jamais les renommer)
+
+| Prefab | Rôle |
+|---|---|
+| `SolarpunkLocalHubRoadAccess`, `SolarpunkLocalHubLargeRoadAccess`, `SolarpunkLocalHubUndergroundRoadAccess` | Accès livraison souterrain (par taille) |
+| `SolarpunkLocalHubUnderground`, `SolarpunkLocalHubUndergroundFreightQuay` | Local Hub souterrain et son quai fret |
+| `SolarpunkLocalHubRelay` | Relais de quartier |
+| `SolarpunkLocalHubBusQuay`, `SolarpunkLocalHubLargeBusQuay`, `SolarpunkLocalHubUndergroundBusQuay` | Quai bus (par taille) |
+
+## Valeurs
+
+| Taille | Lot | Coût / entretien | Emplois | Bennes | Stock / ressource | Quai fret | Accès souterrain |
+|---|---|---|---|---|---|---|---|
+| Local Hub souterrain | 3 × 4 | 80 000 / 8 000 | 10 | 3 | 150 000 | z = 0, ±30 m, −20 m | z = +6, −10 m |
+| Relais de quartier | 2 × 3 | 30 000 / 3 000 | 4 | 1 | 60 000 | aucun | aucun |
+
+Accès souterrain : 20 000 / 1 500 par mois. Ces chiffres sont posés par Claude, puis relus par `game-designer` au
+même lot.
+
 ## Étapes
 
-1. **Que des camions sous terre quand l'accès souterrain est posé.** Le marqueur du quai fret ne doit plus être
-   choisi par les camions quand le hub a l'accès souterrain.
-   - Lire `PathfindTargetSeeker.AddSpawnLocation` et le cas `RouteConnectionType.Cargo` (l. 639-647) pour voir ce
-     que la recherche d'un transfert par rail exige du marqueur.
-   - Piste A : une copie du marqueur (prefab cloné) dont `SpawnLocationData.m_RoadTypes` exclut les voitures, si
-     le transfert par rail n'en a pas besoin.
-   - Piste B : poser le marqueur du quai à la profondeur de la route souterraine quand les deux existent.
-   - Critère : 10 camions de suite, tous vers le marqueur souterrain.
-2. **Accès souterrain du hub urbain** : même extension (déjà construite : route à z = +6, −10 m), sous la voie du
-   quai à −20 m. Test : posée sans conflit avec le quai souterrain.
-3. **Quai bus.**
-   - Lire comment une gare routière vanilla porte ses arrêts (prefab à trouver en jeu : sous-objets
-     `TransportStop` de type bus, sous-réseau de route ou arrêt accroché à la rue).
-   - Extension qui pose un arrêt de bus côté rue.
-   - Critère : l'arrêt est accepté par l'outil de ligne de bus et un bus s'y arrête.
-4. **Local Hub souterrain** : taille ajoutée à `HubSize` sur `SolarpunkLocalHubUnderground01` (3 × 4).
-   - Quai fret souterrain (voie à −20 m) et accès livraison souterrain (−10 m), en extensions comme les autres.
-   - Équilibrage : `game-designer` (stock, coûts, entretien proches du hub urbain, moins de bennes).
-5. **Relais de quartier** (2 × 3, sans rail).
-   - Modèle Blender à générer : `assets/buildings/local-hub-relay/build.py`, sur le kit commun. Petite halle
-     bois, vitrine, abri vélos-cargo, toit solaire.
-   - Taille ajoutée à `HubSize`, sans quai fret ; bennes et vente comme les autres.
-   - Import : par eval en éditeur (`AssetImportPanel.ImportAssets`, comme au lot A3).
-6. **Textes FR / EN** (`LocalHubLocale`) pour les nouvelles tailles et extensions.
-7. **Retrait du mod** : une partie avec accès souterrain, quai bus et nouvelles tailles se charge sans le mod.
+- [x] **0. Essai** de l'accès livraison souterrain : voir la section précédente.
+- [ ] **1. Que des camions sous terre quand l'accès souterrain est posé.**
+  - Constat : la piste A (marqueur du quai fermé aux voitures) tombe. Le transfert par le rail cherche lui aussi
+    un marqueur ouvert aux voitures (`PathfindTargetSeeker.AddSpawnLocation`, cas `Cargo` : `m_RoadTypes`).
+  - À tenter : piste B, sans toucher au quai déjà recetté (lot A4). Le quai garde son marqueur ; l'accès souterrain
+    en apporte un second, plus proche de la voie du quai que de la rue.
+  - Borne : si 2 essais échouent, on garde le partage aléatoire (3 camions sur 4 sous terre). La limite est écrite
+    dans la description de l'extension.
+  - Critère : 10 camions de suite, tous vers le marqueur souterrain ; ou la limite écrite.
+- [ ] **2. Accès souterrain du hub urbain.** Route à z = +6, −10 m, au-dessus de la voie du quai à −20 m.
+  - Critère : posé sans erreur de pose à côté du quai souterrain.
+- [ ] **3. Quai bus.** Extension dont le sous-réseau porte un court tronçon de route côté rue et un arrêt de bus,
+  copiés d'une gare routière vanilla (prefab lu en jeu avant de coder).
+  - Plan B : arrêt seul, accroché à la rue par la logique des arrêts vanilla, sans sous-réseau.
+  - Critère : l'outil de ligne de bus accepte l'arrêt, et un bus s'y arrête.
+- [ ] **4. Local Hub souterrain** : ajouté à `HubSize` (fait dans le code le 08/12, build vert).
+  - Critère : log `Local Hub: SolarpunkLocalHubUnderground built`. Si le modèle manque dans `ImportedData`, la
+    taille est sautée avec un log `Info` : ce log fait échouer le critère.
+  - Critère : posé en jeu, quai et accès installés.
+- [ ] **5. Relais de quartier.**
+  - Dans le code : `HubSize` sans quai ni accès (champ `QuayPrefabName` vide → `BuildSize` saute le quai et
+    l'accès).
+  - Modèle : `assets/buildings/local-hub-relay/build.py` (dossier à créer), sur le kit commun : petite halle bois,
+    vitrine, abri vélos-cargo, toit solaire.
+  - Import par eval en éditeur (`AssetImportPanel.ImportAssets`, comme au lot A3). Si l'import échoue, le relais
+    passe au plan 020.
+  - Critère : posé en jeu ; un commerce à moins de 600 m y achète.
+- [ ] **6. Textes FR / EN** (`LocalHubLocale`) pour toutes les nouvelles tailles et extensions.
+- [ ] **7. Retrait du mod** : partie avec hub souterrain, accès souterrain raccordé et quai bus, chargée sans le
+  mod, 5 minutes en vitesse 3, sans erreur ni plantage.
+
+## Critères de complétion
+
+- Build vert, `/simplify` passé, revue `code-reviewer`.
+- Critères des étapes 1 à 7 vérifiés en jeu et notés dans le suivi.
+- Recette Michaël : raccorder soi-même un tunnel routier, voir les camions passer dessous.
+
+## Dépendances
+
+- Plan 018 (hub urbain, table `HubSize`), plan 014 (lot C1).
+- Modèles `assets/buildings/local-hub-underground/` (existant, importé) et `common/` (kit).
+- `game-designer` pour les valeurs.
 
 ## Risques
 
