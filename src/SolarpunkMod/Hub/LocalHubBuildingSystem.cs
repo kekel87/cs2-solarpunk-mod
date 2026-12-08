@@ -68,7 +68,6 @@ namespace SolarpunkMod.Hub
             public int GarbageTrucks;
             public int GarbageCapacity;
             public int StoragePerResource;
-            /// <summary>Null for a hub without rail nor underground access.</summary>
             public string QuayPrefabName;
             public float TrackZ;
             public float TrackHalfLength;
@@ -116,13 +115,16 @@ namespace SolarpunkMod.Hub
             RoadAccessPrefabName = "SolarpunkLocalHubUndergroundRoadAccess", RoadZ = 6f, RoadDepth = 10f,
         };
 
-        // Plan 019: the smallest, no rail and no underground access, for a small neighbourhood.
+        // Plan 019: the smallest, for a few streets: a short siding behind the lot, no underground access.
+        // 100 000 per resource: under it a station re-exports what it imports (decision-034).
         public static readonly HubSize Relay = new HubSize
         {
             PrefabName = "SolarpunkLocalHubRelay", BusQuayPrefabName = "SolarpunkLocalHubRelayBusQuay", ModelName = "SolarpunkLocalHubRelay01", LotWidth = 2, LotDepth = 3,
             ConstructionCost = 30000, Upkeep = 3000, Workplaces = 4,
             ElectricityConsumption = 800, WaterConsumption = 80, GarbageAccumulation = 50, GarbageTrucks = 1, GarbageCapacity = 100000,
-            StoragePerResource = 60000,
+            StoragePerResource = 100000,
+            QuayPrefabName = "SolarpunkLocalHubRelayFreightQuay", TrackZ = -16f, TrackHalfLength = 16f, TrackDepth = 0f,
+            QuayCost = 20000, QuayUpkeep = 2000,
         };
 
         public static readonly HubSize[] Sizes = { LocalHub, UrbanLocalHub, UndergroundLocalHub, Relay };
@@ -205,6 +207,8 @@ namespace SolarpunkMod.Hub
             if (freightQuay != null)
                 Register(freightQuay);
 
+            if (size.RoadAccessPrefabName == null)
+                return;
             var loadingMarker = RailQuayBuilder.FindCargoLoadingMarker(terminalTracks) ?? RailQuayBuilder.FindCargoLoadingMarker(terminal);
             if (!m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(RoadPrefab), UndergroundRoadAccessBuilder.RoadName), out var road) || loadingMarker == null)
             {

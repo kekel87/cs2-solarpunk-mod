@@ -59,8 +59,12 @@ namespace SolarpunkMod.Hub
                 undergroundQuayFrench);
 
             Add(english, french, LocalHubBuildingSystem.Relay.PrefabName,
-                ("Neighbourhood Relay", "The smallest neighbourhood cargo station, for a few streets: no rail, so for now it receives no goods by itself (a cargo train line fills only the hubs with a freight quay). Shops nearby buy their goods here, delivered by cargo bikes and small electric vehicles. Its garbage truck collects the streets around."),
-                ("Relais de quartier", "La plus petite gare de marchandises de quartier, pour quelques rues : sans rail, il ne reçoit pour l'instant aucune marchandise seul (une ligne de train cargo ne remplit que les hubs dotés d'un quai fret). Les commerces proches s'y approvisionnent, livrés en vélo-cargo et petits véhicules électriques. Sa benne collecte les rues alentour."));
+                ("Neighbourhood Relay", "The smallest neighbourhood cargo station, for a few streets: its short freight quay behind the lot takes a cargo train line. Shops nearby buy their goods here, delivered by cargo bikes and small electric vehicles. Its garbage truck collects the streets around."),
+                ("Relais de quartier", "La plus petite gare de marchandises de quartier, pour quelques rues : son court quai fret derrière le lot accueille une ligne de train cargo. Les commerces proches s'y approvisionnent, livrés en vélo-cargo et petits véhicules électriques. Sa benne collecte les rues alentour."));
+
+            AddUpgrade(english, french, LocalHubBuildingSystem.Relay.QuayPrefabName,
+                ("Freight quay", "A train track along the back of the hub with a cargo train stop: connect the track and add the hub to a cargo train line to fill its stock by rail."),
+                ("Quai fret", "Une voie ferrée à l'arrière du hub avec un arrêt de train de marchandises : raccordez la voie et ajoutez le hub à une ligne de train cargo pour remplir son stock par le rail."));
 
             foreach (var size in LocalHubBuildingSystem.Sizes)
             {
