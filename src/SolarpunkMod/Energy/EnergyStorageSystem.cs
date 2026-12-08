@@ -1,9 +1,12 @@
 using System.Collections.Generic;
+using System.Linq;
+using Colossal.Mathematics;
 using Colossal.Serialization.Entities;
 using Game;
 using Game.Prefabs;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace SolarpunkMod.Energy
 {
@@ -12,7 +15,8 @@ namespace SolarpunkMod.Energy
     /// with its own power, duration and cost, in the Electricity menu. The game discharges batteries
     /// only on a shortfall and charges them only on a surplus, after the producers
     /// (ElectricityFlowJob.cs:133-161, 232-240); capacity is in hours at full power ×85 ticks
-    /// (BatteryData.capacityTicks). They keep the vanilla model until ours are made.
+    /// (BatteryData.capacityTicks). The short ones take our battery yard model on a smaller lot; the
+    /// others keep the vanilla model until ours are made.
     /// Uninstalling: a placed storage loads as a missing object.
     /// Never updated: it only hooks the game preload, so the prefabs exist before a save is read.
     /// </summary>
@@ -20,17 +24,24 @@ namespace SolarpunkMod.Energy
     {
         public const string TemplateName = "EmergencyBatteryStation01";
 
-        /// <summary>Prefab name (a save identifier: never rename), power, hours at full power, cost, monthly upkeep.</summary>
-        public static readonly (string name, int power, float hours, uint cost, int upkeep)[] Storages =
+        /// <summary>
+        /// Prefab name (a save identifier: never rename), power, hours at full power, cost, monthly
+        /// upkeep, and whether it takes our battery yard model.
+        /// </summary>
+        public static readonly (string name, int power, float hours, uint cost, int upkeep, bool batteryYard)[] Storages =
         {
-            ("SolarpunkFlywheelStorage", 1000000, 0.25f, 60000, 8000),
-            ("SolarpunkSodiumBattery", 2000000, 4f, 200000, 20000),
-            ("SolarpunkGravityTower", 1500000, 6f, 220000, 15000),
-            ("SolarpunkSandBattery", 500000, 24f, 120000, 8000),
-            ("SolarpunkPumpedHydro", 4000000, 10f, 900000, 60000),
-            ("SolarpunkCompressedAir", 3000000, 12f, 600000, 40000),
-            ("SolarpunkGreenHydrogen", 1500000, 72f, 800000, 70000),
+            ("SolarpunkFlywheelStorage", 1000000, 0.25f, 60000, 8000, true),
+            ("SolarpunkSodiumBattery", 2000000, 4f, 200000, 20000, true),
+            ("SolarpunkGravityTower", 1500000, 6f, 220000, 15000, false),
+            ("SolarpunkSandBattery", 500000, 24f, 120000, 8000, true),
+            ("SolarpunkPumpedHydro", 4000000, 10f, 900000, 60000, false),
+            ("SolarpunkCompressedAir", 3000000, 12f, 600000, 40000, false),
+            ("SolarpunkGreenHydrogen", 1500000, 72f, 800000, 70000, false),
         };
+
+        public const string BatteryYardModelName = "SolarpunkBatteryYard01";
+        private const int BatteryYardLotWidth = 6;
+        private const int BatteryYardLotDepth = 4;
 
         /// <summary>The molten salt tank, an upgrade of the solar power stations: it carries their output into the night.</summary>
         public const string MoltenSaltName = "SolarpunkMoltenSalt";
@@ -68,11 +79,16 @@ namespace SolarpunkMod.Energy
                 Mod.Log.Warn($"No energy storages: no {TemplateName} prefab");
                 return;
             }
+            var batteryYard = ImportedAssets.Find(EntityManager, m_PrefabSystem, BatteryYardModelName) as BuildingPrefab;
+            if (batteryYard == null)
+                Mod.Log.Info($"No {BatteryYardModelName} (Solarpunk asset pack): the short storages keep the vanilla model");
             var built = new List<string>();
             foreach (var storage in Storages)
             {
-                var prefab = template.Clone(storage.name);
+                var prefab = (BuildingPrefab)template.Clone(storage.name);
                 prefab.Remove<ObsoleteIdentifiers>();
+                if (storage.batteryYard && batteryYard != null)
+                    UseBatteryYard(prefab, batteryYard);
                 var battery = prefab.GetComponent<Battery>();
                 battery.m_PowerOutput = storage.power;
                 battery.m_Capacity = (int)(storage.power * storage.hours);
@@ -86,6 +102,35 @@ namespace SolarpunkMod.Energy
             RegisterMoltenSalt();
             EnergyStorageLocale.Register();
             Mod.Log.Info($"Energy storages built on {TemplateName}: {string.Join(", ", built)}");
+        }
+
+        /// <summary>
+        /// Our model on its own lot. The vanilla sub-objects, paths and terraforming fit the vanilla lot
+        /// only; of its sub-nets, only the power line markers stay, moved onto our lot: a battery joins
+        /// the grid through them (ElectricityBuildingGraphSystem.FindMarkerNodes), not through its road.
+        /// </summary>
+        private static void UseBatteryYard(BuildingPrefab prefab, BuildingPrefab model)
+        {
+            prefab.m_Meshes = model.m_Meshes;
+            prefab.m_LotWidth = BatteryYardLotWidth;
+            prefab.m_LotDepth = BatteryYardLotDepth;
+            prefab.Remove<ObjectSubObjects>();
+            prefab.Remove<ObjectSubAreas>();
+            var subNets = prefab.GetComponent<ObjectSubNets>();
+            var markers = subNets.m_SubNets.Where(subNet => subNet.m_NetPrefab is PowerLinePrefab && subNet.m_NodeIndex.x == subNet.m_NodeIndex.y).ToArray();
+            for (var index = 0; index < markers.Length; index++)
+            {
+                // High voltage at the back by the transformer, low voltage at the front by the street.
+                var position = markers[index].m_BezierCurve.a.z < 0f
+                    ? new float3(-18f, 0f, -12f)
+                    : new float3(index % 2 == 0 ? -4f : 4f, 0f, BatteryYardLotDepth * 4f - 1f);
+                markers[index].m_BezierCurve = new Bezier4x3(position, position, position, position);
+                markers[index].m_NodeIndex = new int2(index, index);
+            }
+            subNets.m_SubNets = markers;
+            prefab.Remove<ObjectSubLanes>();
+            prefab.Remove<BuildingTerraformOverride>();
+            prefab.Remove<EffectSource>();
         }
 
         private void RegisterMoltenSalt()

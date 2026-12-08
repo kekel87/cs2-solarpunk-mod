@@ -68,17 +68,16 @@ namespace SolarpunkMod.Policies
         {
             var loaded = m_Loaded;
             m_Loaded = false;
-            using var carFreeDistricts = m_PolicySystem.GetCarFreeDistricts(Allocator.Temp);
             using (var toggled = ToggledDistricts())
             {
                 if (toggled.Count > 0)
                     MarkDistrictLanes(toggled);
             }
-            if (carFreeDistricts.IsEmpty)
-                return;
-
             var query = loaded ? m_AllLaneQuery : m_ChangedLaneQuery;
             if (query.IsEmpty)
+                return;
+            using var carFreeDistricts = m_PolicySystem.GetCarFreeDistricts(Allocator.Temp);
+            if (carFreeDistricts.IsEmpty)
                 return;
             using var lanes = query.ToEntityArray(Allocator.Temp);
             foreach (var lane in lanes)
@@ -112,16 +111,14 @@ namespace SolarpunkMod.Policies
         private void MarkDistrictLanes(NativeHashSet<Entity> districts)
         {
             using var lanes = m_AllLaneQuery.ToEntityArray(Allocator.Temp);
-            var marked = 0;
+            using var marked = new NativeList<Entity>(lanes.Length, Allocator.Temp);
             foreach (var lane in lanes)
             {
-                if (!TryGetBorder(lane, out var border) || !(districts.Contains(border.m_Left) || districts.Contains(border.m_Right)))
-                    continue;
-                if (!EntityManager.HasComponent<PathfindUpdated>(lane))
-                    EntityManager.AddComponent<PathfindUpdated>(lane);
-                marked++;
+                if (TryGetBorder(lane, out var border) && (districts.Contains(border.m_Left) || districts.Contains(border.m_Right)))
+                    marked.Add(lane);
             }
-            Mod.Log.Info($"Car-free policy toggled: {marked} lanes handed to the pathfinder again");
+            EntityManager.AddComponent<PathfindUpdated>(marked.AsArray());
+            Mod.Log.Info($"Car-free policy toggled: {marked.Length} lanes handed to the pathfinder again");
         }
 
         private bool IsCarFree(Entity lane, NativeHashSet<Entity> carFreeDistricts)

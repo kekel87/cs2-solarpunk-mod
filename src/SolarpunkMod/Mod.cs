@@ -8,6 +8,7 @@ using Game.Rendering;
 using Game.SceneFlow;
 using Game.Simulation;
 using Game.UI.InGame;
+using SolarpunkMod.Energy;
 using SolarpunkMod.Hub;
 using SolarpunkMod.Info;
 using SolarpunkMod.Policies;
@@ -102,14 +103,15 @@ namespace SolarpunkMod
             // No phase: it only registers the sidings and their names on game preload.
             updateSystem.World.GetOrCreateSystemManaged<RailSidingSystem>();
             updateSystem.World.GetOrCreateSystemManaged<GarbageWagonSystem>();
-
-            // No phase: it only registers the energy storages on game preload.
-            updateSystem.World.GetOrCreateSystemManaged<Energy.EnergyStorageSystem>();
-            // Right after the game sets each plant's output, which it does again on its next pass.
-            updateSystem.UpdateAfter<Energy.EnergyHardshipSystem, PowerPlantAISystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.World.GetOrCreateSystemManaged<NoGarbageByRoadSystem>();
+
             // No phase: it only registers the policy prefab on game preload.
             updateSystem.World.GetOrCreateSystemManaged<SourceSortingPolicySystem>();
+
+            // No phase: it only registers the energy storages on game preload.
+            updateSystem.World.GetOrCreateSystemManaged<EnergyStorageSystem>();
+            // Right after the game sets each plant's output, which it does again on its next pass.
+            updateSystem.UpdateAfter<EnergyHardshipSystem, PowerPlantAISystem>(SystemUpdatePhase.GameSimulation);
         }
 
         public void OnDispose()

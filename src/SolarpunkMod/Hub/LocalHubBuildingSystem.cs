@@ -174,7 +174,7 @@ namespace SolarpunkMod.Hub
             var models = new Dictionary<HubSize, BuildingPrefab>();
             foreach (var size in Sizes)
             {
-                if (QuayDecor.FindImported(EntityManager, m_PrefabSystem, size.ModelName) is BuildingPrefab model)
+                if (ImportedAssets.Find(EntityManager, m_PrefabSystem, size.ModelName) is BuildingPrefab model)
                     models[size] = model;
                 else
                     Mod.Log.Info($"{size.PrefabName} not available, missing {size.ModelName} (Solarpunk asset pack)");

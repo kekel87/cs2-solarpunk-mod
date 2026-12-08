@@ -1,7 +1,9 @@
+using Colossal.Serialization.Entities;
 using Game;
 using Game.Buildings;
 using Game.Common;
 using Game.Prefabs;
+using EmergencyGenerator = Game.Buildings.EmergencyGenerator;
 using Game.Simulation;
 using Game.Tools;
 using Unity.Collections;
@@ -15,8 +17,9 @@ namespace SolarpunkMod.Energy
     /// trips for a few hours, a drought lowers the dams for a few days, a night goes without wind.
     /// Right after the game sets each plant's output (PowerPlantAISystem, same interval), it lowers
     /// the capacity of the affected plants' producer edges, the one value the electricity flow reads.
-    /// Nothing of it is saved: the next pass of PowerPlantAISystem restores the output, so a load or
-    /// removing the mod ends any hard time in progress.
+    /// A save made during a hard time keeps the lowered capacities, which the next pass of
+    /// PowerPlantAISystem (128 frames at most) recomputes in full; the hard times themselves are not
+    /// saved, so a load or removing the mod ends any in progress.
     /// </summary>
     public partial class EnergyHardshipSystem : GameSystemBase
     {
@@ -52,9 +55,21 @@ namespace SolarpunkMod.Energy
             m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
             m_TimeSystem = World.GetOrCreateSystemManaged<TimeSystem>();
             m_PlantQuery = GetEntityQuery(ComponentType.ReadOnly<ElectricityProducer>(), ComponentType.ReadOnly<ElectricityBuildingConnection>(),
-                ComponentType.ReadOnly<PrefabRef>(), ComponentType.Exclude<Game.Buildings.EmergencyGenerator>(),
+                ComponentType.ReadOnly<PrefabRef>(), ComponentType.Exclude<EmergencyGenerator>(),
                 ComponentType.Exclude<Temp>(), ComponentType.Exclude<Deleted>());
             m_Random = new Random((uint)System.Environment.TickCount | 1u);
+        }
+
+        protected override void OnGameLoaded(Context serializationContext)
+        {
+            base.OnGameLoaded(serializationContext);
+            // Frames and entities of the previous city mean nothing in this one.
+            m_LastDay = 0;
+            m_TrippedPlant = Entity.Null;
+            m_OutageEnd = 0;
+            m_DroughtEnd = 0;
+            m_WindlessStart = 0;
+            m_WindlessEnd = 0;
         }
 
         protected override void OnUpdate()
@@ -113,7 +128,7 @@ namespace SolarpunkMod.Energy
                 m_DroughtEnd = frame + (uint)(days * TimeSystem.kTicksPerDay);
                 Mod.Log.Info($"Hard times: drought for {days} days, dams at {DroughtOutput:P0}");
             }
-            if (Mod.Settings.EnergyWindlessNight && m_Random.NextFloat() < WindlessChancePerNight)
+            if (Mod.Settings.EnergyWindlessNight && frame >= m_WindlessEnd && m_Random.NextFloat() < WindlessChancePerNight)
             {
                 var untilNight = math.frac(NightStartHour / 24f - m_TimeSystem.normalizedTime);
                 m_WindlessStart = frame + (uint)(untilNight * TimeSystem.kTicksPerDay);

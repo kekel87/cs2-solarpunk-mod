@@ -12,7 +12,8 @@ namespace SolarpunkMod.Waste
     /// their waste, so the district leaves less garbage to collect. The game applies the district's
     /// GarbageProduction modifier to every building's garbage (GarbageAccumulationSystem.GetGarbageAccumulation).
     /// Never updated: it only hooks the game preload, so the prefab exists before a save's policy
-    /// references are resolved. Uninstalling: the district loses the policy, as with any modded prefab.
+    /// references are resolved. Uninstalling: the policy leaves the district's list, but its modifier
+    /// stays in the saved district until another of its policies changes (to check, plan 022).
     /// </summary>
     public partial class SourceSortingPolicySystem : GameSystemBase
     {

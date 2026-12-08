@@ -36,7 +36,7 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
 
 - [x] 1. Les 7 stockages, clones de la batterie de secours, textes FR/EN, menu Électricité
 - [x] 2. Sels fondus, amélioration des centrales solaires (`ServiceUpgrade` + `Battery`, combinés par le jeu)
-- [ ] 3. Modèles propres (aujourd'hui : le modèle vanilla de la batterie de secours pour les 7)
+- [~] 3. Modèles propres (aujourd'hui : le modèle vanilla de la batterie de secours pour les 7)
 - [~] 4. Coups durs désactivables dans les options : panne aléatoire de centrale, sécheresse des barrages, nuit sans vent
 - [ ] 5. Batteries des bus et trams au dépôt (9e stockage)
 - [ ] 6. Panneau production / consommation / stockage sur 24 h
@@ -58,3 +58,13 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
   Piège : la centrale solaire vanilla porte un `Battery`, ne pas l'exclure. Sécheresse et nuit sans vent pas vues
   (ni barrage ni éolienne dans la sauvegarde). Reste : prévenir le joueur (notification), aujourd'hui seul le log
   le dit.
+- 08/12 : étape 3, premier modèle. `assets/buildings/battery-yard/` (`SolarpunkBatteryYard01`, 1 620 / 472
+  triangles, UV_CHECK 0), importé sans erreur. Volant, sodium et sable passent sur ce modèle, lot 6 × 4 au lieu de
+  22 × 10. Sous-objets, chemins et terrassement vanilla retirés ; seuls les 3 marqueurs électriques restent,
+  replacés sur le lot, car une batterie se branche par eux (`ElectricityBuildingGraphSystem.FindMarkerNodes`) et
+  non par sa route. Vu en jeu : modèle affiché, haie côté rue, raccordé à la rue. Raccordement au réseau pas vu :
+  ma pose par définition ne crée pas les sous-réseaux (vérifié, la batterie vanilla posée de même ne se branche
+  pas non plus). À voir en recette, posée à l'outil.
+- 08/12 : revue de code. Corrigés : état des coups durs remis à zéro au chargement (il passait d'une ville à
+  l'autre), nuit sans vent non écrasée en cours, `QuayDecor.Dress` sans retour inutile, voies du quartier sans
+  voiture marquées en un seul changement structurel, commentaires de sauvegarde exacts, fins de ligne de `Mod.cs`.
