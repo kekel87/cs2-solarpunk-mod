@@ -1,6 +1,12 @@
 import { ValueBinding, bindValue, trigger, useValue } from "cs2/api";
 import { LocalizedPercentage, Unit } from "cs2/l10n";
-import { Button, Panel, PanelSection, PanelSectionRow, Scrollable } from "cs2/ui";
+import {
+  Button,
+  Panel,
+  PanelSection,
+  PanelSectionRow,
+  Scrollable,
+} from "cs2/ui";
 import * as bindings from "info/city-info-bindings";
 import { useInfoText } from "info/city-info-text";
 import styles from "info/city-info-panel.module.scss";
@@ -54,6 +60,27 @@ const MapToggleRow = ({ labelKey, map }: { labelKey: string; map: number }) => {
   );
 };
 
+/** A warning row whose text carries a {COUNT}. */
+const WarningRow = ({
+  labelKey,
+  count,
+}: {
+  labelKey: string;
+  count: number;
+}) => {
+  const infoText = useInfoText();
+  return (
+    <PanelSectionRow
+      subRow
+      left={
+        <span className={styles.warning}>
+          {(infoText(labelKey) ?? "").replace("{COUNT}", `${count}`)}
+        </span>
+      }
+    />
+  );
+};
+
 /** Stormwater (plan 029): buildings in a flood-prone cell, and the flooded ones while a storm lasts. */
 const StormwaterSection = () => {
   const infoText = useInfoText();
@@ -62,16 +89,7 @@ const StormwaterSection = () => {
     <PanelSection tooltip={infoText("STORMWATER_TOOLTIP")}>
       <PanelSectionRow uppercase left={infoText("STORMWATER")} />
       <ShareRow labelKey="FLOOD_PRONE" binding={bindings.floodProneShare} />
-      {flooded > 0 && (
-        <PanelSectionRow
-          subRow
-          left={
-            <span className={styles.warning}>
-              {(infoText("FLOODED") ?? "").replace("{COUNT}", `${flooded}`)}
-            </span>
-          }
-        />
-      )}
+      {flooded > 0 && <WarningRow labelKey="FLOODED" count={flooded} />}
       <MapToggleRow labelKey="FLOOD_MAP" map={FloodMap} />
     </PanelSection>
   );
@@ -87,19 +105,7 @@ const HeatSection = () => {
       <PanelSectionRow uppercase left={infoText("HEAT")} />
       <ShareRow labelKey="HOT_RESIDENTS" binding={bindings.hotResidentShare} />
       <MapToggleRow labelKey="HEAT_MAP" map={HeatMap} />
-      {heatwave && (
-        <PanelSectionRow
-          subRow
-          left={
-            <span className={styles.warning}>
-              {(infoText("HEATWAVE") ?? "").replace(
-                "{COUNT}",
-                `${heatstrokes}`,
-              )}
-            </span>
-          }
-        />
-      )}
+      {heatwave && <WarningRow labelKey="HEATWAVE" count={heatstrokes} />}
     </PanelSection>
   );
 };

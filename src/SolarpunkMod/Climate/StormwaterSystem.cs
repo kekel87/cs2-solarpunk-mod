@@ -3,7 +3,6 @@ using Colossal.Entities;
 using Game;
 using Game.Areas;
 using Game.Buildings;
-using Game.City;
 using Game.Common;
 using Game.Net;
 using Game.Prefabs;
@@ -28,6 +27,8 @@ namespace SolarpunkMod.Climate
     public partial class StormwaterSystem : GameSystemBase
     {
         private const int PassesPerDay = 16;
+        // Its own notice, so a storm never replaces a drought's.
+        private const string StormNotice = "SolarpunkStorm";
         // Rain the game calls heavy: SoilWaterSystem only counts rain above this.
         private const float StormPrecipitation = 0.5f;
         // A cell floods when its net sealed share reaches this: a dense, paved block.
@@ -36,7 +37,7 @@ namespace SolarpunkMod.Climate
         // runoff is full at 80 % of net sealed ground, a cell floods from 60 %, the densest blocks only.
         private const float FullRunoffSealedShare = 0.8f;
         // Balancing (Claude, 09/12/2026, to review): pumping, cleaning and repairs for one building.
-        public const int CleanUpCostPerBuilding = 150;
+        private const int CleanUpCostPerBuilding = 150;
 
         private readonly float[] m_Paving = new float[HeatIslandSystem.GridSize * HeatIslandSystem.GridSize];
         private readonly float[] m_Runoff = new float[HeatIslandSystem.GridSize * HeatIslandSystem.GridSize];
@@ -55,8 +56,6 @@ namespace SolarpunkMod.Climate
 
         /// <summary>Buildings flooded since the current storm began; 0 when it is dry.</summary>
         public int FloodedBuildingCount { get; private set; }
-
-        public bool StormOn => m_StormOn;
 
         public override int GetUpdateInterval(SystemUpdatePhase phase) => TimeSystem.kTicksPerDay / PassesPerDay;
 
@@ -117,7 +116,7 @@ namespace SolarpunkMod.Climate
             Mod.Log.Info($"Storm: {floodedBuildings} buildings flooded, clean-up {floodedBuildings * CleanUpCostPerBuilding}");
             if (floodedBuildings == 0)
                 return;
-            HardshipNotice.Show(World, "Storm", "Orage",
+            HardshipNotice.Show(World, StormNotice, "Storm", "Orage",
                 $"Heavy rain: {floodedBuildings} buildings flooded in paved neighbourhoods, the city pays {floodedBuildings * CleanUpCostPerBuilding} to clean up. Trees, parks and permeable streets soak the rain up.",
                 $"Forte pluie : {floodedBuildings} bâtiments inondés dans les quartiers imperméabilisés, la ville paie {floodedBuildings * CleanUpCostPerBuilding} de nettoyage. Arbres, parcs et rues perméables absorbent la pluie.");
         }
@@ -146,7 +145,7 @@ namespace SolarpunkMod.Climate
             }
             for (var cell = 0; cell < m_Runoff.Length; cell++)
             {
-                var sealedArea = m_HeatIslandSystem.BuiltOfCell(cell) + m_Paving[cell] - HeatIslandSystem.GreenFactor * m_HeatIslandSystem.GreenOfCell(cell);
+                var sealedArea = m_HeatIslandSystem.SealedGroundOfCell(cell) + m_Paving[cell];
                 m_Runoff[cell] = math.saturate(sealedArea / HeatIslandSystem.GridCellArea / FullRunoffSealedShare);
             }
         }
@@ -154,13 +153,7 @@ namespace SolarpunkMod.Climate
         private void PayPolicy() =>
             Pay((int)(m_PolicyStreetKilometres * PermeableStreetsPolicySystem.CostPerKilometrePerDay / PassesPerDay));
 
-        private void Pay(int amount)
-        {
-            if (amount <= 0 || !EntityManager.TryGetComponent<PlayerMoney>(m_CitySystem.City, out var money))
-                return;
-            money.Subtract(amount);
-            EntityManager.SetComponentData(m_CitySystem.City, money);
-        }
+        private void Pay(int amount) => CityMoney.Pay(EntityManager, m_CitySystem.City, amount);
 
         private void LogDaily()
         {

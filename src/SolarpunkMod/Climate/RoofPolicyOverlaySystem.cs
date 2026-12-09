@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Colossal.Entities;
 using Colossal.Mathematics;
 using Game;
@@ -27,12 +28,26 @@ namespace SolarpunkMod.Climate
     {
         private static readonly Color Garden = new Color(0.3f, 0.85f, 0.35f, 0.45f);
         private static readonly Color Solar = new Color(1f, 0.85f, 0.2f, 0.45f);
+        private const int FramesBetweenRefreshes = 60;
 
         private ToolSystem m_ToolSystem;
         private OverlayRenderSystem m_OverlayRenderSystem;
         private ProductiveRoofsPolicySystem m_RoofsPolicy;
         private CitizenSolarPolicySystem m_SolarPolicy;
         private EntityQuery m_BuildingQuery;
+        private readonly List<Roof> m_Roofs = new List<Roof>();
+        private Entity m_CachedDistrict;
+        private int m_FramesUntilRefresh;
+        private bool m_Gardens;
+        private bool m_Solar;
+
+        private struct Roof
+        {
+            public float3 Centre;
+            public float3 Forward;
+            public float HalfDepth;
+            public float Width;
+        }
 
         protected override void OnCreate()
         {
@@ -54,17 +69,44 @@ namespace SolarpunkMod.Climate
         {
             var district = m_ToolSystem.selected;
             if (district == Entity.Null || !EntityManager.HasComponent<District>(district))
+            {
+                m_Roofs.Clear();
+                m_CachedDistrict = Entity.Null;
                 return;
-            bool gardens, solar;
-            using (var roofDistricts = m_RoofsPolicy.GetActiveDistricts(Allocator.Temp))
-                gardens = roofDistricts.Contains(district);
-            using (var solarDistricts = m_SolarPolicy.GetActiveDistricts(Allocator.Temp))
-                solar = solarDistricts.Contains(district);
-            if (!gardens && !solar)
+            }
+            if (district != m_CachedDistrict || --m_FramesUntilRefresh <= 0)
+                CacheRoofs(district);
+            if (m_Roofs.Count == 0)
                 return;
-
             var buffer = m_OverlayRenderSystem.GetBuffer(out var dependencies);
             dependencies.Complete();
+            foreach (var roof in m_Roofs)
+            {
+                if (m_Gardens && m_Solar)
+                {
+                    // Gardens on the front half, panels on the back half.
+                    Draw(buffer, Garden, roof.Centre + roof.Forward * roof.HalfDepth / 2f, roof.Forward, roof.HalfDepth / 2f, roof.Width);
+                    Draw(buffer, Solar, roof.Centre - roof.Forward * roof.HalfDepth / 2f, roof.Forward, roof.HalfDepth / 2f, roof.Width);
+                }
+                else
+                {
+                    Draw(buffer, m_Gardens ? Garden : Solar, roof.Centre, roof.Forward, roof.HalfDepth, roof.Width);
+                }
+            }
+        }
+
+        /// <summary>The selected district's policies and roofs, kept for a second of frames: buildings rarely change.</summary>
+        private void CacheRoofs(Entity district)
+        {
+            m_CachedDistrict = district;
+            m_FramesUntilRefresh = FramesBetweenRefreshes;
+            m_Roofs.Clear();
+            using (var roofDistricts = m_RoofsPolicy.GetActiveDistricts(Allocator.Temp))
+                m_Gardens = roofDistricts.Contains(district);
+            using (var solarDistricts = m_SolarPolicy.GetActiveDistricts(Allocator.Temp))
+                m_Solar = solarDistricts.Contains(district);
+            if (!m_Gardens && !m_Solar)
+                return;
             using var currentDistricts = m_BuildingQuery.ToComponentDataArray<CurrentDistrict>(Allocator.Temp);
             using var prefabs = m_BuildingQuery.ToComponentDataArray<PrefabRef>(Allocator.Temp);
             using var transforms = m_BuildingQuery.ToComponentDataArray<Transform>(Allocator.Temp);
@@ -73,21 +115,13 @@ namespace SolarpunkMod.Climate
                 if (currentDistricts[index].m_District != district
                     || !EntityManager.TryGetComponent<ObjectGeometryData>(prefabs[index].m_Prefab, out var geometry))
                     continue;
-                var transform = transforms[index];
-                var forward = math.mul(transform.m_Rotation, new float3(0f, 0f, 1f));
-                var right = math.mul(transform.m_Rotation, new float3(1f, 0f, 0f));
-                var halfDepth = geometry.m_Size.z / 2f;
-                var width = geometry.m_Size.x;
-                if (gardens && solar)
+                m_Roofs.Add(new Roof
                 {
-                    // Gardens on the front half, panels on the back half.
-                    Draw(buffer, Garden, transform.m_Position + forward * halfDepth / 2f, forward, halfDepth / 2f, width);
-                    Draw(buffer, Solar, transform.m_Position - forward * halfDepth / 2f, forward, halfDepth / 2f, width);
-                }
-                else
-                {
-                    Draw(buffer, gardens ? Garden : Solar, transform.m_Position, forward, halfDepth, width);
-                }
+                    Centre = transforms[index].m_Position,
+                    Forward = math.mul(transforms[index].m_Rotation, new float3(0f, 0f, 1f)),
+                    HalfDepth = geometry.m_Size.z / 2f,
+                    Width = geometry.m_Size.x,
+                });
             }
         }
 

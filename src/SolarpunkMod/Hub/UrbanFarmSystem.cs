@@ -2,7 +2,6 @@ using Colossal.Entities;
 using Game;
 using Game.Areas;
 using Game.Buildings;
-using Game.City;
 using Game.Common;
 using Game.Economy;
 using Game.Prefabs;
@@ -195,14 +194,7 @@ namespace SolarpunkMod.Hub
         }
 
         /// <summary>Takes the productive roofs' upkeep from the city's money, as the game's own expenses do.</summary>
-        private void Pay(int amount)
-        {
-            if (amount <= 0 || !EntityManager.TryGetComponent<PlayerMoney>(m_CitySystem.City, out var money))
-                return;
-            money.Subtract(amount);
-            EntityManager.SetComponentData(m_CitySystem.City, money);
-            m_PaidSinceLog += amount;
-        }
+        private void Pay(int amount) => m_PaidSinceLog += CityMoney.Pay(EntityManager, m_CitySystem.City, amount);
 
         /// <summary>
         /// The product of the building's efficiency factors, as BuildingUtils.GetEfficiency computes it:

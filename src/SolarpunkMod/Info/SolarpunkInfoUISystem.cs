@@ -9,6 +9,7 @@ using Game.Economy;
 using Game.Tools;
 using Game.UI;
 using Game.Vehicles;
+using SolarpunkMod.Climate;
 using SolarpunkMod.Energy;
 using SolarpunkMod.Hub;
 using Unity.Collections;
@@ -70,13 +71,13 @@ namespace SolarpunkMod.Info
         private RawValueBinding m_ScorePartsBinding;
         private readonly (string Key, float Weight, float Share)[] m_ScoreParts = new (string, float, float)[5];
         private EnergyHardshipSystem m_EnergyHardshipSystem;
-        private SolarpunkMod.Climate.HeatIslandSystem m_HeatIslandSystem;
+        private HeatIslandSystem m_HeatIslandSystem;
         private ValueBinding<float> m_HotResidentShareBinding;
         private ValueBinding<bool> m_HeatwaveBinding;
         private ValueBinding<int> m_HeatstrokeCountBinding;
         private ValueBinding<int> m_ClimateMapBinding;
-        private SolarpunkMod.Climate.ClimateMapOverlaySystem m_ClimateMapOverlaySystem;
-        private SolarpunkMod.Climate.StormwaterSystem m_StormwaterSystem;
+        private ClimateMapOverlaySystem m_ClimateMapOverlaySystem;
+        private StormwaterSystem m_StormwaterSystem;
         private ValueBinding<float> m_FloodProneShareBinding;
         private ValueBinding<int> m_FloodedBuildingCountBinding;
         private NameSystem m_NameSystem;
@@ -129,7 +130,7 @@ namespace SolarpunkMod.Info
             m_HubSaleSystem = World.GetOrCreateSystemManaged<HubSaleSystem>();
             m_EnergyHistorySystem = World.GetOrCreateSystemManaged<EnergyHistorySystem>();
             m_EnergyHardshipSystem = World.GetOrCreateSystemManaged<EnergyHardshipSystem>();
-            m_HeatIslandSystem = World.GetOrCreateSystemManaged<SolarpunkMod.Climate.HeatIslandSystem>();
+            m_HeatIslandSystem = World.GetOrCreateSystemManaged<HeatIslandSystem>();
             m_NameSystem = World.GetOrCreateSystemManaged<NameSystem>();
             m_ElectricityStatisticsSystem = World.GetOrCreateSystemManaged<Game.Simulation.ElectricityStatisticsSystem>();
             m_LayoutLookup = GetBufferLookup<LayoutElement>(true);
@@ -155,10 +156,10 @@ namespace SolarpunkMod.Info
             m_HotResidentShareBinding = Bind("hotResidentShare", 0f);
             m_HeatwaveBinding = Bind("heatwave", false);
             m_HeatstrokeCountBinding = Bind("heatstrokeCount", 0);
-            m_StormwaterSystem = World.GetOrCreateSystemManaged<SolarpunkMod.Climate.StormwaterSystem>();
+            m_StormwaterSystem = World.GetOrCreateSystemManaged<StormwaterSystem>();
             m_FloodProneShareBinding = Bind("floodProneShare", 0f);
             m_FloodedBuildingCountBinding = Bind("floodedBuildingCount", 0);
-            m_ClimateMapOverlaySystem = World.GetOrCreateSystemManaged<SolarpunkMod.Climate.ClimateMapOverlaySystem>();
+            m_ClimateMapOverlaySystem = World.GetOrCreateSystemManaged<ClimateMapOverlaySystem>();
             m_ClimateMapBinding = new ValueBinding<int>(Mod.Id, "climateMap", 0);
             AddBinding(m_ClimateMapBinding);
             AddBinding(new TriggerBinding<int>(Mod.Id, "toggleClimateMap", ToggleClimateMap));
@@ -453,9 +454,9 @@ namespace SolarpunkMod.Info
         /// <summary>Shows this map (a ClimateMapOverlaySystem.Map), or hides it when it is the one shown.</summary>
         private void ToggleClimateMap(int map)
         {
-            var requested = (SolarpunkMod.Climate.ClimateMapOverlaySystem.Map)map;
+            var requested = (ClimateMapOverlaySystem.Map)map;
             m_ClimateMapOverlaySystem.Shown = m_ClimateMapOverlaySystem.Shown == requested
-                ? SolarpunkMod.Climate.ClimateMapOverlaySystem.Map.None
+                ? ClimateMapOverlaySystem.Map.None
                 : requested;
             m_ClimateMapBinding.Update((int)m_ClimateMapOverlaySystem.Shown);
         }
