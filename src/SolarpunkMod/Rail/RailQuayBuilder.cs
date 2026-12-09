@@ -23,6 +23,15 @@ namespace SolarpunkMod.Rail
     {
         public const string TerminalTracksName = "CargoTrainTerminal01 Extra Tracks";
 
+        /// <summary>
+        /// Half the track of the game's cargo train terminal (232 m): every train quay of ours is as long, so
+        /// the game's trains fit whatever their model. The player leaves room for it, as for the terminal.
+        /// </summary>
+        public const float TrainQuayHalfLength = 116f;
+
+        /// <summary>A quay's price, by the metre of track.</summary>
+        public static uint CostOf(float trackHalfLength, uint costPerMetre) => (uint)(2f * trackHalfLength * costPerMetre);
+
         // Metres from the track towards the host building.
         private const float LoadingMarkerOffset = 6f;
 

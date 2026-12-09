@@ -26,7 +26,8 @@ namespace SolarpunkMod.Waste
     {
         private const string RailSidingName = "SolarpunkWasteRailSiding";
 
-        private const uint RailSidingCost = 30000;
+        // Balancing: by the metre of track, as long as the game's terminal (the old price over 232 m).
+        private const uint RailSidingCostPerMetre = 130;
         private const int RailSidingUpkeep = 2000;
         // Above the host's own garbage (game-designer, plan 013): it exports past 0.8 × limit, which its trucks must not reach,
         // and imports below 0.5 × limit, above the hub's import threshold, so garbage flows hub → facility.
@@ -34,7 +35,6 @@ namespace SolarpunkMod.Waste
         private const string RailSidingIcon = "Media/Game/Icons/CargoTrain.svg";
         // Behind the lot (a building's street side is +z), and past it on both sides so the player can connect the track.
         private const float TrackDistanceBehindLot = 6f;
-        private const float TrackOverhang = 20f;
         private const float LotCellSize = 8f;
 
         private PrefabSystem m_PrefabSystem;
@@ -91,8 +91,8 @@ namespace SolarpunkMod.Waste
             foreach (var lotSize in facilities.GroupBy(facility => (facility.m_LotWidth, facility.m_LotDepth)))
             {
                 var siding = RailQuayBuilder.Build(terminal, terminalTracks, $"{RailSidingName}{lotSize.Key.m_LotWidth}x{lotSize.Key.m_LotDepth}",
-                    lotSize.ToArray(), RailSidingCost, RailSidingUpkeep,
-                    -lotSize.Key.m_LotDepth * LotCellSize / 2f - TrackDistanceBehindLot, lotSize.Key.m_LotWidth * LotCellSize / 2f + TrackOverhang, RailSidingIcon);
+                    lotSize.ToArray(), RailQuayBuilder.CostOf(RailQuayBuilder.TrainQuayHalfLength, RailSidingCostPerMetre), RailSidingUpkeep,
+                    -lotSize.Key.m_LotDepth * LotCellSize / 2f - TrackDistanceBehindLot, RailQuayBuilder.TrainQuayHalfLength, RailSidingIcon);
                 if (siding == null)
                     return;
                 var station = siding.AddComponentFrom(terminal.GetComponent<CargoTransportStation>());

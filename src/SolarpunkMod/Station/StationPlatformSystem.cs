@@ -23,22 +23,22 @@ namespace SolarpunkMod.Station
         public const string FreightQuayName = "SolarpunkFreightQuay";
         public const string PassengerQuayName = "SolarpunkPassengerQuay";
         public const string UndergroundFreightQuayName = "SolarpunkFreightQuayUnderground";
-        private const uint UndergroundFreightQuayCost = 90000;
+        private const uint UndergroundFreightQuayCostPerMetre = 390;
         private const int UndergroundFreightQuayUpkeep = 6000;
         // Under the station, as deep as the game's underground stations.
         private const float UndergroundTrackDepth = 20f;
         private const string PassengerStopName = "Integrated Passenger Train Stop";
-        private const uint PassengerQuayCost = 45000;
+        private const uint PassengerQuayCostPerMetre = 195;
         private const int PassengerQuayUpkeep = 3000;
         private const string PassengerQuayIcon = "Media/Game/Icons/TrainStop.svg";
         // Beyond the freight quay's track and docks, so both fit together.
         private const float PassengerTrackDistanceBehindLot = 16f;
 
-        private const uint FreightQuayCost = 60000;
+        // Balancing: priced by the metre of track (the old prices over 232 m); the station quays carry a storage.
+        private const uint FreightQuayCostPerMetre = 260;
         private const int FreightQuayUpkeep = 4000;
         private const string FreightQuayIcon = "Media/Game/Icons/CargoTrain.svg";
         private const float TrackDistanceBehindLot = 6f;
-        private const float TrackOverhang = 20f;
         private const float LotCellSize = 8f;
 
         private PrefabSystem m_PrefabSystem;
@@ -87,9 +87,9 @@ namespace SolarpunkMod.Station
             foreach (var lotSize in stations.GroupBy(station => (station.m_LotWidth, station.m_LotDepth)))
             {
                 var trackZ = -lotSize.Key.m_LotDepth * LotCellSize / 2f - TrackDistanceBehindLot;
-                var trackHalfLength = lotSize.Key.m_LotWidth * LotCellSize / 2f + TrackOverhang;
+                var trackHalfLength = RailQuayBuilder.TrainQuayHalfLength;
                 var quay = RailQuayBuilder.Build(terminal, terminalTracks, $"{FreightQuayName}{lotSize.Key.m_LotWidth}x{lotSize.Key.m_LotDepth}",
-                    lotSize.ToArray(), FreightQuayCost, FreightQuayUpkeep, trackZ, trackHalfLength, FreightQuayIcon);
+                    lotSize.ToArray(), RailQuayBuilder.CostOf(trackHalfLength, FreightQuayCostPerMetre), FreightQuayUpkeep, trackZ, trackHalfLength, FreightQuayIcon);
                 if (quay == null)
                     return;
                 QuayDecor.Dress(EntityManager, m_PrefabSystem, quay, trackZ, trackHalfLength);
@@ -97,7 +97,7 @@ namespace SolarpunkMod.Station
 
                 var undergroundQuay = RailQuayBuilder.Build(terminal, terminalTracks,
                     $"{UndergroundFreightQuayName}{lotSize.Key.m_LotWidth}x{lotSize.Key.m_LotDepth}", lotSize.ToArray(),
-                    UndergroundFreightQuayCost, UndergroundFreightQuayUpkeep, 0f, trackHalfLength, FreightQuayIcon, UndergroundTrackDepth);
+                    RailQuayBuilder.CostOf(trackHalfLength, UndergroundFreightQuayCostPerMetre), UndergroundFreightQuayUpkeep, 0f, trackHalfLength, FreightQuayIcon, UndergroundTrackDepth);
                 if (undergroundQuay != null)
                     built.Add(WithStorage(undergroundQuay, terminal));
             }
@@ -140,9 +140,9 @@ namespace SolarpunkMod.Station
             foreach (var lotSize in stations.GroupBy(station => (station.m_LotWidth, station.m_LotDepth)))
             {
                 var trackZ = -lotSize.Key.m_LotDepth * LotCellSize / 2f - PassengerTrackDistanceBehindLot;
-                var trackHalfLength = lotSize.Key.m_LotWidth * LotCellSize / 2f + TrackOverhang;
+                var trackHalfLength = RailQuayBuilder.TrainQuayHalfLength;
                 var quay = RailQuayBuilder.Build(terminal, terminalTracks, $"{PassengerQuayName}{lotSize.Key.m_LotWidth}x{lotSize.Key.m_LotDepth}",
-                    lotSize.ToArray(), PassengerQuayCost, PassengerQuayUpkeep, trackZ, trackHalfLength, PassengerQuayIcon,
+                    lotSize.ToArray(), RailQuayBuilder.CostOf(trackHalfLength, PassengerQuayCostPerMetre), PassengerQuayUpkeep, trackZ, trackHalfLength, PassengerQuayIcon,
                     passengerStop: (ObjectPrefab)stop);
                 if (quay == null)
                     return;

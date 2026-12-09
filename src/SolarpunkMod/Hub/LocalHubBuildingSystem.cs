@@ -40,12 +40,19 @@ namespace SolarpunkMod.Hub
         public static int CargoBikeRadius => Unity.Mathematics.math.min(Mod.Settings.HubCargoBikeRadius, Mod.Settings.HubSmallVehicleRadius);
         private static readonly string CargoTramQuayIcon = ModIcons.Path(Rail.CargoTramSystem.IconName);
         // Balancing (Claude, 09/12/2026, to review): a stop and a loading bay, less than the rail quay.
-        private const uint CargoTramQuayCost = 15000;
+        // Balancing (Claude, 09/12/2026): quays priced by the metre of track (game-designer), all as long as the
+        // game's terminal; a tunnel costs nearly twice a surface track.
+        private const uint SurfaceQuayCostPerMetre = 110;
+        private const uint UndergroundQuayCostPerMetre = 200;
+        // The underground road access keeps its own length.
+        private const float RoadAccessHalfLength = 30f;
+        private const uint CargoTramQuayCostPerMetre = 150;
+        // A cargo tram is about 80 m long: its quay is no longer.
+        private const float CargoTramQuayHalfLength = 40f;
         private const int CargoTramQuayUpkeep = 1500;
         private const string CargoTramTrackName = "Double Tram Track";
         // Metres from the back of the lot to the track, and beyond each side of the lot, to connect it.
         private const float CargoTramTrackBehindLot = 6f;
-        private const float CargoTramTrackOverhang = 8f;
         // Metres from the double tram track's centre to each of its two lanes (1.45 measured in game, rounded: a stop takes the nearest lane).
         private const float CargoTramLaneOffset = 1.5f;
         // Balancing (game-designer, 08/12/2026): a short tunnel and a loading bay, 80 % of a surface quay.
@@ -88,9 +95,8 @@ namespace SolarpunkMod.Hub
             public int StoragePerResource;
             public string QuayPrefabName;
             public float TrackZ;
-            public float TrackHalfLength;
             public float TrackDepth;
-            public uint QuayCost;
+            public uint QuayCostPerMetre;
             public int QuayUpkeep;
             public string RoadAccessPrefabName;
             public string BusQuayPrefabName;
@@ -106,8 +112,8 @@ namespace SolarpunkMod.Hub
             ConstructionCost = 60000, Upkeep = 6000, Workplaces = 8,
             ElectricityConsumption = 2000, WaterConsumption = 200, GarbageAccumulation = 100, GarbageTrucks = 3, GarbageCapacity = 200000,
             StoragePerResource = 120000,
-            QuayPrefabName = "SolarpunkLocalHubFreightQuay", TrackZ = -14f, TrackHalfLength = 20f, TrackDepth = 0f,
-            QuayCost = 25000, QuayUpkeep = 2500,
+            QuayPrefabName = "SolarpunkLocalHubFreightQuay", TrackZ = -14f, TrackDepth = 0f,
+            QuayCostPerMetre = SurfaceQuayCostPerMetre, QuayUpkeep = 2500,
             RoadAccessPrefabName = "SolarpunkLocalHubRoadAccess", RoadZ = 8f, RoadDepth = 10f,
         };
 
@@ -117,8 +123,8 @@ namespace SolarpunkMod.Hub
             ConstructionCost = 90000, Upkeep = 9000, Workplaces = 12,
             ElectricityConsumption = 3000, WaterConsumption = 300, GarbageAccumulation = 150, GarbageTrucks = 5, GarbageCapacity = 300000,
             StoragePerResource = 180000,
-            QuayPrefabName = "SolarpunkLocalHubLargeFreightQuay", TrackZ = 0f, TrackHalfLength = 30f, TrackDepth = 20f,
-            QuayCost = 45000, QuayUpkeep = 3500,
+            QuayPrefabName = "SolarpunkLocalHubLargeFreightQuay", TrackZ = 0f, TrackDepth = 20f,
+            QuayCostPerMetre = UndergroundQuayCostPerMetre, QuayUpkeep = 3500,
             RoadAccessPrefabName = "SolarpunkLocalHubLargeRoadAccess", RoadZ = 6f, RoadDepth = 10f,
         };
 
@@ -129,8 +135,8 @@ namespace SolarpunkMod.Hub
             ConstructionCost = 80000, Upkeep = 8000, Workplaces = 10,
             ElectricityConsumption = 2500, WaterConsumption = 250, GarbageAccumulation = 125, GarbageTrucks = 3, GarbageCapacity = 250000,
             StoragePerResource = 150000,
-            QuayPrefabName = "SolarpunkLocalHubUndergroundFreightQuay", TrackZ = 0f, TrackHalfLength = 30f, TrackDepth = 20f,
-            QuayCost = 45000, QuayUpkeep = 3500,
+            QuayPrefabName = "SolarpunkLocalHubUndergroundFreightQuay", TrackZ = 0f, TrackDepth = 20f,
+            QuayCostPerMetre = UndergroundQuayCostPerMetre, QuayUpkeep = 3500,
             RoadAccessPrefabName = "SolarpunkLocalHubUndergroundRoadAccess", RoadZ = 6f, RoadDepth = 10f,
         };
 
@@ -142,9 +148,9 @@ namespace SolarpunkMod.Hub
             ConstructionCost = 30000, Upkeep = 3000, Workplaces = 4,
             ElectricityConsumption = 800, WaterConsumption = 80, GarbageAccumulation = 50, GarbageTrucks = 1, GarbageCapacity = 100000,
             StoragePerResource = 100000,
-            QuayPrefabName = "SolarpunkLocalHubRelayFreightQuay", TrackZ = -18f, TrackHalfLength = 16f, TrackDepth = 0f,
+            QuayPrefabName = "SolarpunkLocalHubRelayFreightQuay", TrackZ = -18f, TrackDepth = 0f,
             DressedQuay = true,
-            QuayCost = 20000, QuayUpkeep = 2000,
+            QuayCostPerMetre = SurfaceQuayCostPerMetre, QuayUpkeep = 2000,
         };
 
         public static readonly HubSize[] Sizes = { LocalHub, UrbanLocalHub, UndergroundLocalHub, Relay };
@@ -238,13 +244,14 @@ namespace SolarpunkMod.Hub
                 Register(Waste.HubWasteExtensionSystem.Build(hub, extension));
             Register(HubExtensionBuilder.Build(hub, HubRooftopFarmSystem.NameSuffix, HubRooftopFarmSystem.Cost,
                 HubRooftopFarmSystem.Upkeep, HubRooftopFarmSystem.Icon));
-            var freightQuay = RailQuayBuilder.Build(terminal, terminalTracks, size.QuayPrefabName, new[] { hub }, size.QuayCost, size.QuayUpkeep,
-                size.TrackZ, size.TrackHalfLength, FreightQuayIcon, size.TrackDepth);
+            var freightQuay = RailQuayBuilder.Build(terminal, terminalTracks, size.QuayPrefabName, new[] { hub },
+                RailQuayBuilder.CostOf(RailQuayBuilder.TrainQuayHalfLength, size.QuayCostPerMetre), size.QuayUpkeep,
+                size.TrackZ, RailQuayBuilder.TrainQuayHalfLength, FreightQuayIcon, size.TrackDepth);
             if (freightQuay != null)
             {
                 // The Local Hub's model has its own covered quay; the relay's surface track gets the platform modules.
                 if (size.DressedQuay)
-                    QuayDecor.Dress(EntityManager, m_PrefabSystem, freightQuay, size.TrackZ, size.TrackHalfLength);
+                    QuayDecor.Dress(EntityManager, m_PrefabSystem, freightQuay, size.TrackZ, RailQuayBuilder.TrainQuayHalfLength);
                 Register(freightQuay);
             }
 
@@ -257,7 +264,7 @@ namespace SolarpunkMod.Hub
                 return;
             }
             Register(UndergroundRoadAccessBuilder.Build((NetPrefab)road, loadingMarker, size.RoadAccessPrefabName, new[] { hub }, RoadAccessCost, RoadAccessUpkeep,
-                size.RoadZ, size.TrackHalfLength, size.RoadDepth, RoadAccessIcon));
+                size.RoadZ, RoadAccessHalfLength, size.RoadDepth, RoadAccessIcon));
         }
 
         /// <summary>
@@ -276,8 +283,9 @@ namespace SolarpunkMod.Hub
                 Mod.Log.Warn($"No {name}: no cargo tram stop or {CargoTramTrackName}");
                 return;
             }
-            Register(RailQuayBuilder.Build(terminal, terminalTracks, name, new[] { hub }, CargoTramQuayCost, CargoTramQuayUpkeep,
-                -size.LotDepth * 4f - CargoTramTrackBehindLot, size.LotWidth * 4f + CargoTramTrackOverhang, CargoTramQuayIcon,
+            Register(RailQuayBuilder.Build(terminal, terminalTracks, name, new[] { hub },
+                RailQuayBuilder.CostOf(CargoTramQuayHalfLength, CargoTramQuayCostPerMetre), CargoTramQuayUpkeep,
+                -size.LotDepth * 4f - CargoTramTrackBehindLot, CargoTramQuayHalfLength, CargoTramQuayIcon,
                 track: (NetPrefab)track, cargoStop: cargoTram.Stop, laneOffset: CargoTramLaneOffset));
         }
 
