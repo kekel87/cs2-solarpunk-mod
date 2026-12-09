@@ -245,7 +245,7 @@ namespace SolarpunkMod.Hub
                 Mod.Log.Warn($"No {size.BusQuayPrefabName}: missing {BusQuayBuilder.StopName}");
             BuildCargoTramQuay(size, hub, terminal, terminalTracks);
             foreach (var extension in Waste.HubWasteExtensionSystem.Extensions)
-                Register(Waste.HubWasteExtensionSystem.Build(hub, extension));
+                Register(Waste.HubWasteExtensionSystem.Build(m_PrefabSystem, hub, extension));
             var freightQuay = RailQuayBuilder.Build(terminal, terminalTracks, size.QuayPrefabName, new[] { hub },
                 RailQuayBuilder.CostOf(RailQuayBuilder.TrainQuayHalfLength, size.QuayCostPerMetre), size.QuayUpkeep,
                 size.TrackZ, RailQuayBuilder.TrainQuayHalfLength, FreightQuayIcon, size.TrackDepth);

@@ -36,6 +36,11 @@ namespace SolarpunkMod.Waste
             // Goods back in the hub's stock, one unit per GarbagePerGood units taken, in turn.
             public Resource[] Goods = { };
             public int GarbagePerGood = 1;
+            // Vanilla props set beside the hub's front corner, so the extension shows (decision-009: reuse
+            // the game's meshes). Side: -1 left, +1 right; offsets in metres along the side and back from the street.
+            public string[] Props = { };
+            public float Side = 1f;
+            public float BackFromStreet;
         }
 
         // Balancing (Claude, 08/12/2026, reviewed by game-designer 09/12): the test city makes 520 000
@@ -45,6 +50,7 @@ namespace SolarpunkMod.Waste
         {
             NameSuffix = "Composter", CapacityPerDay = 3000, Cost = 15000, Upkeep = 1000,
             Icon = ModIcons.Path("SolarpunkComposter"),
+            Props = new[] { "GardenBed01WideLow", "GardenBed01WideLow", "GardenBed02WideLow" }, Side = -1f, BackFromStreet = 4f,
         };
 
         public static readonly Extension ReuseCentre = new Extension
@@ -52,6 +58,7 @@ namespace SolarpunkMod.Waste
             NameSuffix = "ReuseCentre", CapacityPerDay = 3000, Cost = 40000, Upkeep = 3000,
             Icon = ModIcons.Path("SolarpunkReuseCentre"),
             Goods = new[] { Resource.Furniture, Resource.Textiles }, GarbagePerGood = 5,
+            Props = new[] { "CratePile01", "CratePile02", "CratePile03" }, Side = 1f, BackFromStreet = 12f,
         };
 
         // Drop-off points (compost, glass, cardboard): households bring their sorted waste to the hub,
@@ -62,11 +69,16 @@ namespace SolarpunkMod.Waste
             NameSuffix = "DropOffPoints", CapacityPerDay = 6000, Cost = 25000, Upkeep = 1500,
             Icon = ModIcons.Path("SolarpunkDropOffPoints"),
             Goods = new[] { Resource.Garbage }, GarbagePerGood = 1,
+            Props = new[] { "BarrelPile01", "BarrelPile02", "BarrelPile03" }, Side = 1f, BackFromStreet = 3f,
         };
 
         public static readonly Extension[] Extensions = { Composter, ReuseCentre, DropOffPoints };
 
         private const int PassesPerDay = 16;
+        private const float LotCellSize = 8f;
+        // Just outside the lot, so the props never sink into the hub's model.
+        private const float PropsBesideLot = 2f;
+        private const float PropSpacing = 2.5f;
         // Drop-off points fill no more than this fraction (1 / share) of the hub's garbage storage.
         private const int DropOffStorageShare = 2;
 
@@ -103,8 +115,30 @@ namespace SolarpunkMod.Waste
         }
 
         /// <summary>One extension for one hub size, offered in the hub's extension panel.</summary>
-        public static BuildingExtensionPrefab Build(BuildingPrefab hub, Extension extension) =>
-            HubExtensionBuilder.Build(hub, extension.NameSuffix, extension.Cost, extension.Upkeep, extension.Icon);
+        public static BuildingExtensionPrefab Build(PrefabSystem prefabSystem, BuildingPrefab hub, Extension extension)
+        {
+            var prefab = HubExtensionBuilder.Build(hub, extension.NameSuffix, extension.Cost, extension.Upkeep, extension.Icon);
+            var props = new List<ObjectSubObjectInfo>();
+            var x = extension.Side * (hub.m_LotWidth * LotCellSize / 2f + PropsBesideLot);
+            for (var index = 0; index < extension.Props.Length; index++)
+            {
+                if (!prefabSystem.TryGetPrefab(new PrefabID(nameof(StaticObjectPrefab), extension.Props[index]), out var prop))
+                {
+                    Mod.Log.Warn($"{prefab.name}: no prop {extension.Props[index]}, left out");
+                    continue;
+                }
+                props.Add(new ObjectSubObjectInfo
+                {
+                    m_Object = (ObjectPrefab)prop,
+                    m_Position = new float3(x, 0f, hub.m_LotDepth * LotCellSize / 2f - extension.BackFromStreet - index * PropSpacing),
+                    m_Rotation = quaternion.identity,
+                    m_ParentMesh = -1,
+                });
+            }
+            if (props.Count > 0)
+                prefab.AddComponent<ObjectSubObjects>().m_SubObjects = props.ToArray();
+            return prefab;
+        }
 
         protected override void OnGameLoaded(Context serializationContext)
         {
