@@ -1,6 +1,6 @@
 # Plan 029 : eaux pluviales (orages, ruissellement, noues)
 
-Statut : en cours (09/12/2026, Claude en autonomie, recette à faire avec Michaël)
+Statut : codé et vérifié en jeu par Claude (09/12/2026), recette de Michaël à faire
 
 ## Ce que tu verras en jeu
 
@@ -23,11 +23,14 @@ comme pour la chaleur : une grille calculée en mémoire, jamais sauvegardée.
 - Grille de 64 × 64 cases (celle de la chaleur). Pour chaque case :
   - surface imperméable = toits des bâtiments + chaussée des routes ;
   - surface perméable = parcs, canopée des arbres, part verte des toits sous biotope.
-- La part de chaussée comptée imperméable baisse sous la politique « Noues et sols perméables ».
-- Ruissellement d'une case = (imperméable − 1,5 × perméable) / surface de la case, borné entre 0 et 1.
+- Sous la politique « Noues et sols perméables », les rues du district ne gardent que 30 % de leur chaussée et les
+  noues recueillent la moitié de la pluie des toits (sans les toits, la politique ne changeait presque rien dans un
+  quartier dense, vu en jeu).
+- Ruissellement d'une case = (imperméable − 1,5 × perméable) / (80 % de la surface de la case), borné entre 0 et 1 ;
+  inondée dès 0,75 (60 % de sol imperméable net). Premier réglage (30 %) : deux tiers des bâtiments inondés, revu.
 - Pendant une pluie forte (`ClimateSystem.precipitation` au-delà d'un seuil), une case dont le ruissellement
   dépasse le seuil d'inondation est inondée. Chaque bâtiment d'une case inondée coûte des frais de nettoyage,
-  une fois par orage.
+  une fois par orage (150 par bâtiment ; vu en jeu : 135 bâtiments sur ~620, 20 250).
 - Option du mod « Orages et inondations », activée par défaut.
 
 ## Étapes
