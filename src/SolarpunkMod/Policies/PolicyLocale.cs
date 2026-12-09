@@ -15,6 +15,8 @@ namespace SolarpunkMod.Policies
         private const string CarFreeDescription = "Policy.DESCRIPTION[" + CarFreeDistrictPolicySystem.PolicyName + "]";
         private const string SortingTitle = "Policy.TITLE[" + Waste.SourceSortingPolicySystem.PolicyName + "]";
         private const string SortingDescription = "Policy.DESCRIPTION[" + Waste.SourceSortingPolicySystem.PolicyName + "]";
+        private const string BiotopeTitle = "Policy.TITLE[" + Climate.BiotopeFactorPolicySystem.PolicyName + "]";
+        private const string BiotopeDescription = "Policy.DESCRIPTION[" + Climate.BiotopeFactorPolicySystem.PolicyName + "]";
 
         public static void Register()
         {
@@ -27,6 +29,8 @@ namespace SolarpunkMod.Policies
                 [CarFreeDescription] = "The district's streets are kept for public transport, services, bicycles and pedestrians, like bus lanes: private cars and trucks go around it. Streets on the district's border stay open unless the neighbouring district is car-free too.",
                 [SortingTitle] = "Source Sorting",
                 [SortingDescription] = "Households and businesses sort their waste: compost, glass, paper and packaging leave the residual bin. The district produces 25 % less garbage to collect.",
+                [BiotopeTitle] = "Biotope Factor",
+                [BiotopeDescription] = "Every plot keeps a share of green and permeable ground, green roofs and green facades. The district stays cooler: its buildings use 10 % less electricity and its residents' wellbeing rises by 5.",
             }));
             localizationManager.AddSource("fr-FR", new MemorySource(new Dictionary<string, string>
             {
@@ -36,6 +40,8 @@ namespace SolarpunkMod.Policies
                 [CarFreeDescription] = "Les rues du district sont réservées aux transports en commun, aux services, aux vélos et aux piétons, comme des voies de bus : les voitures particulières et les camions le contournent. Les rues en bordure restent ouvertes, sauf si le district voisin est aussi sans voiture.",
                 [SortingTitle] = "Tri à la source",
                 [SortingDescription] = "Les ménages et les entreprises trient leurs déchets : compost, verre, papier et emballages quittent la poubelle d'ordures ménagères. Le district produit 25 % de déchets en moins à collecter.",
+                [BiotopeTitle] = "Coefficient de biotope",
+                [BiotopeDescription] = "Chaque parcelle garde une part de sol vert et perméable, de toitures et de façades végétalisées. Le district reste plus frais : ses bâtiments consomment 10 % d'électricité en moins et le bien-être de ses habitants gagne 5 points.",
             }));
         }
     }
