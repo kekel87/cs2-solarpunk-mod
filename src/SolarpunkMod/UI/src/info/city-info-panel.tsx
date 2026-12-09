@@ -1,6 +1,6 @@
-import { ValueBinding, bindValue, useValue } from "cs2/api";
+import { ValueBinding, bindValue, trigger, useValue } from "cs2/api";
 import { LocalizedPercentage, Unit } from "cs2/l10n";
-import { Panel, PanelSection, PanelSectionRow, Scrollable } from "cs2/ui";
+import { Button, Panel, PanelSection, PanelSectionRow, Scrollable } from "cs2/ui";
 import * as bindings from "info/city-info-bindings";
 import { useInfoText } from "info/city-info-text";
 import styles from "info/city-info-panel.module.scss";
@@ -35,10 +35,24 @@ const HeatSection = () => {
   const infoText = useInfoText();
   const heatwave = useValue(bindings.heatwave);
   const heatstrokes = useValue(bindings.heatstrokeCount);
+  const heatMapVisible = useValue(bindings.heatMapVisible);
   return (
     <PanelSection tooltip={infoText("HEAT_TOOLTIP")}>
       <PanelSectionRow uppercase left={infoText("HEAT")} />
       <ShareRow labelKey="HOT_RESIDENTS" binding={bindings.hotResidentShare} />
+      <PanelSectionRow
+        subRow
+        left={infoText("HEAT_MAP")}
+        right={
+          <Button
+            variant="flat"
+            selected={heatMapVisible}
+            onSelect={() => trigger(mod.id, "toggleHeatMap")}
+          >
+            {infoText(heatMapVisible ? "HEAT_MAP_HIDE" : "HEAT_MAP_SHOW")}
+          </Button>
+        }
+      />
       {heatwave && (
         <PanelSectionRow
           subRow

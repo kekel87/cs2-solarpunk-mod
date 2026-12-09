@@ -32,7 +32,7 @@ namespace SolarpunkMod.Climate
     /// </summary>
     public partial class HeatIslandSystem : GameSystemBase
     {
-        private const int GridSize = 64;
+        public const int GridSize = 64;
         private const int PassesPerDay = 16;
         private const float LotCellArea = 64f;
         // The ground a living tree shades, in m². Dead trees and stumps shade nothing.
@@ -41,7 +41,7 @@ namespace SolarpunkMod.Climate
         private const float GreenCoolingFactor = 1.5f;
         // A cell is fully hot when its net roof share reaches this: a dense block.
         private const float FullHeatBuiltShare = 0.4f;
-        private const float HotCellHeat = 0.5f;
+        public const float HotCellHeat = 0.5f;
         // Heatstroke starts at this temperature (°C) and peaks at 33 °C: the base exposure plus
         // (temperature - start) / HeatstrokeRampDegrees reaches 1 there.
         public const float HotDayTemperature = 27f;
@@ -112,6 +112,9 @@ namespace SolarpunkMod.Climate
             HeatstrokeCount = 0;
             m_PassesSinceLog = 0;
         }
+
+        /// <summary>Heat of a grid cell (x + y * GridSize) from the last pass, 0 (cool) to 1 (hot).</summary>
+        public float HeatOfCell(int cell) => m_Heat[cell];
 
         /// <summary>Heat of the cell holding this position, 0 (cool) to 1 (hot).</summary>
         private float HeatAt(float3 position) => m_Heat[CellIndex(position)];

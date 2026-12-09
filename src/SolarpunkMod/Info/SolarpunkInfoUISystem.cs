@@ -74,6 +74,8 @@ namespace SolarpunkMod.Info
         private ValueBinding<float> m_HotResidentShareBinding;
         private ValueBinding<bool> m_HeatwaveBinding;
         private ValueBinding<int> m_HeatstrokeCountBinding;
+        private ValueBinding<bool> m_HeatMapVisibleBinding;
+        private SolarpunkMod.Climate.HeatMapOverlaySystem m_HeatMapOverlaySystem;
         private NameSystem m_NameSystem;
         private ValueBinding<float> m_ScoreBinding;
         private Game.Simulation.ElectricityStatisticsSystem m_ElectricityStatisticsSystem;
@@ -150,6 +152,10 @@ namespace SolarpunkMod.Info
             m_HotResidentShareBinding = Bind("hotResidentShare", 0f);
             m_HeatwaveBinding = Bind("heatwave", false);
             m_HeatstrokeCountBinding = Bind("heatstrokeCount", 0);
+            m_HeatMapOverlaySystem = World.GetOrCreateSystemManaged<SolarpunkMod.Climate.HeatMapOverlaySystem>();
+            m_HeatMapVisibleBinding = new ValueBinding<bool>(Mod.Id, "heatMapVisible", false);
+            AddBinding(m_HeatMapVisibleBinding);
+            AddBinding(new TriggerBinding(Mod.Id, "toggleHeatMap", ToggleHeatMap));
             m_EnergyHistoryBinding = new RawValueBinding(Mod.Id, "energyHistory", WriteEnergyHistory);
             AddBinding(m_EnergyHistoryBinding);
             m_ValueBindings.Add(m_EnergyHistoryBinding);
@@ -434,6 +440,12 @@ namespace SolarpunkMod.Info
         private static float Share(int part, int total)
         {
             return total > 0 ? (float)part / total : 0f;
+        }
+
+        private void ToggleHeatMap()
+        {
+            m_HeatMapOverlaySystem.Visible = !m_HeatMapOverlaySystem.Visible;
+            m_HeatMapVisibleBinding.Update(m_HeatMapOverlaySystem.Visible);
         }
     }
 }

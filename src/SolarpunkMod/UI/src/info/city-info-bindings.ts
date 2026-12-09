@@ -23,3 +23,4 @@ export const solarpunkScore = bind("solarpunkScore");
 export const hotResidentShare = bind("hotResidentShare");
 export const heatstrokeCount = bind("heatstrokeCount");
 export const heatwave = bindValue<boolean>(mod.id, "heatwave", false);
+export const heatMapVisible = bindValue<boolean>(mod.id, "heatMapVisible", false);
