@@ -11,6 +11,8 @@ namespace SolarpunkMod.Info
     {
         private const string KeyPrefix = Mod.Id + ".Info.";
 
+        private static string Grants => string.Join(" / ", ScoreRewardSystem.GrantPerDay);
+
         public static void Register()
         {
             var localizationManager = GameManager.instance.localizationManager;
@@ -30,7 +32,7 @@ namespace SolarpunkMod.Info
         {
             ["TITLE"] = "Solarpunk city",
             ["SCORE"] = "Solarpunk score",
-            ["SCORE_TOOLTIP"] = "Five shares, each 100 % at best, weighted: trips not made by car (25 %), goods delivered by small vehicle rather than truck (25 %), renewable power (20 %), storages able to carry the city's consumption for 2 hours (15 %), residents living outside a heat island (15 %). Steps: carbon city, in transition from 25 %, green city from 50 %, solarpunk city from 75 %.",
+            ["SCORE_TOOLTIP"] = $"Five shares, each 100 % at best, weighted: trips not made by car (25 %), goods delivered by small vehicle rather than truck (25 %), renewable power (20 %), storages able to carry the city's consumption for 2 hours (15 %), residents living outside a heat island (15 %). Steps: carbon city, in transition from 25 %, green city from 50 %, solarpunk city from 75 %. Each step brings green-city grants while the city holds it ({Grants} a day); the green city unlocks the water square, the solarpunk city the retention pond.",
             ["SCORE_TIER_CARBON"] = "Carbon city",
             ["SCORE_TIER_TRANSITION"] = "City in transition",
             ["SCORE_TIER_GREEN"] = "Green city",
@@ -41,6 +43,16 @@ namespace SolarpunkMod.Info
             ["SCORE_PART_STORAGE"] = "Energy storage",
             ["SCORE_PART_COOL_HOMES"] = "Homes out of heat islands",
             ["SCORE_NEXT"] = "{TIER}: {POINTS} % to go, best lever: {LEVER}",
+            ["SCENARIO"] = "Challenge: transform the city",
+            ["SCENARIO_TOOLTIP"] = "Eight steps to turn a car-centred city into a solarpunk one, from any city. An objective counts while the city holds it.",
+            ["SCENARIO_HUB"] = "A Local Hub",
+            ["SCENARIO_CAR_FREE_DISTRICT"] = "A car-free district",
+            ["SCENARIO_SMALL_DELIVERY"] = "Goods delivered without a truck",
+            ["SCENARIO_TRIPS_WITHOUT_CAR"] = "Trips without a car",
+            ["SCENARIO_RENEWABLE"] = "Renewable power",
+            ["SCENARIO_STORAGE"] = "Storage: share of 2 hours of consumption",
+            ["SCENARIO_COOL_HOMES"] = "Residents out of heat islands",
+            ["SCENARIO_FLOOD_PRONE"] = "Buildings in a flood-prone area, at most",
             ["TRIPS"] = "Trips under way",
             ["TRIPS_TOOLTIP"] = "Who is travelling right now, averaged over the last few in-game moments. Varies with the time of day.",
             ["CAR"] = "Car",
@@ -101,7 +113,7 @@ namespace SolarpunkMod.Info
             ["MAP_SHOW"] = "Show",
             ["MAP_HIDE"] = "Hide",
             ["STORMWATER"] = "Stormwater",
-            ["STORMWATER_TOOLTIP"] = "Roofs and streets shed the rain, trees, parks, green roofs and permeable streets soak it up. In a storm, the most paved neighbourhoods flood and the city pays the clean-up.",
+            ["STORMWATER_TOOLTIP"] = "Roofs and streets shed the rain; trees, parks, green roofs, permeable streets and stormwater works (rain garden, water square, retention pond, in the parks menu) soak it up. The heavier the storm, the more neighbourhoods flood: residents lose well-being, shops lose stock, the city pays the clean-up.",
             ["FLOOD_PRONE"] = "Buildings in a flood-prone area",
             ["FLOODED"] = "Storm: {COUNT} buildings flooded",
             ["FLOOD_MAP"] = "Flood map (light blue: runoff, dark blue: floods)",
@@ -114,7 +126,7 @@ namespace SolarpunkMod.Info
         {
             ["TITLE"] = "Ville solarpunk",
             ["SCORE"] = "Score solarpunk",
-            ["SCORE_TOOLTIP"] = "Cinq parts, chacune à 100 % au mieux, pondérées : déplacements faits sans voiture (25 %), marchandises livrées en petit véhicule plutôt qu'en camion (25 %), électricité renouvelable (20 %), stockages capables de couvrir 2 heures de consommation de la ville (15 %), habitants hors des îlots de chaleur (15 %). Paliers : ville carbonée, en transition dès 25 %, ville verte dès 50 %, ville solarpunk dès 75 %.",
+            ["SCORE_TOOLTIP"] = $"Cinq parts, chacune à 100 % au mieux, pondérées : déplacements faits sans voiture (25 %), marchandises livrées en petit véhicule plutôt qu'en camion (25 %), électricité renouvelable (20 %), stockages capables de couvrir 2 heures de consommation de la ville (15 %), habitants hors des îlots de chaleur (15 %). Paliers : ville carbonée, en transition dès 25 %, ville verte dès 50 %, ville solarpunk dès 75 %. Chaque palier apporte des subventions vertes tant que la ville le tient ({Grants} par jour) ; la ville verte débloque la place-bassin, la ville solarpunk le bassin de rétention.",
             ["SCORE_TIER_CARBON"] = "Ville carbonée",
             ["SCORE_TIER_TRANSITION"] = "Ville en transition",
             ["SCORE_TIER_GREEN"] = "Ville verte",
@@ -125,6 +137,16 @@ namespace SolarpunkMod.Info
             ["SCORE_PART_STORAGE"] = "Stockage d'énergie",
             ["SCORE_PART_COOL_HOMES"] = "Logements hors îlot de chaleur",
             ["SCORE_NEXT"] = "{TIER} : encore {POINTS} %, meilleur levier : {LEVER}",
+            ["SCENARIO"] = "Défi : transformer la ville",
+            ["SCENARIO_TOOLTIP"] = "Huit étapes pour faire d'une ville de voitures une ville solarpunk, à partir de n'importe quelle ville. Un objectif compte tant que la ville le tient.",
+            ["SCENARIO_HUB"] = "Un Local Hub",
+            ["SCENARIO_CAR_FREE_DISTRICT"] = "Un quartier sans voiture",
+            ["SCENARIO_SMALL_DELIVERY"] = "Marchandises livrées sans camion",
+            ["SCENARIO_TRIPS_WITHOUT_CAR"] = "Déplacements sans voiture",
+            ["SCENARIO_RENEWABLE"] = "Électricité renouvelable",
+            ["SCENARIO_STORAGE"] = "Stockage : part de 2 heures de consommation",
+            ["SCENARIO_COOL_HOMES"] = "Habitants hors des îlots de chaleur",
+            ["SCENARIO_FLOOD_PRONE"] = "Bâtiments en zone inondable, au plus",
             ["TRIPS"] = "Déplacements en cours",
             ["TRIPS_TOOLTIP"] = "Qui se déplace en ce moment, moyenné sur les derniers instants de jeu. Varie selon l'heure.",
             ["CAR"] = "Voiture",
@@ -185,7 +207,7 @@ namespace SolarpunkMod.Info
             ["MAP_SHOW"] = "Afficher",
             ["MAP_HIDE"] = "Masquer",
             ["STORMWATER"] = "Eaux pluviales",
-            ["STORMWATER_TOOLTIP"] = "Toits et rues rejettent la pluie, arbres, parcs, toits verts et rues perméables l'absorbent. Par orage, les quartiers les plus imperméabilisés sont inondés et la ville paie le nettoyage.",
+            ["STORMWATER_TOOLTIP"] = "Toits et rues rejettent la pluie ; arbres, parcs, toits verts, rues perméables et ouvrages d'eaux pluviales (jardin de pluie, place-bassin, bassin de rétention, dans le menu des parcs) l'absorbent. Plus l'orage est fort, plus les quartiers inondés sont nombreux : les habitants perdent du bien-être, les commerces du stock, la ville paie le nettoyage.",
             ["FLOOD_PRONE"] = "Bâtiments en zone inondable",
             ["FLOODED"] = "Orage : {COUNT} bâtiments inondés",
             ["FLOOD_MAP"] = "Carte des inondations (bleu clair : ruissellement, bleu foncé : inondé)",

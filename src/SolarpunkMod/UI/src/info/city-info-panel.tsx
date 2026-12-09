@@ -163,6 +163,48 @@ const ScoreTierRows = () => {
   );
 };
 
+/** One objective of the challenge, written by ScenarioObjectives.Write. */
+type ScenarioObjective = {
+  key: string;
+  value: number;
+  target: number;
+  isShare: boolean;
+  met: boolean;
+};
+
+const scenarioObjectives = bindValue<ScenarioObjective[]>(
+  mod.id,
+  "scenarioObjectives",
+  [],
+);
+
+const formatFigure = (value: number, isShare: boolean) =>
+  isShare ? `${Math.round(100 * value)} %` : `${Math.round(value)}`;
+
+/** The "transform a city" challenge (plan 032): its objectives, met or not, with the figure to reach. */
+const ScenarioSection = () => {
+  const infoText = useInfoText();
+  const objectives = useValue(scenarioObjectives);
+  const met = objectives.filter((objective) => objective.met).length;
+  return (
+    <PanelSection tooltip={infoText("SCENARIO_TOOLTIP")}>
+      <PanelSectionRow
+        uppercase
+        left={infoText("SCENARIO")}
+        right={`${met} / ${objectives.length}`}
+      />
+      {objectives.map((objective, index) => (
+        <PanelSectionRow
+          key={index}
+          subRow
+          left={`${objective.met ? "✓" : "○"} ${infoText(objective.key) ?? ""}`}
+          right={`${formatFigure(objective.value, objective.isShare)} / ${formatFigure(objective.target, objective.isShare)}`}
+        />
+      ))}
+    </PanelSection>
+  );
+};
+
 export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
   const infoText = useInfoText();
 
@@ -181,6 +223,7 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
           <ShareRow labelKey="SCORE" binding={bindings.solarpunkScore} />
           <ScoreTierRows />
         </PanelSection>
+        <ScenarioSection />
         <PanelSection tooltip={infoText("TRIPS_TOOLTIP")}>
           <PanelSectionRow uppercase left={infoText("TRIPS")} />
           <ShareRow labelKey="CAR" binding={bindings.carShare} />

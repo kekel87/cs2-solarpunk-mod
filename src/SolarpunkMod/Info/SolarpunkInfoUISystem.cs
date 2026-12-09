@@ -12,6 +12,7 @@ using Game.Vehicles;
 using SolarpunkMod.Climate;
 using SolarpunkMod.Energy;
 using SolarpunkMod.Hub;
+using SolarpunkMod.Policies;
 using Unity.Collections;
 using Unity.Entities;
 
@@ -24,6 +25,8 @@ namespace SolarpunkMod.Info
     public partial class SolarpunkInfoUISystem : UISystemBase
     {
         private const int UpdateIntervalInSimulationFrames = 128;
+        // With the panel closed, one update in this many: about 1/256 of a day.
+        private const int ClosedPanelUpdateStride = 8;
         private const int ModalShareSampleCount = 10;
         // Hours of the city's consumption its storages should hold to count as fully backed up.
         private const float StorageHoursTarget = 2f;
@@ -69,6 +72,9 @@ namespace SolarpunkMod.Info
         private RawValueBinding m_EnergyHistoryBinding;
         private RawValueBinding m_HardTimesBinding;
         private RawValueBinding m_ScorePartsBinding;
+        private RawValueBinding m_ScenarioBinding;
+        private readonly ScenarioObjectives m_Scenario = new ScenarioObjectives();
+        private CarFreeDistrictPolicySystem m_CarFreePolicy;
         private readonly (string Key, float Weight, float Share)[] m_ScoreParts = new (string, float, float)[5];
         private EnergyHardshipSystem m_EnergyHardshipSystem;
         private HeatIslandSystem m_HeatIslandSystem;
@@ -82,6 +88,10 @@ namespace SolarpunkMod.Info
         private ValueBinding<int> m_FloodedBuildingCountBinding;
         private NameSystem m_NameSystem;
         private ValueBinding<float> m_ScoreBinding;
+        private int m_ClosedPanelUpdates;
+
+        /// <summary>The solarpunk score from the last update, 0 to 1 (0 until the first one).</summary>
+        public float Score => m_ScoreBinding.value;
         private Game.Simulation.ElectricityStatisticsSystem m_ElectricityStatisticsSystem;
 
         private BufferLookup<LayoutElement> m_LayoutLookup;
@@ -169,6 +179,10 @@ namespace SolarpunkMod.Info
             m_ScorePartsBinding = new RawValueBinding(Mod.Id, "scoreParts", WriteScoreParts);
             AddBinding(m_ScorePartsBinding);
             m_ValueBindings.Add(m_ScorePartsBinding);
+            m_CarFreePolicy = World.GetOrCreateSystemManaged<CarFreeDistrictPolicySystem>();
+            m_ScenarioBinding = new RawValueBinding(Mod.Id, "scenarioObjectives", m_Scenario.Write);
+            AddBinding(m_ScenarioBinding);
+            m_ValueBindings.Add(m_ScenarioBinding);
             m_HardTimesBinding = new RawValueBinding(Mod.Id, "hardTimes", WriteHardTimes);
             AddBinding(m_HardTimesBinding);
             m_ValueBindings.Add(m_HardTimesBinding);
@@ -178,14 +192,10 @@ namespace SolarpunkMod.Info
         {
             base.OnUpdate();
 
-            if (!IsPanelOpen())
-            {
-                Array.Clear(m_ModalSamples, 0, m_ModalSamples.Length);
-                Array.Clear(m_DeliverySamples, 0, m_DeliverySamples.Length);
-                m_UpdateState.ForceUpdate();
-                return;
-            }
             if (!m_UpdateState.Advance())
+                return;
+            // Panel closed: the score still runs, for its rewards (ScoreRewardSystem), but slower.
+            if (!IsPanelOpen() && ++m_ClosedPanelUpdates % ClosedPanelUpdateStride != 0)
                 return;
 
             // Lookups below read components that simulation jobs may still be writing.
@@ -245,6 +255,10 @@ namespace SolarpunkMod.Info
                 score += part.Weight * part.Share;
             m_ScoreBinding.Update(score);
             m_ScorePartsBinding.Update();
+            using (var carFreeDistricts = m_CarFreePolicy.GetActiveDistricts(Allocator.Temp))
+                m_Scenario.Update(m_HubCountBinding.value, carFreeDistricts.Count, smallDeliveryShare, carFreeShare,
+                    m_RenewableElectricityShareBinding.value, storageShare, coolHomesShare, m_StormwaterSystem.FloodProneShare);
+            m_ScenarioBinding.Update();
         }
 
         /// <summary>The score's shares, each with its locale key, weight and value (0 to 1), in the score's order.</summary>

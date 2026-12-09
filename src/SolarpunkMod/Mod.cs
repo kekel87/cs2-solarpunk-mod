@@ -47,6 +47,7 @@ namespace SolarpunkMod
 
             CityInfoLocale.Register();
             updateSystem.UpdateAt<SolarpunkInfoUISystem>(SystemUpdatePhase.UIUpdate);
+            updateSystem.UpdateAt<Info.ScoreRewardSystem>(SystemUpdatePhase.GameSimulation);
             // Updated by the game's selected info panel, like its own sections.
             var selectedInfo = updateSystem.World.GetOrCreateSystemManaged<SelectedInfoUISystem>();
             selectedInfo.AddMiddleSection(updateSystem.World.GetOrCreateSystemManaged<SolarpunkDistrictSection>());
@@ -115,6 +116,7 @@ namespace SolarpunkMod
             updateSystem.World.GetOrCreateSystemManaged<Energy.CitizenSolarPolicySystem>();
             updateSystem.World.GetOrCreateSystemManaged<ProductiveRoofsPolicySystem>();
             updateSystem.World.GetOrCreateSystemManaged<Climate.PermeableStreetsPolicySystem>();
+            updateSystem.World.GetOrCreateSystemManaged<Climate.StormwaterWorksSystem>();
             // After the game adds the day's garbage to each building, so the hub's extensions take their share of it.
             updateSystem.UpdateAfter<HubWasteExtensionSystem, GarbageAccumulationSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<UrbanFarmSystem>(SystemUpdatePhase.GameSimulation);

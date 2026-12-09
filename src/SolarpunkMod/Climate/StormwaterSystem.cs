@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Generic;
 using Colossal.Entities;
 using Game;
 using Game.Areas;
 using Game.Buildings;
+using Game.Citizens;
+using Game.Companies;
+using Game.Economy;
 using Game.Common;
 using Game.Net;
 using Game.Prefabs;
@@ -19,8 +23,9 @@ namespace SolarpunkMod.Climate
     /// <summary>
     /// Stormwater (plan 029). On the heat island grid, each cell's runoff is its sealed ground (roofs and
     /// street paving) less what its green soaks up (parks, tree canopy, green roofs), over its area. During
-    /// heavy rain, a cell whose runoff passes the flood threshold floods: the city pays the clean-up of each
-    /// of its buildings, once per storm, and the player is told. The Swales and permeable streets policy
+    /// heavy rain, a cell whose runoff passes the flood threshold floods, the threshold falling as the rain
+    /// grows: each of its buildings floods once per storm (residents lose well-being, shops lose stock, the
+    /// city pays the clean-up) and the player is told. Stormwater works soak up their share. The Swales and permeable streets policy
     /// takes most of its district's paving off the count. The game's own SoilWaterSystem never runs and
     /// only knows the map-wide disaster flood: this grid is ours, recomputed every pass and never saved.
     /// </summary>
@@ -38,6 +43,13 @@ namespace SolarpunkMod.Climate
         private const float FullRunoffSealedShare = 0.8f;
         // Balancing (Claude, 09/12/2026, to review): pumping, cleaning and repairs for one building.
         private const int CleanUpCostPerBuilding = 150;
+        // In a downpour (rain 1), cells flood from this runoff: 48 % of net sealed ground.
+        private const float DownpourFloodRunoff = 0.6f;
+        // Balancing (Claude, 09/12/2026, to review): a flooded home's residents, out of 100 well-being,
+        // which CitizenHappinessSystem brings back step by step.
+        private const int WellBeingLoss = 10;
+        // Share of a flooded shop's or company's stock spoilt.
+        private const float StockLoss = 0.2f;
 
         private readonly float[] m_Paving = new float[HeatIslandSystem.GridSize * HeatIslandSystem.GridSize];
         private readonly float[] m_Runoff = new float[HeatIslandSystem.GridSize * HeatIslandSystem.GridSize];
@@ -48,15 +60,15 @@ namespace SolarpunkMod.Climate
         private EntityQuery m_RoadQuery;
         private EntityQuery m_BuildingQuery;
         private EntityQuery m_DistrictBuildingQuery;
-        private bool m_StormOn;
+        private readonly HashSet<Entity> m_Flooded = new HashSet<Entity>();
+        private int m_NotifiedFloods;
+        private StormwaterWorksSystem m_WorksSystem;
         private float m_PolicyStreetKilometres;
         private int m_PassesSinceLog;
 
         /// <summary>Share of buildings standing in a cell that floods in a storm, from the last pass.</summary>
         public float FloodProneShare { get; private set; }
 
-        /// <summary>Buildings flooded since the current storm began; 0 when it is dry.</summary>
-        public int FloodedBuildingCount { get; private set; }
 
         public override int GetUpdateInterval(SystemUpdatePhase phase) => TimeSystem.kTicksPerDay / PassesPerDay;
 
@@ -67,6 +79,7 @@ namespace SolarpunkMod.Climate
             m_CitySystem = World.GetOrCreateSystemManaged<CitySystem>();
             m_HeatIslandSystem = World.GetOrCreateSystemManaged<HeatIslandSystem>();
             m_PermeablePolicy = World.GetOrCreateSystemManaged<PermeableStreetsPolicySystem>();
+            m_WorksSystem = World.GetOrCreateSystemManaged<StormwaterWorksSystem>();
             m_RoadQuery = GetEntityQuery(ComponentType.ReadOnly<Road>(), ComponentType.ReadOnly<Edge>(), ComponentType.ReadOnly<Curve>(),
                 ComponentType.ReadOnly<Composition>(), ComponentType.Exclude<Temp>(), ComponentType.Exclude<Deleted>());
             m_BuildingQuery = GetEntityQuery(ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<Transform>(),
@@ -82,9 +95,9 @@ namespace SolarpunkMod.Climate
         {
             base.OnGameLoaded(serializationContext);
             Array.Clear(m_Runoff, 0, m_Runoff.Length);
-            m_StormOn = false;
+            m_Flooded.Clear();
+            m_NotifiedFloods = 0;
             FloodProneShare = 0f;
-            FloodedBuildingCount = 0;
             m_PassesSinceLog = 0;
         }
 
@@ -94,35 +107,87 @@ namespace SolarpunkMod.Climate
         protected override void OnUpdate()
         {
             ComputeRunoff();
-            var storm = Mod.Settings.ClimateStorms && (float)m_ClimateSystem.precipitation >= StormPrecipitation;
-            using var buildings = m_BuildingQuery.ToComponentDataArray<Transform>(Allocator.Temp);
-            var prone = 0;
-            foreach (var building in buildings)
+            var rain = (float)m_ClimateSystem.precipitation;
+            var storm = Mod.Settings.ClimateStorms && rain >= StormPrecipitation;
+            if (!storm)
             {
-                if (m_Runoff[HeatIslandSystem.CellOf(building.m_Position)] >= FloodRunoff)
+                m_Flooded.Clear();
+                m_NotifiedFloods = 0;
+            }
+            // The heavier the rain, the lower the runoff that floods a cell.
+            var floodRunoff = math.lerp(FloodRunoff, DownpourFloodRunoff, math.saturate((rain - StormPrecipitation) / (1f - StormPrecipitation)));
+            using var buildings = m_BuildingQuery.ToEntityArray(Allocator.Temp);
+            using var transforms = m_BuildingQuery.ToComponentDataArray<Transform>(Allocator.Temp);
+            var prone = 0;
+            var newlyFlooded = 0;
+            for (var index = 0; index < buildings.Length; index++)
+            {
+                var runoff = m_Runoff[HeatIslandSystem.CellOf(transforms[index].m_Position)];
+                if (runoff >= FloodRunoff)
                     prone++;
+                if (storm && runoff >= floodRunoff && m_Flooded.Add(buildings[index]))
+                {
+                    Flood(buildings[index]);
+                    newlyFlooded++;
+                }
             }
             FloodProneShare = buildings.Length > 0 ? (float)prone / buildings.Length : 0f;
-            if (storm && !m_StormOn)
-                StartStorm(prone);
-            m_StormOn = storm;
-            if (!storm)
-                FloodedBuildingCount = 0;
+            if (newlyFlooded > 0)
+                ReportFloods(newlyFlooded, rain);
             PayPolicy();
             LogDaily();
         }
 
-        /// <summary>The flood-prone buildings flood when the storm starts: the city pays, the player is told.</summary>
-        private void StartStorm(int floodedBuildings)
+        /// <summary>Buildings flooded since the current storm began; 0 when it is dry.</summary>
+        public int FloodedBuildingCount => m_Flooded.Count;
+
+        /// <summary>
+        /// A flooded building: its residents lose well-being (the game brings it back up by itself), its
+        /// shops and companies lose part of their stock. Both are the game's own values: nothing of ours stays.
+        /// </summary>
+        private void Flood(Entity building)
         {
-            FloodedBuildingCount = floodedBuildings;
-            Pay(floodedBuildings * CleanUpCostPerBuilding);
-            Mod.Log.Info($"Storm: {floodedBuildings} buildings flooded, clean-up {floodedBuildings * CleanUpCostPerBuilding}");
-            if (floodedBuildings == 0)
+            if (!EntityManager.TryGetBuffer<Renter>(building, true, out var renters))
                 return;
+            for (var index = 0; index < renters.Length; index++)
+            {
+                var renter = renters[index].m_Renter;
+                if (EntityManager.TryGetBuffer<HouseholdCitizen>(renter, true, out var members))
+                {
+                    foreach (var member in members)
+                    {
+                        if (!EntityManager.TryGetComponent<Citizen>(member.m_Citizen, out var citizen))
+                            continue;
+                        citizen.m_WellBeing = (byte)math.max(0, citizen.m_WellBeing - WellBeingLoss);
+                        EntityManager.SetComponentData(member.m_Citizen, citizen);
+                    }
+                }
+                else if (EntityManager.HasComponent<CompanyData>(renter) && EntityManager.TryGetBuffer<Resources>(renter, false, out var stock))
+                {
+                    for (var item = 0; item < stock.Length; item++)
+                    {
+                        var resource = stock[item];
+                        if (resource.m_Resource == Resource.Money || resource.m_Amount <= 0)
+                            continue;
+                        resource.m_Amount -= (int)(resource.m_Amount * StockLoss);
+                        stock[item] = resource;
+                    }
+                }
+            }
+        }
+
+        /// <summary>The city pays the clean-up; the player is told when the storm starts and each time it doubles.</summary>
+        private void ReportFloods(int newlyFlooded, float rain)
+        {
+            Pay(newlyFlooded * CleanUpCostPerBuilding);
+            Mod.Log.Info($"Storm (rain {rain:F2}): {newlyFlooded} more buildings flooded, {m_Flooded.Count} in all, clean-up {newlyFlooded * CleanUpCostPerBuilding}");
+            if (m_Flooded.Count < 2 * m_NotifiedFloods)
+                return;
+            m_NotifiedFloods = m_Flooded.Count;
+            var cost = m_Flooded.Count * CleanUpCostPerBuilding;
             HardshipNotice.Show(World, StormNotice, "Storm", "Orage",
-                $"Heavy rain: {floodedBuildings} buildings flooded in paved neighbourhoods, the city pays {floodedBuildings * CleanUpCostPerBuilding} to clean up. Trees, parks and permeable streets soak the rain up.",
-                $"Forte pluie : {floodedBuildings} bâtiments inondés dans les quartiers imperméabilisés, la ville paie {floodedBuildings * CleanUpCostPerBuilding} de nettoyage. Arbres, parcs et rues perméables absorbent la pluie.");
+                $"Heavy rain: {m_Flooded.Count} buildings flooded in paved neighbourhoods. Residents are shaken, shops lose stock, the city pays {cost} to clean up. Trees, parks, permeable streets and stormwater works soak the rain up.",
+                $"Forte pluie : {m_Flooded.Count} bâtiments inondés dans les quartiers imperméabilisés. Les habitants sont éprouvés, les commerces perdent du stock, la ville paie {cost} de nettoyage. Arbres, parcs, rues perméables et ouvrages d'eaux pluviales absorbent la pluie.");
         }
 
         private void ComputeRunoff()
@@ -147,8 +212,7 @@ namespace SolarpunkMod.Climate
                 }
                 m_Paving[HeatIslandSystem.CellOf(curves[index].m_Bezier.a + (curves[index].m_Bezier.d - curves[index].m_Bezier.a) * 0.5f)] += paving;
             }
-            if (permeableDistricts.Count > 0)
-                CatchRoofRunoff(permeableDistricts);
+            CatchRunoff(permeableDistricts);
             for (var cell = 0; cell < m_Runoff.Length; cell++)
             {
                 var sealedArea = m_HeatIslandSystem.SealedGroundOfCell(cell) + m_Paving[cell];
@@ -156,17 +220,23 @@ namespace SolarpunkMod.Climate
             }
         }
 
-        /// <summary>The swales also take the downpipes of the district's roofs: that share of the roofs no longer runs off.</summary>
-        private void CatchRoofRunoff(NativeHashSet<Entity> permeableDistricts)
+        /// <summary>
+        /// Runoff the city catches: the swales take the downpipes of their district's roofs, and each
+        /// stormwater work soaks up its sealed area in its own cell.
+        /// </summary>
+        private void CatchRunoff(NativeHashSet<Entity> permeableDistricts)
         {
             using var districts = m_DistrictBuildingQuery.ToComponentDataArray<CurrentDistrict>(Allocator.Temp);
             using var prefabs = m_DistrictBuildingQuery.ToComponentDataArray<PrefabRef>(Allocator.Temp);
             using var transforms = m_DistrictBuildingQuery.ToComponentDataArray<Transform>(Allocator.Temp);
             for (var index = 0; index < districts.Length; index++)
             {
-                if (permeableDistricts.Contains(districts[index].m_District)
-                    && EntityManager.TryGetComponent<ObjectGeometryData>(prefabs[index].m_Prefab, out var geometry))
-                    m_Paving[HeatIslandSystem.CellOf(transforms[index].m_Position)] -= geometry.m_Size.x * geometry.m_Size.z * PermeableStreetsPolicySystem.RoofRunoffCaught;
+                var cell = HeatIslandSystem.CellOf(transforms[index].m_Position);
+                var prefab = prefabs[index].m_Prefab;
+                m_Paving[cell] -= m_WorksSystem.AbsorbedAreaOf(prefab);
+                if (permeableDistricts.Count > 0 && permeableDistricts.Contains(districts[index].m_District)
+                    && EntityManager.TryGetComponent<ObjectGeometryData>(prefab, out var geometry))
+                    m_Paving[cell] -= geometry.m_Size.x * geometry.m_Size.z * PermeableStreetsPolicySystem.RoofRunoffCaught;
             }
         }
 
