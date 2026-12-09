@@ -35,6 +35,8 @@ namespace SolarpunkMod.Hub
         private const uint BusQuayCost = 5000;
         private const int BusQuayUpkeep = 300;
         public const string CargoTramQuaySuffix = "CargoTramQuay";
+        private const string TrainTrackBuiltRequirement = "Train Track Built Req";
+        private const string TrainDevTreeNode = "TrainNode";
 
         /// <summary>The cargo bikes' reach in metres: within the small vehicles' radius, whatever the settings say.</summary>
         public static int CargoBikeRadius => Unity.Mathematics.math.min(Mod.Settings.HubCargoBikeRadius, Mod.Settings.HubSmallVehicleRadius);
@@ -220,14 +222,16 @@ namespace SolarpunkMod.Hub
             foreach (var sizeAndModel in models)
                 BuildSize(sizeAndModel.Key, sizeAndModel.Value, terminal, terminalTracks, category);
             if (ImportedAssets.Find(EntityManager, m_PrefabSystem, UrbanFarmSystem.VerticalFarmModelName) is BuildingPrefab farmModel)
-                Register(BuildVerticalFarm(farmModel, terminal, category));
+                Register(WithUnlock(BuildVerticalFarm(farmModel, terminal, category), FirstHubUnlocks()));
             else
                 Mod.Log.Info($"{UrbanFarmSystem.VerticalFarmName} not available, missing {UrbanFarmSystem.VerticalFarmModelName} (Solarpunk asset pack)");
         }
 
         private void BuildSize(HubSize size, BuildingPrefab model, PrefabBase terminal, PrefabBase terminalTracks, UIGroupPrefab category)
         {
-            var hub = BuildHub(size, model, terminal, category);
+            // The large ones come with the game's cargo train terminal, the small ones with the first freight trains.
+            var hub = WithUnlock(BuildHub(size, model, terminal, category),
+                size.TrackDepth > 0f ? FirstHubUnlocks().Append(terminal) : FirstHubUnlocks());
             if (!Register(hub))
                 return;
             var hubPrefab = m_PrefabSystem.GetEntity(hub);
@@ -383,6 +387,29 @@ namespace SolarpunkMod.Hub
             uiObject.m_Group = category;
             uiObject.m_Icon = UrbanFarmSystem.Icon;
             return farm;
+        }
+
+        /// <summary>
+        /// What the first hubs wait for in the game's progression: a train track built and the trains of the
+        /// development tree, as the game's cargo terminal (which also waits for a rail yard). One missing is
+        /// left out: the hubs then come earlier rather than never.
+        /// </summary>
+        private IEnumerable<PrefabBase> FirstHubUnlocks()
+        {
+            foreach (var (type, name) in new[] { (nameof(ObjectBuiltRequirementPrefab), TrainTrackBuiltRequirement), (nameof(DevTreeNodePrefab), TrainDevTreeNode) })
+            {
+                if (m_PrefabSystem.TryGetPrefab(new PrefabID(type, name), out var requirement))
+                    yield return requirement;
+                else
+                    Mod.Log.Warn($"No {name} in the game: the hubs do not wait for it");
+            }
+        }
+
+        private static T WithUnlock<T>(T prefab, IEnumerable<PrefabBase> requirements) where T : PrefabBase
+        {
+            if (prefab != null)
+                prefab.AddComponent<Unlockable>().m_RequireAll = requirements.ToArray();
+            return prefab;
         }
 
         /// <summary>A null prefab (a builder short of its template, already logged) is skipped.</summary>
