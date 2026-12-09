@@ -1,4 +1,4 @@
-import { ValueBinding, useValue } from "cs2/api";
+import { ValueBinding, bindValue, useValue } from "cs2/api";
 import { LocalizedPercentage, Unit } from "cs2/l10n";
 import { Panel, PanelSection, PanelSectionRow } from "cs2/ui";
 import * as bindings from "info/city-info-bindings";
@@ -6,6 +6,7 @@ import { useInfoText } from "info/city-info-text";
 import styles from "info/city-info-panel.module.scss";
 import { LocalizedNumber } from "info/localized-number";
 import { EnergyHistorySection } from "energy/energy-history";
+import mod from "mod.json";
 
 type RowProps = { labelKey: string; binding: ValueBinding<number> };
 
@@ -46,11 +47,39 @@ const ScoreTiers = [
   { from: 0.75, key: "SCORE_TIER_SOLARPUNK" },
 ];
 
-const ScoreTierRow = () => {
+/** One share of the score, written by SolarpunkInfoUISystem.WriteScoreParts. */
+type ScorePart = { key: string; weight: number; share: number };
+
+const scoreParts = bindValue<ScorePart[]>(mod.id, "scoreParts", []);
+
+/**
+ * The step reached, then the guide to the next one (plan 025, step 3): the points still missing and the share
+ * that would bring the most, the one with the largest weighted gap to 100 %.
+ */
+const ScoreTierRows = () => {
   const infoText = useInfoText();
   const score = useValue(bindings.solarpunkScore);
-  const tier = ScoreTiers.filter((candidate) => score >= candidate.from).pop() ?? ScoreTiers[0];
-  return <PanelSectionRow subRow left={infoText(tier.key)} />;
+  const parts = useValue(scoreParts);
+  const tierIndex = Math.max(0, ScoreTiers.filter((candidate) => score >= candidate.from).length - 1);
+  const next = ScoreTiers[tierIndex + 1];
+  const lever = [...parts].sort((a, b) => b.weight * (1 - b.share) - a.weight * (1 - a.share))[0];
+  return (
+    <>
+      <PanelSectionRow subRow left={infoText(ScoreTiers[tierIndex].key)} />
+      {parts.map((part) => (
+        <PanelSectionRow key={part.key} subRow left={infoText(part.key)} right={<LocalizedPercentage value={part.share} max={1} />} />
+      ))}
+      {next && lever && (
+        <PanelSectionRow
+          subRow
+          left={(infoText("SCORE_NEXT") ?? "")
+            .replace("{TIER}", infoText(next.key) ?? "")
+            .replace("{POINTS}", `${Math.ceil(100 * (next.from - score))}`)
+            .replace("{LEVER}", infoText(lever.key) ?? "")}
+        />
+      )}
+    </>
+  );
 };
 
 export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
@@ -60,7 +89,7 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
     <Panel className={styles.panel} header={infoText("TITLE")} onClose={onClose}>
       <PanelSection tooltip={infoText("SCORE_TOOLTIP")}>
         <ShareRow labelKey="SCORE" binding={bindings.solarpunkScore} />
-        <ScoreTierRow />
+        <ScoreTierRows />
       </PanelSection>
       <PanelSection tooltip={infoText("TRIPS_TOOLTIP")}>
         <PanelSectionRow uppercase left={infoText("TRIPS")} />

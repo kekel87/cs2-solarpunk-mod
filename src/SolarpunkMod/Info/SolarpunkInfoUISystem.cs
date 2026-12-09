@@ -67,6 +67,8 @@ namespace SolarpunkMod.Info
         private ValueBinding<int> m_ShortHubCountBinding;
         private RawValueBinding m_EnergyHistoryBinding;
         private RawValueBinding m_HardTimesBinding;
+        private RawValueBinding m_ScorePartsBinding;
+        private readonly (string Key, float Weight, float Share)[] m_ScoreParts = new (string, float, float)[5];
         private EnergyHardshipSystem m_EnergyHardshipSystem;
         private SolarpunkMod.Climate.HeatIslandSystem m_HeatIslandSystem;
         private ValueBinding<float> m_HotResidentShareBinding;
@@ -151,6 +153,9 @@ namespace SolarpunkMod.Info
             m_EnergyHistoryBinding = new RawValueBinding(Mod.Id, "energyHistory", WriteEnergyHistory);
             AddBinding(m_EnergyHistoryBinding);
             m_ValueBindings.Add(m_EnergyHistoryBinding);
+            m_ScorePartsBinding = new RawValueBinding(Mod.Id, "scoreParts", WriteScoreParts);
+            AddBinding(m_ScorePartsBinding);
+            m_ValueBindings.Add(m_ScorePartsBinding);
             m_HardTimesBinding = new RawValueBinding(Mod.Id, "hardTimes", WriteHardTimes);
             AddBinding(m_HardTimesBinding);
             m_ValueBindings.Add(m_HardTimesBinding);
@@ -214,11 +219,34 @@ namespace SolarpunkMod.Info
                 ? Math.Min(1f, m_ElectricityStatisticsSystem.batteryCapacity / (consumption * StorageHoursTarget))
                 : 0f;
             var coolHomesShare = m_HeatIslandSystem.ResidentCount > 0 ? 1f - m_HeatIslandSystem.HotResidentShare : 0f;
-            m_ScoreBinding.Update(CarFreeWeight * carFreeShare
-                + SmallDeliveryWeight * smallDeliveryShare
-                + RenewableWeight * m_RenewableElectricityShareBinding.value
-                + StorageWeight * storageShare
-                + CoolHomesWeight * coolHomesShare);
+            m_ScoreParts[0] = ("SCORE_PART_CAR_FREE", CarFreeWeight, carFreeShare);
+            m_ScoreParts[1] = ("SCORE_PART_SMALL_DELIVERY", SmallDeliveryWeight, smallDeliveryShare);
+            m_ScoreParts[2] = ("SCORE_PART_RENEWABLE", RenewableWeight, m_RenewableElectricityShareBinding.value);
+            m_ScoreParts[3] = ("SCORE_PART_STORAGE", StorageWeight, storageShare);
+            m_ScoreParts[4] = ("SCORE_PART_COOL_HOMES", CoolHomesWeight, coolHomesShare);
+            var score = 0f;
+            foreach (var part in m_ScoreParts)
+                score += part.Weight * part.Share;
+            m_ScoreBinding.Update(score);
+            m_ScorePartsBinding.Update();
+        }
+
+        /// <summary>The score's shares, each with its locale key, weight and value (0 to 1), in the score's order.</summary>
+        private void WriteScoreParts(IJsonWriter writer)
+        {
+            writer.ArrayBegin(m_ScoreParts.Length);
+            foreach (var part in m_ScoreParts)
+            {
+                writer.TypeBegin("ScorePart");
+                writer.PropertyName("key");
+                writer.Write(part.Key ?? "");
+                writer.PropertyName("weight");
+                writer.Write(part.Weight);
+                writer.PropertyName("share");
+                writer.Write(part.Share);
+                writer.TypeEnd();
+            }
+            writer.ArrayEnd();
         }
 
         /// <summary>The hard times on now (EnergyHardshipSystem): the plant down by name, drought, windless night.</summary>

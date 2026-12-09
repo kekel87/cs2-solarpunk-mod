@@ -23,7 +23,7 @@ parts, chacune à 1 au mieux.
 ## Étapes
 
 - [x] 1. Score à 4 parts dans le panneau de ville, textes FR/EN
-- [ ] 2. Parts suivantes quand leurs modules existeront : déchets par rail, chaleur, verdure
+- [~] 2. Parts suivantes : chaleur faite (logements hors îlot de chaleur, 15 %) ; déchets par rail pas retenu
 - [~] 3. Scénario « transformer une ville » (objectifs de score par palier)
 
 ## Suivi
@@ -37,4 +37,10 @@ parts, chacune à 1 au mieux.
   (dès 25 %), ville verte (dès 50 %), ville solarpunk (dès 75 %). Infobulle corrigée (elle disait « moyenne »,
   c'est une pondération 30/30/25/15). Textes FR/EN vérifiés dans le dictionnaire actif ; rendu pas vu. Reste à
   décider avec Michaël : un vrai scénario (sauvegarde de départ, objectifs, récompense) ou seulement les paliers.
+- 09/12 : étape 3, guidage. Choix de Claude : pas de scénario avec récompense, qui demanderait de sauvegarder la
+  progression (contraire à « retirer le mod ne casse rien »). Sous le palier : les 5 parts une à une, puis
+  « {palier suivant} dans N points, meilleur levier : {part} », le levier étant la part au plus grand écart pondéré
+  (poids × (1 − part)). Binding `scoreParts` (clé, poids, part). Vérifié : 0,94 / 0 / 0,88 / 0,55 / 0 juste après
+  chargement (livraisons et chaleur pas encore mesurées). Rendu pas vu (bouton du panneau introuvable à l'aveugle :
+  les boutons en haut à gauche ouvrent Placemaker).
 
