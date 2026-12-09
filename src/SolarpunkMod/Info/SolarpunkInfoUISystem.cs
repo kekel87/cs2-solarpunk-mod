@@ -81,7 +81,7 @@ namespace SolarpunkMod.Info
         private RawValueBinding m_DistrictHeatBinding;
         private NameSystem m_NameSystem;
         private const int DistrictHeatRows = 5;
-        private readonly List<(string Name, float HotShare, int Residents)> m_DistrictHeat = new List<(string, float, int)>();
+        private readonly List<(Entity District, float HotShare, int Residents)> m_DistrictHeat = new List<(Entity, float, int)>();
         private readonly FreeTransitShift m_FreeTransit = new FreeTransitShift();
         private EntityQuery m_TransportLineQuery;
         private readonly ScenarioObjectives m_Scenario = new ScenarioObjectives();
@@ -398,8 +398,13 @@ namespace SolarpunkMod.Info
             m_WalkingShareBinding.Update(total.ShareOf(total.Walking));
             if (m_HasTravellers)
             {
-                m_FreeTransit.Update(AllPassengerLinesFree(), m_CarShareBinding.value, m_BicycleShareBinding.value,
-                    m_PublicTransportShareBinding.value, m_WalkingShareBinding.value);
+                m_FreeTransit.Update(AllPassengerLinesFree(), new FreeTransitShift.ModeShares
+                {
+                    Car = m_CarShareBinding.value,
+                    Bicycle = m_BicycleShareBinding.value,
+                    Transit = m_PublicTransportShareBinding.value,
+                    Walking = m_WalkingShareBinding.value,
+                });
                 m_FreeTransitBinding.Update();
             }
         }
@@ -412,7 +417,7 @@ namespace SolarpunkMod.Info
             {
                 var count = pair.Value;
                 if (count.Residents > 0 && EntityManager.Exists(pair.Key))
-                    m_DistrictHeat.Add((m_NameSystem.GetRenderedLabelName(pair.Key), (float)count.Hot / count.Residents, count.Residents));
+                    m_DistrictHeat.Add((pair.Key, (float)count.Hot / count.Residents, count.Residents));
             }
             m_DistrictHeat.Sort((a, b) => b.HotShare.CompareTo(a.HotShare));
             m_DistrictHeatBinding.Update();
@@ -427,7 +432,7 @@ namespace SolarpunkMod.Info
                 var district = m_DistrictHeat[index];
                 writer.TypeBegin("DistrictHeat");
                 writer.PropertyName("name");
-                writer.Write(district.Name);
+                writer.Write(m_NameSystem.GetRenderedLabelName(district.District));
                 writer.PropertyName("hotShare");
                 writer.Write(district.HotShare);
                 writer.PropertyName("residents");

@@ -42,19 +42,20 @@ tient ce fichier à jour (case cochée = codé, vérifié en jeu, commité).
 - [x] Trame verte et biodiversité.
 
 ### E. Idées avec bâtiments ou véhicules
+Les sept non cochées attendent une décision ou une vérification : plan 031.
 - [ ] Usine embranchée au rail.
 - [ ] Gare de fret où l'on choisit les ressources.
-- [ ] Consigne retournée par le hub.
+- [x] Consigne retournée par le hub.
 - [ ] Sociétés privées de logistique douce.
-- [ ] Chaleur du métro récupérée.
-- [ ] Réseau de froid par l'eau de la rivière.
+- [x] Chaleur du métro récupérée.
+- [x] Réseau de froid par l'eau de la rivière.
 - [ ] Quai voyageurs souterrain, gare mixte autonome.
 - [ ] Métro de marchandises.
 - [ ] Fret fluvial (péniches).
 - [ ] Pods de location sur rail.
 
 ### F. Vérifications restantes
-- [ ] Retrait du mod (politiques actives, embranchement, ligne tram cargo).
+- [x] Retrait du mod (politiques actives, embranchement, ligne tram cargo). Vérifié le 09/12 : partie « Solarpunk retrait 026 » chargée sans le mod, simulation qui tourne, 0 exception.
 - [ ] Tram fret : chargement et déchargement de bout en bout.
 - [ ] Batterie de quartier posée à l'outil.
 

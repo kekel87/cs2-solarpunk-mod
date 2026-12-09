@@ -10,30 +10,25 @@ namespace SolarpunkMod.Info
     /// </summary>
     public sealed class FreeTransitShift
     {
-        private bool m_Free;
-        private float m_BaseCar;
-        private float m_BaseBicycle;
-        private float m_BaseTransit;
-        private float m_BaseWalking;
-        private float m_Car;
-        private float m_Bicycle;
-        private float m_Transit;
-        private float m_Walking;
+        /// <summary>Shares of trips by way of travelling, 0 to 1.</summary>
+        public struct ModeShares
+        {
+            public float Car;
+            public float Bicycle;
+            public float Transit;
+            public float Walking;
+        }
 
-        public void Update(bool allLinesFree, float car, float bicycle, float transit, float walking)
+        private bool m_Free;
+        private ModeShares m_Base;
+        private ModeShares m_Current;
+
+        public void Update(bool allLinesFree, ModeShares shares)
         {
             if (allLinesFree && !m_Free)
-            {
-                m_BaseCar = car;
-                m_BaseBicycle = bicycle;
-                m_BaseTransit = transit;
-                m_BaseWalking = walking;
-            }
+                m_Base = shares;
             m_Free = allLinesFree;
-            m_Car = car;
-            m_Bicycle = bicycle;
-            m_Transit = transit;
-            m_Walking = walking;
+            m_Current = shares;
         }
 
         public void Write(IJsonWriter writer)
@@ -42,13 +37,13 @@ namespace SolarpunkMod.Info
             writer.PropertyName("free");
             writer.Write(m_Free);
             writer.PropertyName("transit");
-            writer.Write(m_Transit - m_BaseTransit);
+            writer.Write(m_Current.Transit - m_Base.Transit);
             writer.PropertyName("car");
-            writer.Write(m_Car - m_BaseCar);
+            writer.Write(m_Current.Car - m_Base.Car);
             writer.PropertyName("bicycle");
-            writer.Write(m_Bicycle - m_BaseBicycle);
+            writer.Write(m_Current.Bicycle - m_Base.Bicycle);
             writer.PropertyName("walking");
-            writer.Write(m_Walking - m_BaseWalking);
+            writer.Write(m_Current.Walking - m_Base.Walking);
             writer.TypeEnd();
         }
     }

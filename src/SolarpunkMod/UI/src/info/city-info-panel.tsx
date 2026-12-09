@@ -95,12 +95,12 @@ const StormwaterSection = () => {
   );
 };
 
-/** Urban heat (plan 026): residents in a heat island, and the heatwave warning while one is on. */
 /** A district's residents in heat islands, written by SolarpunkInfoUISystem.WriteDistrictHeat. */
 type DistrictHeat = { name: string; hotShare: number; residents: number };
 
 const districtHeat = bindValue<DistrictHeat[]>(mod.id, "districtHeat", []);
 
+/** Urban heat (plan 026): residents in a heat island, the hottest districts, and the heatwave warning while one is on. */
 const HeatSection = () => {
   const infoText = useInfoText();
   const heatwave = useValue(bindings.heatwave);

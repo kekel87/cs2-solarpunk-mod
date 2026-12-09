@@ -203,7 +203,7 @@ namespace SolarpunkMod.Hub
 
             using var carFreeDistricts = m_CarFreePolicySystem.GetActiveDistricts(Allocator.Temp);
             // By day, the shops of night-delivery districts wait for the night (they ask again later).
-            using var dayQuietDistricts = Policies.NightDeliveryPolicySystem.IsNight(m_TimeSystem.normalizedTime)
+            using var dayQuietDistricts = Policies.TimedStreetClosures.IsNight(m_TimeSystem.normalizedTime)
                 ? new NativeHashSet<Entity>(0, Allocator.Temp)
                 : m_NightDeliveryPolicySystem.GetActiveDistricts(Allocator.Temp);
             using var buyers = m_BuyerQuery.ToEntityArray(Allocator.Temp);

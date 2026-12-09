@@ -14,9 +14,6 @@ namespace SolarpunkMod.Policies
 
         // Balancing (Claude, 09/12/2026, to review).
         public const float NoiseSensitivityChange = -0.2f;
-        // Night: from 22:00 to 6:00, as shares of the day.
-        public const float NightStart = 22f / 24f;
-        public const float NightEnd = 6f / 24f;
 
         protected override string Name => PolicyName;
         protected override PolicyCategory Category => PolicyCategory.Traffic;
@@ -26,7 +23,5 @@ namespace SolarpunkMod.Policies
         {
             Modifier(DistrictModifierType.NoiseSensitivity, ModifierValueMode.Relative, NoiseSensitivityChange),
         };
-
-        public static bool IsNight(float timeOfDay) => timeOfDay >= NightStart || timeOfDay < NightEnd;
     }
 }

@@ -1,6 +1,6 @@
 namespace SolarpunkMod.Policies
 {
-    /// <summary>When the timed street policies close their streets: school streets and the ciclovía.</summary>
+    /// <summary>The time windows of the timed policies: school streets, the ciclovía and night deliveries.</summary>
     internal static class TimedStreetClosures
     {
         // Drop-off 7:30-9:00 and pick-up 15:30-17:00, as shares of the day.
@@ -12,6 +12,12 @@ namespace SolarpunkMod.Policies
         public const int CicloviaDayInterval = 7;
         private const float CicloviaStart = 8f / 24f;
         private const float CicloviaEnd = 14f / 24f;
+
+        // Night deliveries: 22:00 to 6:00.
+        private const float NightStart = 22f / 24f;
+        private const float NightEnd = 6f / 24f;
+
+        public static bool IsNight(float timeOfDay) => timeOfDay >= NightStart || timeOfDay < NightEnd;
 
         public static bool IsSchoolRun(float timeOfDay) =>
             (timeOfDay >= MorningStart && timeOfDay < MorningEnd) || (timeOfDay >= AfternoonStart && timeOfDay < AfternoonEnd);
