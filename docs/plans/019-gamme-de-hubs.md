@@ -98,7 +98,7 @@ même lot.
   - Import par eval en éditeur (`AssetImportPanel.ImportAssets`, comme au lot A3). Si l'import échoue, le relais
     passe au plan 020.
   - Critère : posé en jeu ; un commerce à moins de 600 m y achète.
-- [ ] **6. Textes FR / EN** (`LocalHubLocale`) pour toutes les nouvelles tailles et extensions.
+- [x] **6. Textes FR / EN** (`LocalHubLocale`) pour toutes les nouvelles tailles et extensions.
 - [ ] **7. Retrait du mod** : partie avec hub souterrain, accès souterrain raccordé et quai bus, chargée sans le
   mod, 5 minutes en vitesse 3, sans erreur ni plantage.
 
@@ -161,3 +161,5 @@ même lot.
   `controlOverWorld` vrai et l'aperçu de l'outil s'affiche. Mais si quelqu'un se sert du PC, l'OS remet le focus à
   faux et l'interface (cohtml) remet `mouseOverUI` à vrai sur le clic, donc le clic simulé ne s'applique pas. À
   refaire PC libre, ou en recette.
+- 09/12 : étape 6. Vérifié en jeu dans le dictionnaire actif : nom et description présents pour les 4 tailles, quais
+  bus, accès souterrains, quais fret et les 4 extensions (composteur, ressourcerie, points d'apport, toit productif).
