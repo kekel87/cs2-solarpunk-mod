@@ -42,7 +42,8 @@ updated: 2026-12-09
   Critère : `UV_CHECK` à 0, import sans erreur.
 - [~] **5. Habillage** : les quais de surface (plan 015, étape 1) reçoivent le kit en sous-objets, répétés le
   long de la voie. Critère : vu en jeu, pas de collision avec la voie.
-- [ ] **6. Textes FR / EN**, **valeurs** relues par `game-designer`.
+- [x] **6. Textes FR / EN**, **valeurs** relues par `game-designer`. (09/12 : textes des trois quais dans
+  `StationPlatformLocale` ; valeurs gardées par la revue : entretien à 1/15 du coût, prix plat par taille à revoir plus tard.)
 - [ ] **7. Retrait du mod** avec quais posés et lignes actives : la partie se charge, 5 min sans erreur.
 
 ## Noms de prefabs (identifiants de sauvegarde : ne plus les renommer)

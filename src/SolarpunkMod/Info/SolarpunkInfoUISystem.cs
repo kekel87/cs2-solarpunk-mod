@@ -65,6 +65,9 @@ namespace SolarpunkMod.Info
         private ValueBinding<int> m_HubShopsWaitedBinding;
         private ValueBinding<int> m_ShortHubCountBinding;
         private RawValueBinding m_EnergyHistoryBinding;
+        private RawValueBinding m_HardTimesBinding;
+        private EnergyHardshipSystem m_EnergyHardshipSystem;
+        private Game.UI.NameSystem m_NameSystem;
         private ValueBinding<float> m_ScoreBinding;
         private Game.Simulation.ElectricityStatisticsSystem m_ElectricityStatisticsSystem;
 
@@ -112,6 +115,8 @@ namespace SolarpunkMod.Info
             m_TravelModeClassifier = new TravelModeClassifier(this);
             m_HubSaleSystem = World.GetOrCreateSystemManaged<HubSaleSystem>();
             m_EnergyHistorySystem = World.GetOrCreateSystemManaged<EnergyHistorySystem>();
+            m_EnergyHardshipSystem = World.GetOrCreateSystemManaged<EnergyHardshipSystem>();
+            m_NameSystem = World.GetOrCreateSystemManaged<Game.UI.NameSystem>();
             m_ElectricityStatisticsSystem = World.GetOrCreateSystemManaged<Game.Simulation.ElectricityStatisticsSystem>();
             m_LayoutLookup = GetBufferLookup<LayoutElement>(true);
             m_ResourcesLookup = GetBufferLookup<Resources>(true);
@@ -136,6 +141,9 @@ namespace SolarpunkMod.Info
             m_EnergyHistoryBinding = new RawValueBinding(Mod.Id, "energyHistory", WriteEnergyHistory);
             AddBinding(m_EnergyHistoryBinding);
             m_ValueBindings.Add(m_EnergyHistoryBinding);
+            m_HardTimesBinding = new RawValueBinding(Mod.Id, "hardTimes", WriteHardTimes);
+            AddBinding(m_HardTimesBinding);
+            m_ValueBindings.Add(m_HardTimesBinding);
         }
 
         protected override void OnUpdate()
@@ -165,6 +173,7 @@ namespace SolarpunkMod.Info
             m_RenewableElectricityShareBinding.Update(Share(SumCapacity(m_RenewableElectricityProducerQuery), SumCapacity(m_ElectricityProducerQuery)));
             UpdateHubs();
             m_EnergyHistoryBinding.Update();
+            m_HardTimesBinding.Update();
             UpdateScore(deliveryVehicles);
         }
 
@@ -193,6 +202,20 @@ namespace SolarpunkMod.Info
                 + SmallDeliveryWeight * smallDeliveryShare
                 + RenewableWeight * m_RenewableElectricityShareBinding.value
                 + StorageWeight * storageShare);
+        }
+
+        /// <summary>The hard times on now (EnergyHardshipSystem): the plant down by name, drought, windless night.</summary>
+        private void WriteHardTimes(IJsonWriter writer)
+        {
+            var plant = m_EnergyHardshipSystem.TrippedPlant;
+            writer.TypeBegin("HardTimes");
+            writer.PropertyName("outagePlant");
+            writer.Write(plant != Entity.Null && EntityManager.Exists(plant) ? m_NameSystem.GetRenderedLabelName(plant) : "");
+            writer.PropertyName("drought");
+            writer.Write(m_EnergyHardshipSystem.DroughtOn);
+            writer.PropertyName("windless");
+            writer.Write(m_EnergyHardshipSystem.WindlessOn);
+            writer.TypeEnd();
         }
 
         /// <summary>The last game day of electricity, oldest reading first, as the game's electricity info view gives it.</summary>

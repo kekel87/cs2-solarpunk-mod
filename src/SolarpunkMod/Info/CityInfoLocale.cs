@@ -82,6 +82,10 @@ namespace SolarpunkMod.Info
             ["ENERGY_PRODUCTION"] = "Production",
             ["ENERGY_CONSUMPTION"] = "Consumption",
             ["ENERGY_STORAGE"] = "Storage charge",
+            ["HARD_TIMES_OUTAGE"] = "Plant down: {PLANT}",
+            ["HARD_TIMES_DROUGHT"] = "Drought: dams at half output",
+            ["HARD_TIMES_WINDLESS"] = "Windless night: wind turbines stopped",
+            ["HARD_TIMES_TOOLTIP"] = "A hard time the storages are there for. Each one can be switched off in the mod's options.",
         };
 
         private static readonly Dictionary<string, string> French = new Dictionary<string, string>
@@ -140,6 +144,10 @@ namespace SolarpunkMod.Info
             ["ENERGY_PRODUCTION"] = "Production",
             ["ENERGY_CONSUMPTION"] = "Consommation",
             ["ENERGY_STORAGE"] = "Charge des stockages",
+            ["HARD_TIMES_OUTAGE"] = "Centrale en panne : {PLANT}",
+            ["HARD_TIMES_DROUGHT"] = "Sécheresse : barrages à moitié",
+            ["HARD_TIMES_WINDLESS"] = "Nuit sans vent : éoliennes à l'arrêt",
+            ["HARD_TIMES_TOOLTIP"] = "Un coup dur, ce pour quoi les stockages existent. Chacun se désactive dans les options du mod.",
         };
     }
 }

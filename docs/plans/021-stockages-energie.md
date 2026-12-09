@@ -39,7 +39,7 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
 - [x] 1. Les 7 stockages, clones de la batterie de secours, textes FR/EN, menu Électricité
 - [x] 2. Sels fondus, amélioration des centrales solaires (`ServiceUpgrade` + `Battery`, combinés par le jeu)
 - [~] 3. Modèles propres (aujourd'hui : le modèle vanilla de la batterie de secours pour les 7)
-- [~] 4. Coups durs désactivables dans les options : panne aléatoire de centrale, sécheresse des barrages, nuit sans vent
+- [x] 4. Coups durs désactivables dans les options : panne aléatoire de centrale, sécheresse des barrages, nuit sans vent
 - [x] 5. Batteries des bus et trams au dépôt (9e stockage)
 - [x] 6. Panneau production / consommation / stockage sur 24 h
 - [ ] 7. Retrait du mod : un stockage posé devient un objet manquant
@@ -101,4 +101,9 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
   qu'alimenter le dépôt (îlot, flux −2 267). L'amélioration porte donc un marqueur basse tension de la batterie de
   secours, 1 m à l'intérieur de l'avant du terrain de chaque hôte (côté rue). Vérifié en jeu : dépôt posé et amélioré
   avec les vrais outils, raccordé, flux +337 251, stock 34 M → 97,7 M en 60 s à vitesse 8.
+- 09/12 : **étape 4 finie : le joueur est prévenu**. La section « Électricité, dernières 24 h » du panneau de ville
+  affiche une ligne d'alerte par coup dur en cours (« Centrale en panne : <nom> », « Sécheresse : barrages à
+  moitié », « Nuit sans vent : éoliennes à l'arrêt »), liaison `hardTimes`. Vérifié par le débogueur (panne et
+  sécheresse forcées) : centrale « Centrale photovoltaïque » à capacité 0, sécheresse vraie, textes FR présents.
+  Rendu du panneau pas vu (son bouton n'est pas identifiable sans infobulle) : à voir en recette.
 

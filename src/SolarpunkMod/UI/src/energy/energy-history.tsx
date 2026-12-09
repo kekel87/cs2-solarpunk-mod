@@ -11,6 +11,29 @@ type EnergyReading = { production: number; consumption: number; batteryCharge: n
 
 const energyHistory = bindValue<EnergyReading[]>(mod.id, "energyHistory", []);
 
+/** The hard times on now, written by SolarpunkInfoUISystem.WriteHardTimes. */
+type HardTimes = { outagePlant: string; drought: boolean; windless: boolean };
+
+const hardTimes = bindValue<HardTimes>(mod.id, "hardTimes", { outagePlant: "", drought: false, windless: false });
+
+/** One warning row per hard time on now, nothing when all is calm. */
+const HardTimesRows = () => {
+  const infoText = useInfoText();
+  const { outagePlant, drought, windless } = useValue(hardTimes);
+  const warnings = [
+    outagePlant ? (infoText("HARD_TIMES_OUTAGE") ?? "").replace("{PLANT}", outagePlant) : null,
+    drought ? infoText("HARD_TIMES_DROUGHT") : null,
+    windless ? infoText("HARD_TIMES_WINDLESS") : null,
+  ].filter((warning): warning is string => !!warning);
+  return (
+    <>
+      {warnings.map((warning) => (
+        <PanelSectionRow key={warning} subRow left={<span className={styles.warning}>{warning}</span>} tooltip={infoText("HARD_TIMES_TOOLTIP")} />
+      ))}
+    </>
+  );
+};
+
 const Bars = ({ values, max, className }: { values: number[]; max: number; className: string }) => (
   <div className={`${styles.history} ${className}`}>
     {values.map((value, index) => (
@@ -38,6 +61,7 @@ export const EnergyHistorySection = () => {
   return (
     <PanelSection tooltip={infoText("ENERGY_24H_TOOLTIP")}>
       <PanelSectionRow uppercase left={infoText("ENERGY_24H")} />
+      <HardTimesRows />
       <PanelSectionRow subRow left={infoText("ENERGY_PRODUCTION")} right={<Power value={last.production} />} />
       <Bars values={hours.map((hour) => hour.production)} max={powerMax} className={styles.production} />
       <PanelSectionRow subRow left={infoText("ENERGY_CONSUMPTION")} right={<Power value={last.consumption} />} />

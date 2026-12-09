@@ -51,6 +51,14 @@ namespace SolarpunkMod.Energy
         private uint m_WindlessStart;
         private uint m_WindlessEnd;
 
+        /// <summary>The plant down now, or Entity.Null; read by the city panel.</summary>
+        public Entity TrippedPlant => Mod.Settings.EnergyPlantOutage ? m_TrippedPlant : Entity.Null;
+
+        public bool DroughtOn => m_SimulationSystem.frameIndex < m_DroughtEnd && Mod.Settings.EnergyDrought;
+
+        public bool WindlessOn => m_SimulationSystem.frameIndex >= m_WindlessStart && m_SimulationSystem.frameIndex < m_WindlessEnd
+            && Mod.Settings.EnergyWindlessNight;
+
         public override int GetUpdateInterval(SystemUpdatePhase phase) => 128;
 
         public override int GetUpdateOffset(SystemUpdatePhase phase) => 0;
@@ -101,9 +109,9 @@ namespace SolarpunkMod.Energy
                 Mod.Log.Info($"Hard times: power plant {m_TrippedPlant.Index} back in service");
                 m_TrippedPlant = Entity.Null;
             }
-            var droughtOn = frame < m_DroughtEnd && Mod.Settings.EnergyDrought;
-            var windlessOn = frame >= m_WindlessStart && frame < m_WindlessEnd && Mod.Settings.EnergyWindlessNight;
-            var outageOn = m_TrippedPlant != Entity.Null && Mod.Settings.EnergyPlantOutage;
+            var droughtOn = DroughtOn;
+            var windlessOn = WindlessOn;
+            var outageOn = TrippedPlant != Entity.Null;
             if (!droughtOn && !windlessOn && !outageOn)
                 return;
 
