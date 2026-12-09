@@ -28,9 +28,8 @@ namespace SolarpunkMod.Hub
     {
         public const string CategoryName = "SolarpunkCategory";
 
-        private const string HubIcon = "Media/Game/Icons/DeliveryVan.svg";
-        private const string FreightQuayIcon = "Media/Game/Icons/CargoTrain.svg";
-        private const string RoadAccessIcon = "Media/Game/Icons/DeliveryVan.svg";
+        private static readonly string FreightQuayIcon = ModIcons.Path("SolarpunkFreightQuay");
+        private static readonly string RoadAccessIcon = ModIcons.Path("SolarpunkHubRoadAccess");
         private const string BusQuayIcon = "Media/Game/Icons/BusStop.svg";
         private const uint BusQuayCost = 5000;
         private const int BusQuayUpkeep = 300;
@@ -60,7 +59,7 @@ namespace SolarpunkMod.Hub
         // Balancing (game-designer, 08/12/2026): a short tunnel and a loading bay, 80 % of a surface quay.
         private const uint RoadAccessCost = 20000;
         private const int RoadAccessUpkeep = 1500;
-        private const string CategoryIcon = "Media/Game/Icons/Trees.svg";
+        private static readonly string CategoryIcon = ModIcons.Path("SolarpunkHubCategory");
         // Experience for placing one of our buildings, as a small vanilla service building.
         private const int XPReward = 120;
 
@@ -351,7 +350,8 @@ namespace SolarpunkMod.Hub
 
             var uiObject = hub.AddComponent<UIObject>();
             uiObject.m_Group = category;
-            uiObject.m_Icon = HubIcon;
+            // Each size its own icon, named after its prefab.
+            uiObject.m_Icon = ModIcons.Path(size.PrefabName);
             Mod.Log.Info($"Local Hub: {size.PrefabName} built on {size.ModelName}, components: {string.Join(", ", hub.components.Select(component => component.GetType().Name))}");
             return hub;
         }

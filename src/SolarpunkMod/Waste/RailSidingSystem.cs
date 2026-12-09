@@ -32,7 +32,7 @@ namespace SolarpunkMod.Waste
         // Above the host's own garbage (game-designer, plan 013): it exports past 0.8 × limit, which its trucks must not reach,
         // and imports below 0.5 × limit, above the hub's import threshold, so garbage flows hub → facility.
         private const int SidingStorageLimit = 150000;
-        private const string RailSidingIcon = "Media/Game/Icons/CargoTrain.svg";
+        private static readonly string RailSidingIcon = ModIcons.Path("SolarpunkRailSiding");
         // Behind the lot (a building's street side is +z), and past it on both sides so the player can connect the track.
         private const float TrackDistanceBehindLot = 6f;
         private const float LotCellSize = 8f;

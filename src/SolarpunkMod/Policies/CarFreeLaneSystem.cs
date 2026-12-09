@@ -40,6 +40,7 @@ namespace SolarpunkMod.Policies
         private EntityQuery m_AllLaneQuery;
         private EntityQuery m_ChangedLaneQuery;
         private EntityQuery m_PolicyEventQuery;
+        private EntityQuery m_TimeDataQuery;
         private bool m_Loaded;
 
         /// <summary>Lanes flagged this frame, for CarFreeLaneRestoreSystem.</summary>
@@ -67,6 +68,7 @@ namespace SolarpunkMod.Policies
                 None = new[] { ComponentType.ReadOnly<SlaveLane>(), ComponentType.ReadOnly<Deleted>(), ComponentType.ReadOnly<Temp>() },
             });
             m_PolicyEventQuery = GetEntityQuery(ComponentType.ReadOnly<Event>(), ComponentType.ReadOnly<Modify>());
+            m_TimeDataQuery = GetEntityQuery(ComponentType.ReadOnly<TimeData>());
             FlaggedLanes = new NativeList<Entity>(64, Allocator.Persistent);
         }
 
@@ -88,7 +90,9 @@ namespace SolarpunkMod.Policies
             m_Loaded = false;
             var timeOfDay = m_TimeSystem.normalizedTime;
             var schoolRun = TimedStreetClosures.IsSchoolRun(timeOfDay);
-            var ciclovia = TimedStreetClosures.IsCiclovia((int)(m_SimulationSystem.frameIndex / TimeSystem.kTicksPerDay), timeOfDay);
+            // The game's own day count, which turns at midnight like normalizedTime: a closure never straddles two days.
+            var ciclovia = !m_TimeDataQuery.IsEmpty
+                && TimedStreetClosures.IsCiclovia(TimeSystem.GetDay(m_SimulationSystem.frameIndex, m_TimeDataQuery.GetSingleton<TimeData>()), timeOfDay);
             using (var toggled = ToggledDistricts())
             {
                 if (schoolRun != m_SchoolRun)
@@ -152,8 +156,14 @@ namespace SolarpunkMod.Policies
         /// <summary>The road edges the schools of school-street districts stand on.</summary>
         private NativeHashSet<Entity> SchoolStreets()
         {
-            var streets = new NativeHashSet<Entity>(8, Allocator.Temp);
             using var districts = m_SchoolStreetPolicy.GetActiveDistricts(Allocator.Temp);
+            return SchoolStreetsOf(districts);
+        }
+
+        /// <summary>The road edges the schools of these districts stand on.</summary>
+        private NativeHashSet<Entity> SchoolStreetsOf(NativeHashSet<Entity> districts)
+        {
+            var streets = new NativeHashSet<Entity>(8, Allocator.Temp);
             if (districts.IsEmpty)
                 return streets;
             using var buildings = m_SchoolQuery.ToComponentDataArray<Building>(Allocator.Temp);
@@ -169,14 +179,19 @@ namespace SolarpunkMod.Policies
         private bool IsSchoolStreet(Entity lane, NativeHashSet<Entity> schoolStreets) =>
             !schoolStreets.IsEmpty && schoolStreets.Contains(EntityManager.GetComponentData<Owner>(lane).m_Owner) && TryGetBorder(lane, out _);
 
-        /// <summary>Hands the toggled districts' lanes to the pathfinder again, so their rule follows the policy.</summary>
+        /// <summary>
+        /// Hands the toggled districts' lanes to the pathfinder again, so their rule follows the policy, with
+        /// their schools' streets: a school's street may border other districts on both sides.
+        /// </summary>
         private void MarkDistrictLanes(NativeHashSet<Entity> districts)
         {
             using var lanes = m_AllLaneQuery.ToEntityArray(Allocator.Temp);
             using var marked = new NativeList<Entity>(lanes.Length, Allocator.Temp);
+            using var schoolStreets = SchoolStreetsOf(districts);
             foreach (var lane in lanes)
             {
-                if (TryGetBorder(lane, out var border) && (districts.Contains(border.m_Left) || districts.Contains(border.m_Right)))
+                if ((TryGetBorder(lane, out var border) && (districts.Contains(border.m_Left) || districts.Contains(border.m_Right)))
+                    || schoolStreets.Contains(EntityManager.GetComponentData<Owner>(lane).m_Owner))
                     marked.Add(lane);
             }
             EntityManager.AddComponent<PathfindUpdated>(marked.AsArray());

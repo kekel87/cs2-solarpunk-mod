@@ -22,7 +22,7 @@ namespace SolarpunkMod.Hub
     /// </summary>
     public partial class UrbanFarmSystem : GameSystemBase
     {
-        public const string Icon = "Media/Game/Resources/Vegetables.svg";
+        public static readonly string Icon = ModIcons.Path(VerticalFarmName);
 
         // Balancing (Claude, 09/12/2026, to review): five storeys of growing racks.
         public const string VerticalFarmName = "SolarpunkVerticalFarm";

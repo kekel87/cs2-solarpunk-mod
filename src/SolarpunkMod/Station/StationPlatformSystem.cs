@@ -32,7 +32,7 @@ namespace SolarpunkMod.Station
         private const string PassengerStopName = "Integrated Passenger Train Stop";
         private const uint PassengerQuayCostPerMetre = 195;
         private const int PassengerQuayUpkeep = 3000;
-        private const string PassengerQuayIcon = "Media/Game/Icons/TrainStop.svg";
+        private static readonly string PassengerQuayIcon = ModIcons.Path("SolarpunkPassengerQuay");
         // Beyond the freight quay's track and docks, so both fit together.
         private const float PassengerTrackDistanceBehindLot = 16f;
         // Michaël, 09/12: travellers walk from the station's front to the quay behind it, along a path
@@ -44,7 +44,8 @@ namespace SolarpunkMod.Station
         // Balancing: priced by the metre of track (the old prices over 232 m); the station quays carry a storage.
         private const uint FreightQuayCostPerMetre = 260;
         private const int FreightQuayUpkeep = 4000;
-        private const string FreightQuayIcon = "Media/Game/Icons/CargoTrain.svg";
+        private static readonly string FreightQuayIcon = ModIcons.Path("SolarpunkFreightQuay");
+        private static readonly string UndergroundFreightQuayIcon = ModIcons.Path("SolarpunkUndergroundFreightQuay");
         private const float TrackDistanceBehindLot = 6f;
         private const float LotCellSize = 8f;
 
@@ -104,7 +105,7 @@ namespace SolarpunkMod.Station
 
                 var undergroundQuay = RailQuayBuilder.Build(terminal, terminalTracks,
                     $"{UndergroundFreightQuayName}{lotSize.Key.m_LotWidth}x{lotSize.Key.m_LotDepth}", lotSize.ToArray(),
-                    RailQuayBuilder.CostOf(trackHalfLength, UndergroundFreightQuayCostPerMetre), UndergroundFreightQuayUpkeep, 0f, trackHalfLength, FreightQuayIcon, UndergroundTrackDepth);
+                    RailQuayBuilder.CostOf(trackHalfLength, UndergroundFreightQuayCostPerMetre), UndergroundFreightQuayUpkeep, 0f, trackHalfLength, UndergroundFreightQuayIcon, UndergroundTrackDepth);
                 if (undergroundQuay != null)
                     built.Add(WithStorage(undergroundQuay, terminal));
             }

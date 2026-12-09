@@ -15,7 +15,7 @@ namespace SolarpunkMod.Policies
 
         protected override string Name => PolicyName;
         protected override PolicyCategory Category => PolicyCategory.Traffic;
-        protected override string Icon => "Media/Game/Policies/ParkingFee.svg";
+        protected override string Icon => ModIcons.Path(PolicyName);
 
         protected override DistrictModifierInfo[] Modifiers => new[]
         {

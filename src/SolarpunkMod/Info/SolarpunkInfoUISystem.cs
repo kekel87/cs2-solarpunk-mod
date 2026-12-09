@@ -49,6 +49,9 @@ namespace SolarpunkMod.Info
         private EntityQuery m_CargoTrainQuery;
         private EntityQuery m_ElectricityProducerQuery;
         private EntityQuery m_RenewableElectricityProducerQuery;
+        private EntityQuery m_OtherElectricityProducerQuery;
+        private RiverCoolingSystem m_RiverCoolingSystem;
+        private Game.Prefabs.PrefabSystem m_PrefabSystem;
 
         private TravelModeClassifier m_TravelModeClassifier;
         private HubSaleSystem m_HubSaleSystem;
@@ -104,6 +107,13 @@ namespace SolarpunkMod.Info
 
         /// <summary>The solarpunk score from the last update, 0 to 1 (0 until the first one).</summary>
         public float Score => m_ScoreBinding.value;
+
+        /// <summary>
+        /// True once the score has a full window of samples from the loaded city: before that, it is 0 or
+        /// still diluted by an empty window, and must not pay a reward (ScoreRewardSystem).
+        /// </summary>
+        public bool ScoreSettled => m_ScoreMeasuresSinceLoad >= ModalShareSampleCount;
+        private int m_ScoreMeasuresSinceLoad;
         private Game.Simulation.ElectricityStatisticsSystem m_ElectricityStatisticsSystem;
 
         private BufferLookup<LayoutElement> m_LayoutLookup;
@@ -147,6 +157,12 @@ namespace SolarpunkMod.Info
             m_RenewableElectricityProducerQuery = LiveQuery(
                 ComponentType.ReadOnly<ElectricityProducer>(),
                 ComponentType.ReadOnly<RenewableElectricityProduction>());
+            m_OtherElectricityProducerQuery = LiveQuery(
+                ComponentType.ReadOnly<ElectricityProducer>(),
+                ComponentType.ReadOnly<Game.Prefabs.PrefabRef>(),
+                ComponentType.Exclude<RenewableElectricityProduction>());
+            m_RiverCoolingSystem = World.GetOrCreateSystemManaged<RiverCoolingSystem>();
+            m_PrefabSystem = World.GetOrCreateSystemManaged<Game.Prefabs.PrefabSystem>();
 
             m_TravelModeClassifier = new TravelModeClassifier(this);
             m_HubSaleSystem = World.GetOrCreateSystemManaged<HubSaleSystem>();
@@ -210,6 +226,21 @@ namespace SolarpunkMod.Info
             m_ValueBindings.Add(m_HardTimesBinding);
         }
 
+        /// <summary>Another city: the samples and the score of the previous one must not carry over.</summary>
+        protected override void OnGameLoaded(Colossal.Serialization.Entities.Context serializationContext)
+        {
+            base.OnGameLoaded(serializationContext);
+            Array.Clear(m_ModalSamples, 0, m_ModalSamples.Length);
+            Array.Clear(m_DeliverySamples, 0, m_DeliverySamples.Length);
+            m_ModalSampleIndex = 0;
+            m_DeliverySampleIndex = 0;
+            m_HasTravellers = false;
+            m_ScoreMeasuresSinceLoad = 0;
+            m_ScoreBinding.Update(0f);
+            m_FreeTransit.Reset();
+            m_UpdateState.ForceUpdate();
+        }
+
         protected override void OnUpdate()
         {
             base.OnUpdate();
@@ -230,7 +261,7 @@ namespace SolarpunkMod.Info
             m_SmallDeliveryVehicleCountBinding.Update(deliveryVehicles.SmallVehicles);
             m_GarbageTruckCountBinding.Update(m_GarbageTruckQuery.CalculateEntityCount());
             UpdateCargoTrains();
-            m_RenewableElectricityShareBinding.Update(Share(SumCapacity(m_RenewableElectricityProducerQuery), SumCapacity(m_ElectricityProducerQuery)));
+            m_RenewableElectricityShareBinding.Update(Share(SumCapacity(m_RenewableElectricityProducerQuery) + AmbientHeatCapacity(), SumCapacity(m_ElectricityProducerQuery)));
             UpdateHubs();
             m_EnergyHistoryBinding.Update();
             m_HardTimesBinding.Update();
@@ -280,6 +311,7 @@ namespace SolarpunkMod.Info
             foreach (var part in m_ScoreParts)
                 score += part.Weight * part.Share;
             m_ScoreBinding.Update(score);
+            m_ScoreMeasuresSinceLoad++;
             m_ScorePartsBinding.Update();
             using (var carFreeDistricts = m_CarFreePolicy.GetActiveDistricts(Allocator.Temp))
                 m_Scenario.Update(m_HubCountBinding.value, carFreeDistricts.Count, smallDeliveryShare, carFreeShare,
@@ -537,6 +569,38 @@ namespace SolarpunkMod.Info
                     amount += resource.m_Amount;
             }
             return amount;
+        }
+
+        /// <summary>
+        /// The capacity of our river cooling plants and metro heat recoveries: ambient heat, renewable, though
+        /// no game component marks them so (only the sun, wind and water ones do).
+        /// </summary>
+        private int AmbientHeatCapacity()
+        {
+            var riverCooling = m_RiverCoolingSystem.PrefabEntity;
+            using var producers = m_OtherElectricityProducerQuery.ToEntityArray(Allocator.Temp);
+            var capacity = 0;
+            foreach (var producer in producers)
+            {
+                var producerCapacity = EntityManager.GetComponentData<ElectricityProducer>(producer).m_Capacity;
+                if (riverCooling != Entity.Null && EntityManager.GetComponentData<Game.Prefabs.PrefabRef>(producer).m_Prefab == riverCooling)
+                {
+                    capacity += producerCapacity;
+                    continue;
+                }
+                if (!EntityManager.TryGetBuffer<InstalledUpgrade>(producer, true, out var upgrades))
+                    continue;
+                foreach (var upgrade in upgrades)
+                {
+                    // One upgrade prefab per station: its name is ours followed by the station's.
+                    var upgradePrefab = EntityManager.GetComponentData<Game.Prefabs.PrefabRef>(upgrade.m_Upgrade).m_Prefab;
+                    if (!m_PrefabSystem.GetPrefabName(upgradePrefab).StartsWith(EnergyStorageSystem.MetroHeatRecoveryName, StringComparison.Ordinal))
+                        continue;
+                    capacity += Math.Min(producerCapacity, EnergyStorageSystem.MetroHeatRecoveryPower);
+                    break;
+                }
+            }
+            return capacity;
         }
 
         private static int SumCapacity(EntityQuery producerQuery)

@@ -17,7 +17,7 @@ namespace SolarpunkMod.Climate
     public partial class StormwaterWorksSystem : GameSystemBase
     {
         private const string CategoryName = "SolarpunkStormwaterCategory";
-        private const string CategoryIcon = "Media/Game/Icons/Water.svg";
+        private static readonly string CategoryIcon = ModIcons.Path(CategoryName);
 
         private sealed class Work
         {
@@ -119,13 +119,14 @@ namespace SolarpunkMod.Climate
                     // Stays locked until the score reaches its tier (TutorialSystem.ManualUnlock's way).
                     prefab.Remove<Unlockable>();
                     prefab.AddComponent<ManualUnlockable>();
-                    m_RewardUnlocks.Add((prefab, work.UnlockTier, work.EnglishName, work.FrenchName));
                 }
                 if (!m_PrefabSystem.AddPrefab(prefab))
                 {
                     Mod.Log.Error($"Could not register {work.Name}");
                     continue;
                 }
+                if (work.UnlockTier > 0)
+                    m_RewardUnlocks.Add((prefab, work.UnlockTier, work.EnglishName, work.FrenchName));
                 m_Registered.Add((prefab, work.AbsorbedArea));
                 english[$"Assets.NAME[{work.Name}]"] = work.EnglishName;
                 english[$"Assets.DESCRIPTION[{work.Name}]"] = work.EnglishDescription;

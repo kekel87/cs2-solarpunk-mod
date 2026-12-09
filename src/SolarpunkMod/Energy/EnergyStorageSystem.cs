@@ -22,7 +22,7 @@ namespace SolarpunkMod.Energy
     /// </summary>
     public partial class EnergyStorageSystem : GameSystemBase
     {
-        private const string TemplateName = "EmergencyBatteryStation01";
+        private const string TemplateName = LowVoltageMarker.TemplateName;
         // Battery cabinets, side by side on the front of the host's lot, beside the power marker: vanilla props
         // of the battery station.
         private static readonly string[] CabinetProps = { "CommercialACMachineRoof05", "ElectricalBox01", "CommercialACMachineRoof05" };
@@ -98,7 +98,7 @@ namespace SolarpunkMod.Energy
         private static readonly string[] MetroHeatRecoveryHosts = { "SubwayStation01", "SubwayStation02", "SubwayStation03" };
         public const int MetroHeatRecoveryPower = 15000;
         private const uint MetroHeatRecoveryCost = 25000;
-        private const string MetroHeatRecoveryIcon = "Media/Game/Icons/Heating.svg";
+        private static readonly string MetroHeatRecoveryIcon = ModIcons.Path(MetroHeatRecoveryName);
         private const int MetroHeatRecoveryUpkeep = 1000;
 
         private PrefabSystem m_PrefabSystem;
@@ -159,8 +159,9 @@ namespace SolarpunkMod.Energy
             foreach (var upgrade in MarkedBatteryUpgrades)
                 RegisterMarkedUpgrades(upgrade.name, upgrade.hosts, (BuildingPrefab)template, built,
                     (name, hosts) => CreateBatteryUpgrade(name, hosts, upgrade.power, upgrade.hours, upgrade.cost, upgrade.upkeep, upgrade.icon));
-            RegisterMarkedUpgrades(MetroHeatRecoveryName, MetroHeatRecoveryHosts, (BuildingPrefab)template, built, CreateMetroHeatRecovery);
             OurStorageNames.UnionWith(built);
+            // Not a storage: kept out of OurStorageNames, but named with them.
+            RegisterMarkedUpgrades(MetroHeatRecoveryName, MetroHeatRecoveryHosts, (BuildingPrefab)template, built, CreateMetroHeatRecovery);
             EnergyStorageLocale.Register(built);
             Mod.Log.Info($"Energy storages built on {TemplateName}: {string.Join(", ", built)}");
         }
@@ -225,12 +226,10 @@ namespace SolarpunkMod.Energy
         private void RegisterMarkedUpgrades(string upgradeName, string[] hostNames, BuildingPrefab template, List<string> built,
             System.Func<string, List<BuildingPrefab>, BuildingExtensionPrefab> create)
         {
-            // A building joins the grid only through its own or its upgrades' power line markers
-            // (ElectricityBuildingGraphSystem.FindMarkerNodes): each upgrade brings a low voltage one of the
-            // vanilla battery station, a metre inside the front of its host's lot, by the street, as on our
-            // battery yard. One upgrade per host, as the hosts' lots differ in depth.
-            var lowVoltageMarker = template.GetComponent<ObjectSubNets>()?.m_SubNets
-                .FirstOrDefault(subNet => subNet.m_NetPrefab is PowerLinePrefab && subNet.m_NodeIndex.x == subNet.m_NodeIndex.y && subNet.m_BezierCurve.a.z >= 0f);
+            // Each upgrade brings the battery station's low voltage marker (LowVoltageMarker), a metre inside
+            // the front of its host's lot, by the street, as on our battery yard. One upgrade per host, as the
+            // hosts' lots differ in depth.
+            var lowVoltageMarker = LowVoltageMarker.Find(template);
             if (lowVoltageMarker == null)
             {
                 Mod.Log.Error($"No {upgradeName}: no low voltage marker on {TemplateName}");
@@ -256,17 +255,7 @@ namespace SolarpunkMod.Energy
                 var position = new float3(0f, 0f, host.m_LotDepth * 4f - 1f);
                 if (cabinets.Count > 0)
                     extension.AddComponent<ObjectSubObjects>().m_SubObjects = Cabinets(cabinets, host.m_LotDepth * 4f - CabinetSetback);
-                extension.AddComponent<ObjectSubNets>().m_SubNets = new[]
-                {
-                    new ObjectSubNetInfo
-                    {
-                        m_NetPrefab = lowVoltageMarker.m_NetPrefab,
-                        m_BezierCurve = new Bezier4x3(position, position, position, position),
-                        m_NodeIndex = new int2(0, 0),
-                        m_ParentMesh = lowVoltageMarker.m_ParentMesh,
-                        m_Upgrades = lowVoltageMarker.m_Upgrades,
-                    },
-                };
+                extension.AddComponent<ObjectSubNets>().m_SubNets = new[] { LowVoltageMarker.At(lowVoltageMarker, position, 0) };
                 AddUpgrade(extension, hosts, built);
             }
         }

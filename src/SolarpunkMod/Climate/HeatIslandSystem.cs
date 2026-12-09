@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using Colossal.Entities;
 using Colossal.Serialization.Entities;
@@ -134,6 +134,9 @@ namespace SolarpunkMod.Climate
             HotResidentShare = 0f;
             ResidentCount = 0;
             HeatstrokeCount = 0;
+            GreenCellCount = 0;
+            LargestCorridorCellCount = 0;
+            m_DistrictResidents.Clear();
             m_PassesSinceLog = 0;
         }
 

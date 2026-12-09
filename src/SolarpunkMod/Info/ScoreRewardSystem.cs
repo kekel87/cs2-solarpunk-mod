@@ -31,10 +31,10 @@ namespace SolarpunkMod.Info
         private StormwaterWorksSystem m_WorksSystem;
         private PrefabSystem m_PrefabSystem;
         private CitySystem m_CitySystem;
-        private int m_Tier = -1;
-
-        /// <summary>The tier the city holds, 0 (carbon city) to 3.</summary>
-        public int Tier => m_Tier < 0 ? 0 : m_Tier;
+        // Best tier held since the city was loaded: a score wavering on a threshold is announced once.
+        private int m_BestTier = -1;
+        // The part of a grant smaller than one coin, carried to the next pass.
+        private float m_GrantRemainder;
 
         public override int GetUpdateInterval(SystemUpdatePhase phase) => TimeSystem.kTicksPerDay / PassesPerDay;
 
@@ -51,23 +51,31 @@ namespace SolarpunkMod.Info
         protected override void OnGameLoaded(Colossal.Serialization.Entities.Context serializationContext)
         {
             base.OnGameLoaded(serializationContext);
-            m_Tier = -1;
+            m_BestTier = -1;
+            m_GrantRemainder = 0f;
         }
 
         protected override void OnUpdate()
         {
+            // Until the score has measured the loaded city, it says nothing of it: no grant, no unlock.
+            if (!m_InfoSystem.ScoreSettled)
+                return;
             var score = m_InfoSystem.Score;
             var tier = 0;
             while (tier < TierScores.Length && score >= TierScores[tier])
                 tier++;
             if (tier > 0)
-                CityMoney.Receive(EntityManager, m_CitySystem.City, GrantPerDay[tier - 1] / PassesPerDay);
-            // The score is 0 until the panel's first measures: a loaded city starts from its real tier.
-            if (score <= 0f)
-                return;
-            if (m_Tier >= 0 && tier > m_Tier)
+            {
+                m_GrantRemainder += (float)GrantPerDay[tier - 1] / PassesPerDay;
+                var grant = (int)m_GrantRemainder;
+                m_GrantRemainder -= grant;
+                CityMoney.Receive(EntityManager, m_CitySystem.City, grant);
+            }
+            // The first settled pass reads the tier the loaded city already holds: no notice for it.
+            if (m_BestTier >= 0 && tier > m_BestTier)
                 Announce(tier);
-            m_Tier = tier;
+            if (tier > m_BestTier)
+                m_BestTier = tier;
             Unlock(tier);
         }
 

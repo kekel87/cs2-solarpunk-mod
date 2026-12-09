@@ -31,6 +31,14 @@ namespace SolarpunkMod.Info
             m_Current = shares;
         }
 
+        /// <summary>Forgets the previous city's lines and shares.</summary>
+        public void Reset()
+        {
+            m_Free = false;
+            m_Base = default;
+            m_Current = default;
+        }
+
         public void Write(IJsonWriter writer)
         {
             writer.TypeBegin("FreeTransitShift");

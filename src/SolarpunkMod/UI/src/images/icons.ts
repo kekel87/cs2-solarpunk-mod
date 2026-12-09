@@ -1,5 +1,5 @@
 // The menu icons of the C# prefabs (ModIcons.Path: coui://ui-mods/images/<name>.png), drawn with the local
-// image generator. Imported only so that webpack copies them into the mod's images folder.
+// image generator in the style of the game's own icons. Imported only so that webpack copies them into the mod's images folder.
 import "images/icons/SolarpunkComposter.png";
 import "images/icons/SolarpunkDropOffPoints.png";
 import "images/icons/SolarpunkDepositReturn.png";
@@ -18,3 +18,26 @@ import "images/icons/SolarpunkMoltenSalt.png";
 import "images/icons/SolarpunkPumpedHydro.png";
 import "images/icons/SolarpunkSandBattery.png";
 import "images/icons/SolarpunkSodiumBattery.png";
+import "images/icons/SolarpunkNightDeliveries.png";
+import "images/icons/SolarpunkSchoolStreets.png";
+import "images/icons/SolarpunkCiclovia.png";
+import "images/icons/SolarpunkCarFreeDistrict.png";
+import "images/icons/SolarpunkPermeableStreets.png";
+import "images/icons/SolarpunkStormwaterCategory.png";
+import "images/icons/SolarpunkMetroHeatRecovery.png";
+import "images/icons/SolarpunkRiverCooling.png";
+import "images/icons/SolarpunkLocalHub.png";
+import "images/icons/SolarpunkHubCategory.png";
+import "images/icons/SolarpunkHubRoadAccess.png";
+import "images/icons/SolarpunkFreightQuay.png";
+import "images/icons/SolarpunkUndergroundFreightQuay.png";
+import "images/icons/SolarpunkPassengerQuay.png";
+import "images/icons/SolarpunkRailSiding.png";
+import "images/icons/SolarpunkVerticalFarm.png";
+import "images/icons/SolarpunkProductiveRoofs.png";
+import "images/icons/SolarpunkLocalHubLarge.png";
+import "images/icons/SolarpunkLocalHubRelay.png";
+import "images/icons/SolarpunkLocalHubUnderground.png";
+import "images/icons/SolarpunkSourceSorting.png";
+import "images/icons/SolarpunkBiotopeFactor.png";
+import "images/icons/SolarpunkEndResidentialParking.png";

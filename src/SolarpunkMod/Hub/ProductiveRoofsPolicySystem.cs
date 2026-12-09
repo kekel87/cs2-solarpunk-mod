@@ -20,6 +20,6 @@ namespace SolarpunkMod.Hub
 
         protected override string Name => PolicyName;
         protected override PolicyCategory Category => PolicyCategory.Services;
-        protected override string Icon => "Media/Game/Resources/Vegetables.svg";
+        protected override string Icon => ModIcons.Path(PolicyName);
     }
 }

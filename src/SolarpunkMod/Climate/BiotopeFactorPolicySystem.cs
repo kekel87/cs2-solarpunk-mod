@@ -26,7 +26,7 @@ namespace SolarpunkMod.Climate
 
         protected override string Name => PolicyName;
         protected override PolicyCategory Category => PolicyCategory.Services;
-        protected override string Icon => "Media/Game/Policies/PreferParks.svg";
+        protected override string Icon => ModIcons.Path(PolicyName);
 
         protected override DistrictModifierInfo[] Modifiers => new[]
         {
