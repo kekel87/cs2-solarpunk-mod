@@ -27,8 +27,8 @@ namespace SolarpunkMod.Hub
     /// Small vehicles replace the game's truck: closest, the hub sends the goods on cargo bikes, several
     /// to an order if needed (what they cannot carry is not sold: the shop orders it again later,
     /// smaller and more often); a bit farther, the shop's own van fetches them.
-    /// A shop of the radius whose hub is short of a good it stores waits for it, a game day at most
-    /// (ShouldWait); anything else (no hub in range, goods the hub does not store) is left to the game.
+    /// A shop of the radius whose hub is short of a good it stores waits for it, a game day at most,
+    /// or for good in a car-free district (ShouldWait); anything else (no hub in range, goods the hub does not store) is left to the game.
     /// </summary>
     public partial class HubSaleSystem : GameSystemBase
     {
@@ -37,6 +37,7 @@ namespace SolarpunkMod.Hub
         private const uint WaitForHubFrames = 262144;
 
         private LocalHubBuildingSystem m_BuildingSystem;
+        private Policies.CarFreeDistrictPolicySystem m_CarFreePolicySystem;
         private ResourceSystem m_ResourceSystem;
         private SimulationSystem m_SimulationSystem;
         private HubDeliveryVehicles m_DeliveryVehicles;
@@ -116,6 +117,7 @@ namespace SolarpunkMod.Hub
             m_BuildingSystem = World.GetOrCreateSystemManaged<LocalHubBuildingSystem>();
             m_ResourceSystem = World.GetOrCreateSystemManaged<ResourceSystem>();
             m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
+            m_CarFreePolicySystem = World.GetOrCreateSystemManaged<Policies.CarFreeDistrictPolicySystem>();
             m_DeliveryVehicles = new HubDeliveryVehicles(this);
             m_HubQuery = GetEntityQuery(
                 ComponentType.ReadOnly<Building>(),
@@ -186,6 +188,7 @@ namespace SolarpunkMod.Hub
             var random = new Unity.Mathematics.Random(math.max(1u, m_SimulationSystem.frameIndex));
             var commandBuffer = new EntityCommandBuffer(Allocator.Temp);
 
+            using var carFreeDistricts = m_CarFreePolicySystem.GetCarFreeDistricts(Allocator.Temp);
             using var buyers = m_BuyerQuery.ToEntityArray(Allocator.Temp);
             foreach (var buyer in buyers)
             {
@@ -208,7 +211,9 @@ namespace SolarpunkMod.Hub
                     continue;
                 if (!TryPickHub(resource, request.m_AmountNeeded, shopTransform.m_Position, smallVehicleRadius, out var hub, out var available, out var distance))
                 {
-                    if (EntityManager.HasComponent<CommercialCompany>(buyer) && ShouldWait(resource, shopTransform.m_Position, smallVehicleRadius))
+                    var carFree = EntityManager.TryGetComponent<Game.Areas.CurrentDistrict>(property, out var district)
+                        && carFreeDistricts.Contains(district.m_District);
+                    if (EntityManager.HasComponent<CommercialCompany>(buyer) && ShouldWait(resource, shopTransform.m_Position, smallVehicleRadius, carFree))
                         commandBuffer.RemoveComponent<ResourceBuyer>(buyer);
                     continue;
                 }
@@ -346,9 +351,10 @@ namespace SolarpunkMod.Hub
         /// when the nearest hub storing the good has too little of it. Its request is dropped, as the game
         /// drops one with no seller, and the shop asks again at its own pace. After a game day without a
         /// sale of that good by that hub, the shop buys as the game would: a hub never supplied, or empty
-        /// for a day, no longer holds its shops back.
+        /// for a day, no longer holds its shops back. Plan 023: in a car-free district the shop waits for
+        /// good, no truck comes in.
         /// </summary>
-        private bool ShouldWait(Resource resource, float3 shopPosition, float radius)
+        private bool ShouldWait(Resource resource, float3 shopPosition, float radius, bool carFree)
         {
             var hub = Entity.Null;
             var nearest = radius;
@@ -367,7 +373,7 @@ namespace SolarpunkMod.Hub
             var now = m_SimulationSystem.frameIndex;
             if (!m_ShortSince.TryGetValue((hub, resource), out var since))
                 m_ShortSince[(hub, resource)] = since = now;
-            if (now - since < WaitForHubFrames)
+            if (carFree || now - since < WaitForHubFrames)
             {
                 m_WaitsSinceLog++;
                 Count(hub, HubSaleCount.Kind.ShopWaited);

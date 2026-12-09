@@ -26,7 +26,7 @@ rues au chargement suivant. À l'activation ou la désactivation, les voies du d
 
 - [x] 1. Politique `SolarpunkCarFreeDistrict`, textes FR/EN, voies marquées autour de `LanesModifiedSystem`
 - [ ] 2. Recette : une voiture contourne le district, un bus et un camion poubelle y passent
-- [ ] 3. Livraisons des commerces du district : par le hub et ses vélos-cargo seulement (aujourd'hui les camions
+- [x] 3. Livraisons des commerces du district : par le hub et ses vélos-cargo seulement (aujourd'hui les camions
   évitent le district mais peuvent encore y entrer, la règle est un coût)
 - [ ] 4. Parking-relais en bordure, si faisable
 - [ ] 5. Générateur de quartier sans voiture (design module 5 bis)
@@ -36,3 +36,8 @@ rues au chargement suivant. À l'activation ou la désactivation, les voies du d
 - 08/12 : étape 1. Activée sur un district par l'événement `Modify` : log « 464 lanes handed to the pathfinder
   again ». Point d'arrêt dans `CarFreeLaneRestoreSystem` : 464 voies `PublicOnly` pendant la passe, drapeau retiré
   après (voie 89972 relue sans `PublicOnly`). Effet sur la circulation pas encore observé.
+- 09/12 : étape 3. Choix de Claude : un commerce d'un district sans voiture, dans le rayon d'un hub qui stocke le
+  bien, attend son hub sans limite (au lieu d'un jour) : aucun camion ne vient le livrer. Un bien que le hub ne
+  stocke pas (ou hors rayon) reste au jeu. `HubSaleSystem.ShouldWait` reçoit `carFree` (district du bâtiment via
+  `CurrentDistrict`). Vérifié en jeu : politique activée sur le district du hub 85835, un acheteur du district
+  arrive dans `ShouldWait` avec `carFree = true` (bien non stocké : laissé au jeu).
