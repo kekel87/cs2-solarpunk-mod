@@ -7,7 +7,17 @@
 	<ShortDescription Value="A car-free, climate-aware city: freight by rail, cargo trams, garbage trains." />
 	<!--Long description of the mod. Single line or multi line. Supports minimal markdown subset-->
 	<LongDescription>
-Solarpunk Mod
+A city without cars or trucks, then a city that copes with its climate.
+
+**Freight and hubs**: local hubs fed by freight trains and cargo trams, cargo bikes and small vehicles for the last kilometre, car-free districts, garbage trains and rail sidings.
+
+**Energy**: grid storages (gravity tower, compressed air, hydrogen, molten salt, second-life batteries) and hard times that test them: power plant trips, droughts, windless nights.
+
+**Urban climate**: a heat map and heatstroke on hot days, storms that flood paved neighbourhoods, and the district policies that answer them (biotope factor, productive and solar roofs, swales and permeable streets).
+
+The city panel (leaf and sun icon) shows the city's score and every indicator of the mod.
+
+**Before removing the mod**: turn off the mod's district policies. A district keeps the effect of a policy that is active when the mod is removed. The save still loads either way.
 	</LongDescription>
 	<!--Thumbnail-->
 	<Thumbnail Value="Properties/Thumbnail.png" />
