@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Colossal.Localization;
 using Game.SceneFlow;
 
@@ -18,6 +20,9 @@ namespace SolarpunkMod.Energy
             ("SolarpunkDepotBatteries",
                 ("Second-life batteries", "The packs of worn-out electric buses and trams, too tired to drive but still holding most of their charge, racked in the depot: four hours of storage for the grid."),
                 ("Batteries de seconde vie", "Les batteries des bus et trams électriques usés, trop fatiguées pour rouler mais qui gardent l'essentiel de leur charge, rangées au dépôt : quatre heures de stockage pour le réseau.")),
+            ("SolarpunkHubFleetBattery",
+                ("Neighbourhood battery", "The hub's electric cargo bikes and vans, plugged in overnight, give their charge back to the grid when it runs short: two hours of storage for the neighbourhood."),
+                ("Batterie de quartier", "Les vélos-cargo et utilitaires électriques du hub, branchés la nuit, rendent leur charge au réseau quand il manque : deux heures de stockage pour le quartier.")),
             ("SolarpunkSodiumBattery",
                 ("Sodium battery", "Sodium-ion cells, without lithium nor cobalt: four hours at full power, enough to carry the evening peak after sunset."),
                 ("Batterie sodium", "Des cellules sodium-ion, sans lithium ni cobalt : quatre heures à pleine puissance, de quoi passer le pic du soir après le coucher du soleil.")),
@@ -38,19 +43,23 @@ namespace SolarpunkMod.Energy
                 ("Hydrogène vert", "Des électrolyseurs changent le surplus en hydrogène, stocké en réservoirs et rendu par des piles à combustible : deux jours de puissance lente, pour traverser une sécheresse ou une longue panne de centrale.")),
         };
 
-        public static void Register()
+        /// <summary>Texts for the prefabs built, each found by its name or, for an upgrade made per host, its name's start.</summary>
+        public static void Register(IEnumerable<string> prefabNames)
         {
             var english = new Dictionary<string, string>();
             var french = new Dictionary<string, string>();
-            foreach (var text in Texts)
+            foreach (var prefabName in prefabNames)
             {
+                var text = Texts.FirstOrDefault(candidate => prefabName.StartsWith(candidate.prefabName, StringComparison.Ordinal));
+                if (text.prefabName == null)
+                    continue;
                 // An upgrade is titled by the UPGRADE_ keys in the upgrade menu.
                 foreach (var prefix in new[] { "", "UPGRADE_" })
                 {
-                    english[$"Assets.{prefix}NAME[{text.prefabName}]"] = text.english.name;
-                    english[$"Assets.{prefix}DESCRIPTION[{text.prefabName}]"] = text.english.description;
-                    french[$"Assets.{prefix}NAME[{text.prefabName}]"] = text.french.name;
-                    french[$"Assets.{prefix}DESCRIPTION[{text.prefabName}]"] = text.french.description;
+                    english[$"Assets.{prefix}NAME[{prefabName}]"] = text.english.name;
+                    english[$"Assets.{prefix}DESCRIPTION[{prefabName}]"] = text.english.description;
+                    french[$"Assets.{prefix}NAME[{prefabName}]"] = text.french.name;
+                    french[$"Assets.{prefix}DESCRIPTION[{prefabName}]"] = text.french.description;
                 }
             }
             var localizationManager = GameManager.instance.localizationManager;

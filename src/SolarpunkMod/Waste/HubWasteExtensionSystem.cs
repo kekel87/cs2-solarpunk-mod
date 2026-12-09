@@ -67,6 +67,8 @@ namespace SolarpunkMod.Waste
         public static readonly Extension[] Extensions = { Composter, ReuseCentre, DropOffPoints };
 
         private const int PassesPerDay = 16;
+        // Drop-off points fill no more than this fraction (1 / share) of the hub's garbage storage.
+        private const int DropOffStorageShare = 2;
 
         private PrefabSystem m_PrefabSystem;
         private LocalHubBuildingSystem m_HubSystem;
@@ -103,7 +105,7 @@ namespace SolarpunkMod.Waste
 
         /// <summary>One extension for one hub size, offered in the hub's extension panel.</summary>
         public static BuildingExtensionPrefab Build(BuildingPrefab hub, Extension extension) =>
-            HubExtensionPrefab.Build(hub, extension.NameSuffix, extension.Cost, extension.Upkeep, extension.Icon);
+            HubExtensionBuilder.Build(hub, extension.NameSuffix, extension.Cost, extension.Upkeep, extension.Icon);
 
         protected override void OnGameLoaded(Context serializationContext)
         {
@@ -180,8 +182,6 @@ namespace SolarpunkMod.Waste
             return active;
         }
 
-        private const int DropOffStorageShare = 2;
-
         /// <summary>A pass's share of the daily capacity; for an extension filling the hub's garbage storage, no more than half of it.</summary>
         private int Budget(Entity hub, Extension extension)
         {
@@ -202,7 +202,7 @@ namespace SolarpunkMod.Waste
                 return;
             var resource = extension.Goods[m_NextGood++ % extension.Goods.Length];
             var resources = EntityManager.GetBuffer<Resources>(hub);
-            var room = Hub.HubRooftopFarmSystem.StockLimitPerGood(EntityManager, EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab)
+            var room = Hub.LocalHubBuildingSystem.StockLimitPerGood(EntityManager, EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab)
                 - EconomyUtils.GetResources(resource, resources);
             var goods = math.clamp((int)(taken / extension.GarbagePerGood), 0, room);
             if (goods == 0)

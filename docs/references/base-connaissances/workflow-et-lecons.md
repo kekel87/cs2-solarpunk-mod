@@ -169,3 +169,13 @@ vie, garde le verrou et bloque les builds suivants (débloquer : `dotnet build-s
 - **Limite** : relier une voie au rail extérieur par clics reste hors de portée (autoroute à traverser, pentes,
   ponts, angles rasants, gares voisines qui captent l'accroche ; plan 018 : le raccordement du quai souterrain a
   échoué, clics perdus, accroche au milieu du quai, rampe trop rasante près d'une gare). Ce test reste à la recette humaine, ou passe par une sauvegarde de test.
+
+## 9. Icônes du mod (consigne de Michaël, 09/12/2026)
+
+Les icônes peuvent être nos propres images, pas seulement des SVG du jeu inutilisés : un générateur d'images tourne
+en local sur la carte graphique du fixe (skill `image-locale`, FLUX.2 klein 4B via ComfyUI). On peut y ajouter un
+modèle si besoin (installation : passer par Calcifer). Pour le fonctionnement, demander à la session `pokemon` ou à
+Calcifer. Écueil vu le 09/12 : une icône SVG du jeu déjà portée par une amélioration vanilla du même bâtiment (bus
+électriques) ou par une autre de nos extensions (camionnette du hub) se confond dans le menu « Améliorations ».
+Garder une icône par amélioration d'un même hôte.
+

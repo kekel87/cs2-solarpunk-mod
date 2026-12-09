@@ -52,6 +52,7 @@ export const EnergyHistorySection = () => {
     return (
       <PanelSection tooltip={infoText("ENERGY_24H_TOOLTIP")}>
         <PanelSectionRow uppercase left={infoText("ENERGY_24H")} right={infoText("NOT_ENOUGH_DATA")} />
+        <HardTimesRows />
       </PanelSection>
     );
 

@@ -63,8 +63,7 @@ namespace SolarpunkMod.Hub
 
             var prefab = EntityManager.GetComponentData<PrefabRef>(selectedEntity).m_Prefab;
             var storedResources = EntityManager.TryGetComponent<StorageCompanyData>(prefab, out var storage) ? storage.m_StoredResources : Resource.NoResource;
-            var resourceCount = math.max(1, EconomyUtils.CountResources(storedResources));
-            m_StockLimitPerResource = EntityManager.TryGetComponent<StorageLimitData>(prefab, out var limit) ? limit.m_Limit / resourceCount : 0;
+            m_StockLimitPerResource = LocalHubBuildingSystem.StockLimitPerGood(EntityManager, prefab);
             if (EntityManager.TryGetBuffer<Resources>(selectedEntity, true, out var resources))
             {
                 foreach (var resource in resources)

@@ -67,7 +67,7 @@ namespace SolarpunkMod.Info
         private RawValueBinding m_EnergyHistoryBinding;
         private RawValueBinding m_HardTimesBinding;
         private EnergyHardshipSystem m_EnergyHardshipSystem;
-        private Game.UI.NameSystem m_NameSystem;
+        private NameSystem m_NameSystem;
         private ValueBinding<float> m_ScoreBinding;
         private Game.Simulation.ElectricityStatisticsSystem m_ElectricityStatisticsSystem;
 
@@ -78,6 +78,7 @@ namespace SolarpunkMod.Info
         private int m_ModalSampleIndex;
         private readonly DeliveryVehicleCount[] m_DeliverySamples = new DeliveryVehicleCount[ModalShareSampleCount];
         private int m_DeliverySampleIndex;
+        private bool m_HasTravellers;
 
         public override GameMode gameMode => GameMode.Game;
 
@@ -116,7 +117,7 @@ namespace SolarpunkMod.Info
             m_HubSaleSystem = World.GetOrCreateSystemManaged<HubSaleSystem>();
             m_EnergyHistorySystem = World.GetOrCreateSystemManaged<EnergyHistorySystem>();
             m_EnergyHardshipSystem = World.GetOrCreateSystemManaged<EnergyHardshipSystem>();
-            m_NameSystem = World.GetOrCreateSystemManaged<Game.UI.NameSystem>();
+            m_NameSystem = World.GetOrCreateSystemManaged<NameSystem>();
             m_ElectricityStatisticsSystem = World.GetOrCreateSystemManaged<Game.Simulation.ElectricityStatisticsSystem>();
             m_LayoutLookup = GetBufferLookup<LayoutElement>(true);
             m_ResourcesLookup = GetBufferLookup<Resources>(true);
@@ -181,7 +182,8 @@ namespace SolarpunkMod.Info
         /// The "solarpunk city" score (module 20), 0 to 1: four shares, each 1 at best, weighted. Trips
         /// not made by car, deliveries by small vehicle rather than truck (over the same samples as the
         /// modal share, so it does not flicker), renewable power, and storages able to carry the city's
-        /// consumption for StorageHoursTarget hours. Read from the figures above.
+        /// consumption for StorageHoursTarget hours. Read from the figures above. A share without data
+        /// (no traveller, no delivery, no consumption) counts 0: an empty city has proved nothing yet.
         /// </summary>
         private void UpdateScore(DeliveryVehicleCount deliveryVehicles)
         {
@@ -193,12 +195,13 @@ namespace SolarpunkMod.Info
                 trucks += sample.Trucks;
                 smallVehicles += sample.SmallVehicles;
             }
-            var smallDeliveryShare = trucks + smallVehicles > 0 ? (float)smallVehicles / (trucks + smallVehicles) : 1f;
+            var carFreeShare = m_HasTravellers ? 1f - m_CarShareBinding.value : 0f;
+            var smallDeliveryShare = trucks + smallVehicles > 0 ? (float)smallVehicles / (trucks + smallVehicles) : 0f;
             var consumption = m_ElectricityStatisticsSystem.consumption;
             var storageShare = consumption > 0
                 ? Math.Min(1f, m_ElectricityStatisticsSystem.batteryCapacity / (consumption * StorageHoursTarget))
-                : 1f;
-            m_ScoreBinding.Update(CarFreeWeight * (1f - m_CarShareBinding.value)
+                : 0f;
+            m_ScoreBinding.Update(CarFreeWeight * carFreeShare
                 + SmallDeliveryWeight * smallDeliveryShare
                 + RenewableWeight * m_RenewableElectricityShareBinding.value
                 + StorageWeight * storageShare);
@@ -286,6 +289,7 @@ namespace SolarpunkMod.Info
             foreach (var sample in m_ModalSamples)
                 total.Add(sample);
 
+            m_HasTravellers = total.TravellerCount > 0;
             m_CarShareBinding.Update(total.ShareOf(total.Car));
             m_BicycleShareBinding.Update(total.ShareOf(total.Bicycle));
             m_PublicTransportShareBinding.Update(total.ShareOf(total.PublicTransport));

@@ -60,18 +60,19 @@ namespace SolarpunkMod.Energy
         private const string MoltenSaltIcon = "Media/Game/Icons/Electricity.svg";
 
         /// <summary>
-        /// Second-life batteries, an upgrade of the bus and tram depots: the packs of the electric fleet,
-        /// worn for driving, still hold most of their charge. The game gives the host a battery of its own
-        /// (Battery.GetUpgradeComponents), and any building with one joins the grid (ElectricityBuildingGraphSystem).
+        /// Battery upgrades of buildings without power line markers of their own: one upgrade per host,
+        /// named name + host name (a save identifier, never rename). The game gives the host a battery (Battery.GetUpgradeComponents); the upgrade
+        /// brings the marker it joins the grid by. Second-life batteries: the worn packs of the electric
+        /// buses and trams, kept at the depot. Neighbourhood battery: the hub's electric cargo bikes and
+        /// vans, plugged in overnight, give their charge back to the grid (bidirectional charging, Utrecht).
+        /// The depots' icon is not ElectricBuses.svg: the vanilla electric buses upgrade of the same depot has it.
         /// </summary>
-        public const string DepotBatteriesName = "SolarpunkDepotBatteries";
-        private static readonly string[] DepotBatteriesHosts = { "BusDepot01", "TramDepot01" };
-        private const int DepotBatteriesPower = 1000000;
-        private const float DepotBatteriesHours = 4f;
-        private const uint DepotBatteriesCost = 70000;
-        private const int DepotBatteriesUpkeep = 4000;
-        // Not ElectricBuses.svg: the vanilla electric buses upgrade of the same depot has it.
-        private const string DepotBatteriesIcon = "Media/Game/Icons/Electricity.svg";
+        private static readonly (string name, string[] hosts, int power, float hours, uint cost, int upkeep, string icon)[] MarkedBatteryUpgrades =
+        {
+            ("SolarpunkDepotBatteries", new[] { "BusDepot01", "TramDepot01" }, 1000000, 4f, 70000, 4000, "Media/Game/Icons/Electricity.svg"),
+            ("SolarpunkHubFleetBattery", Hub.LocalHubBuildingSystem.Sizes.Select(size => size.PrefabName).ToArray(), 500000, 2f, 30000, 2000,
+                "Media/Game/Icons/AdvisorElectricityFlow.svg"),
+        };
 
         private PrefabSystem m_PrefabSystem;
         private EntityQuery m_SolarStationQuery;
@@ -122,9 +123,10 @@ namespace SolarpunkMod.Energy
                 else
                     Mod.Log.Error($"Could not register the {storage.name} prefab");
             }
-            RegisterMoltenSalt();
-            RegisterDepotBatteries((BuildingPrefab)template);
-            EnergyStorageLocale.Register();
+            RegisterMoltenSalt(built);
+            foreach (var upgrade in MarkedBatteryUpgrades)
+                RegisterMarkedBatteryUpgrades(upgrade, (BuildingPrefab)template, built);
+            EnergyStorageLocale.Register(built);
             Mod.Log.Info($"Energy storages built on {TemplateName}: {string.Join(", ", built)}");
         }
 
@@ -166,7 +168,7 @@ namespace SolarpunkMod.Energy
             prefab.Remove<EffectSource>();
         }
 
-        private void RegisterMoltenSalt()
+        private void RegisterMoltenSalt(List<string> built)
         {
             var hosts = new List<BuildingPrefab>();
             using (var entities = m_SolarStationQuery.ToEntityArray(Allocator.Temp))
@@ -182,43 +184,46 @@ namespace SolarpunkMod.Energy
                 Mod.Log.Warn($"No {MoltenSaltName}: no solar power station found");
                 return;
             }
-            AddUpgrade(CreateBatteryUpgrade(MoltenSaltName, hosts, MoltenSaltPower, MoltenSaltHours, MoltenSaltCost, MoltenSaltUpkeep, MoltenSaltIcon), hosts);
+            AddUpgrade(CreateBatteryUpgrade(MoltenSaltName, hosts, MoltenSaltPower, MoltenSaltHours, MoltenSaltCost, MoltenSaltUpkeep, MoltenSaltIcon), hosts, built);
         }
 
-        private void RegisterDepotBatteries(BuildingPrefab template)
+        private void RegisterMarkedBatteryUpgrades((string name, string[] hosts, int power, float hours, uint cost, int upkeep, string icon) upgrade,
+            BuildingPrefab template, List<string> built)
         {
-            var hosts = new List<BuildingPrefab>();
-            foreach (var name in DepotBatteriesHosts)
+            // A building joins the grid only through its own or its upgrades' power line markers
+            // (ElectricityBuildingGraphSystem.FindMarkerNodes): each upgrade brings a low voltage one of the
+            // vanilla battery station, a metre inside the front of its host's lot, by the street, as on our
+            // battery yard. One upgrade per host, as the hosts' lots differ in depth.
+            var lowVoltageMarker = template.GetComponent<ObjectSubNets>()?.m_SubNets
+                .FirstOrDefault(subNet => subNet.m_NetPrefab is PowerLinePrefab && subNet.m_NodeIndex.x == subNet.m_NodeIndex.y && subNet.m_BezierCurve.a.z >= 0f);
+            if (lowVoltageMarker == null)
             {
-                if (m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingPrefab), name), out var prefab) && prefab is BuildingPrefab host)
-                    hosts.Add(host);
-            }
-            if (hosts.Count == 0)
-            {
-                Mod.Log.Warn($"No {DepotBatteriesName}: no bus or tram depot found");
+                Mod.Log.Error($"No {upgrade.name}: no low voltage marker on {TemplateName}");
                 return;
             }
-            var extension = CreateBatteryUpgrade(DepotBatteriesName, hosts, DepotBatteriesPower, DepotBatteriesHours, DepotBatteriesCost, DepotBatteriesUpkeep, DepotBatteriesIcon);
-            // A depot has no power line marker, and a building joins the grid only through its own or its
-            // upgrades' markers (ElectricityBuildingGraphSystem.FindMarkerNodes): the rack brings a low
-            // voltage one of the vanilla battery station, a metre inside the front of each host's lot, by
-            // the street, as on our battery yard. On the other host's lot, a marker off the street stays unused.
-            var lowVoltageMarker = template.GetComponent<ObjectSubNets>().m_SubNets
-                .First(subNet => subNet.m_NetPrefab is PowerLinePrefab && subNet.m_NodeIndex.x == subNet.m_NodeIndex.y && subNet.m_BezierCurve.a.z >= 0f);
-            var markers = hosts.Select(host => host.m_LotDepth).Distinct().Select((lotDepth, index) =>
+            foreach (var hostName in upgrade.hosts)
             {
-                var position = new float3(0f, 0f, lotDepth * 4f - 1f);
-                return new ObjectSubNetInfo
+                if (!m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingPrefab), hostName), out var prefab) || !(prefab is BuildingPrefab host))
                 {
-                    m_NetPrefab = lowVoltageMarker.m_NetPrefab,
-                    m_BezierCurve = new Bezier4x3(position, position, position, position),
-                    m_NodeIndex = new int2(index, index),
-                    m_ParentMesh = lowVoltageMarker.m_ParentMesh,
-                    m_Upgrades = lowVoltageMarker.m_Upgrades,
+                    Mod.Log.Warn($"No {upgrade.name} on {hostName}: prefab not found");
+                    continue;
+                }
+                var hosts = new List<BuildingPrefab> { host };
+                var extension = CreateBatteryUpgrade(upgrade.name + hostName, hosts, upgrade.power, upgrade.hours, upgrade.cost, upgrade.upkeep, upgrade.icon);
+                var position = new float3(0f, 0f, host.m_LotDepth * 4f - 1f);
+                extension.AddComponent<ObjectSubNets>().m_SubNets = new[]
+                {
+                    new ObjectSubNetInfo
+                    {
+                        m_NetPrefab = lowVoltageMarker.m_NetPrefab,
+                        m_BezierCurve = new Bezier4x3(position, position, position, position),
+                        m_NodeIndex = new int2(0, 0),
+                        m_ParentMesh = lowVoltageMarker.m_ParentMesh,
+                        m_Upgrades = lowVoltageMarker.m_Upgrades,
+                    },
                 };
-            }).ToArray();
-            extension.AddComponent<ObjectSubNets>().m_SubNets = markers;
-            AddUpgrade(extension, hosts);
+                AddUpgrade(extension, hosts, built);
+            }
         }
 
         private BuildingExtensionPrefab CreateBatteryUpgrade(string name, List<BuildingPrefab> hosts, int power, float hours, uint cost, int upkeep, string icon)
@@ -236,10 +241,13 @@ namespace SolarpunkMod.Energy
             return extension;
         }
 
-        private void AddUpgrade(BuildingExtensionPrefab extension, List<BuildingPrefab> hosts)
+        private void AddUpgrade(BuildingExtensionPrefab extension, List<BuildingPrefab> hosts, List<string> built)
         {
             if (m_PrefabSystem.AddPrefab(extension))
+            {
+                built.Add(extension.name);
                 Mod.Log.Info($"{extension.name} offered on {string.Join(", ", hosts.ConvertAll(host => host.name))}");
+            }
             else
                 Mod.Log.Error($"Could not register the {extension.name} upgrade");
         }

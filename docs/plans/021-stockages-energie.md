@@ -106,4 +106,13 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
   moitié », « Nuit sans vent : éoliennes à l'arrêt »), liaison `hardTimes`. Vérifié par le débogueur (panne et
   sécheresse forcées) : centrale « Centrale photovoltaïque » à capacité 0, sécheresse vraie, textes FR présents.
   Rendu du panneau pas vu (son bouton n'est pas identifiable sans infobulle) : à voir en recette.
+- 09/12 : **revue de code appliquée** et **batterie de quartier** (module 21). Les batteries à marqueur sont
+  désormais **une amélioration par hôte**, nommée nom + hôte (`SolarpunkDepotBatteriesBusDepot01`,
+  `…TramDepot01`, `SolarpunkHubFleetBatterySolarpunkLocalHub`, `…Large`, `…Underground`, `…Relay`) : chaque hôte a
+  sa profondeur de terrain, un marqueur prévu pour un terrain plus profond tombait sur la rue d'un terrain moins
+  profond. Batterie de quartier : vélos-cargo et utilitaires du hub branchés la nuit (recharge bidirectionnelle,
+  Utrecht), 0,5 MW × 2 h, 30 000, entretien 2 000. Recherche du marqueur sûre (`FirstOrDefault`, log d'erreur).
+  Enregistrement vérifié au journal (6 améliorations). Pose sur le hub **pas vérifiée** : l'outil d'amélioration
+  reste en `UIDisable` au-dessus du hub (le jeu croit le curseur sur l'interface) ; même mécanisme que les dépôts,
+  vérifié, mais à voir en recette.
 

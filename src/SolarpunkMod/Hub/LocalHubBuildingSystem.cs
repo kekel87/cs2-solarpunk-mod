@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Colossal.Entities;
 using Colossal.Serialization.Entities;
 using Game;
 using Game.Companies;
@@ -9,6 +10,7 @@ using SolarpunkMod.Rail;
 using SolarpunkMod.Station;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace SolarpunkMod.Hub
 {
@@ -131,6 +133,15 @@ namespace SolarpunkMod.Hub
 
         public static readonly HubSize[] Sizes = { LocalHub, UrbanLocalHub, UndergroundLocalHub, Relay };
 
+        /// <summary>How much of one good a hub of this prefab holds at most: its storage limit, shared by the goods it stores.</summary>
+        internal static int StockLimitPerGood(EntityManager entityManager, Entity prefab)
+        {
+            if (!entityManager.TryGetComponent<StorageLimitData>(prefab, out var limit))
+                return 0;
+            var stored = entityManager.TryGetComponent<StorageCompanyData>(prefab, out var storage) ? storage.m_StoredResources : Resource.NoResource;
+            return limit.m_Limit / math.max(1, EconomyUtils.CountResources(stored));
+        }
+
         private PrefabSystem m_PrefabSystem;
         private readonly HashSet<Entity> m_HubPrefabs = new HashSet<Entity>();
         // Built once per session, even when a step failed: a retry would register the same names again.
@@ -204,7 +215,7 @@ namespace SolarpunkMod.Hub
                 Mod.Log.Warn($"No {size.BusQuayPrefabName}: missing {BusQuayBuilder.StopName}");
             foreach (var extension in Waste.HubWasteExtensionSystem.Extensions)
                 Register(Waste.HubWasteExtensionSystem.Build(hub, extension));
-            Register(HubExtensionPrefab.Build(hub, HubRooftopFarmSystem.NameSuffix, HubRooftopFarmSystem.Cost,
+            Register(HubExtensionBuilder.Build(hub, HubRooftopFarmSystem.NameSuffix, HubRooftopFarmSystem.Cost,
                 HubRooftopFarmSystem.Upkeep, HubRooftopFarmSystem.Icon));
             if (size.QuayPrefabName == null)
                 return;

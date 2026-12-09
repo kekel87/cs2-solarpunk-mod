@@ -104,6 +104,11 @@ namespace SolarpunkMod.Energy
                 RollHardTimes(frame);
             }
 
+            if (m_TrippedPlant != Entity.Null && !EntityManager.Exists(m_TrippedPlant))
+            {
+                Mod.Log.Info($"Hard times: power plant {m_TrippedPlant.Index} demolished during its outage");
+                m_TrippedPlant = Entity.Null;
+            }
             if (m_TrippedPlant != Entity.Null && frame >= m_OutageEnd)
             {
                 Mod.Log.Info($"Hard times: power plant {m_TrippedPlant.Index} back in service");

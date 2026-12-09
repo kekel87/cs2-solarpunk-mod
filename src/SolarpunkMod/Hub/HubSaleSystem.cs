@@ -37,11 +37,11 @@ namespace SolarpunkMod.Hub
         private const uint WaitForHubFrames = 262144;
         // Plan 023: in a car-free district, five game days, if the hub has a freight quay to be supplied by.
         private const uint CarFreeWaitForHubFrames = 5 * WaitForHubFrames;
-        private const string FreightQuaySuffix = "FreightQuay";
 
         private LocalHubBuildingSystem m_BuildingSystem;
         private Policies.CarFreeDistrictPolicySystem m_CarFreePolicySystem;
         private PrefabSystem m_PrefabSystem;
+        private readonly HashSet<Entity> m_FreightQuayPrefabs = new HashSet<Entity>();
         private ResourceSystem m_ResourceSystem;
         private SimulationSystem m_SimulationSystem;
         private HubDeliveryVehicles m_DeliveryVehicles;
@@ -393,12 +393,22 @@ namespace SolarpunkMod.Hub
 
         private bool HasFreightQuay(Entity hub)
         {
+            if (m_FreightQuayPrefabs.Count == 0)
+            {
+                // The quay prefabs exist once the hubs are built, at the first game preload.
+                foreach (var size in LocalHubBuildingSystem.Sizes)
+                {
+                    if (!string.IsNullOrEmpty(size.QuayPrefabName)
+                        && m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingExtensionPrefab), size.QuayPrefabName), out var quay))
+                        m_FreightQuayPrefabs.Add(m_PrefabSystem.GetEntity(quay));
+                }
+            }
             if (!EntityManager.TryGetBuffer<InstalledUpgrade>(hub, true, out var upgrades))
                 return false;
             foreach (var upgrade in upgrades)
             {
                 if (!BuildingUtils.CheckOption(upgrade, BuildingOption.Inactive)
-                    && m_PrefabSystem.GetPrefabName(EntityManager.GetComponentData<PrefabRef>(upgrade.m_Upgrade).m_Prefab).EndsWith(FreightQuaySuffix))
+                    && m_FreightQuayPrefabs.Contains(EntityManager.GetComponentData<PrefabRef>(upgrade.m_Upgrade).m_Prefab))
                     return true;
             }
             return false;
