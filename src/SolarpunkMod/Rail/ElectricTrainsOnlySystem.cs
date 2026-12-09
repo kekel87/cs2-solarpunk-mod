@@ -70,6 +70,8 @@ namespace SolarpunkMod.Rail
             m_InGame = mode.IsGame();
             if (m_InGame)
                 Refresh();
+            else
+                Restore();
         }
 
         // Fires for every option of the page, the Local Hub slider included: only this option matters here.

@@ -171,7 +171,7 @@ namespace SolarpunkMod.Energy
             using var prefabs = m_StorageQuery.ToComponentDataArray<PrefabRef>(Allocator.Temp);
             foreach (var prefabRef in prefabs)
             {
-                if (m_PrefabSystem.GetPrefabName(prefabRef.m_Prefab).StartsWith("Solarpunk") && EntityManager.HasComponent<BatteryData>(prefabRef.m_Prefab))
+                if (EnergyStorageSystem.OurStorageNames.Contains(m_PrefabSystem.GetPrefabName(prefabRef.m_Prefab)))
                     return true;
             }
             return false;

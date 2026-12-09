@@ -20,7 +20,7 @@ namespace SolarpunkMod.Rail
     public partial class CargoTramSystem : GameSystemBase
     {
         public const string LineName = "SolarpunkCargoTramLine";
-        public const string StopName = "SolarpunkCargoTramStop";
+        private const string StopName = "SolarpunkCargoTramStop";
         public const string EngineName = "SolarpunkCargoTramEngine";
         public const string WagonName = "SolarpunkCargoTramCar";
         public const string IconName = "SolarpunkCargoTram";

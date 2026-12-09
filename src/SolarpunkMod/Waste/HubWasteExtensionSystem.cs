@@ -79,7 +79,6 @@ namespace SolarpunkMod.Waste
         // A day's summary in the log, like the hub's sales; in memory only.
         private readonly Dictionary<Extension, long> m_TakenSinceLog = new Dictionary<Extension, long>();
         private int m_PassesSinceLog;
-        private int m_NextGood;
 
         public override int GetUpdateInterval(SystemUpdatePhase phase) => TimeSystem.kTicksPerDay / PassesPerDay;
 
@@ -182,32 +181,63 @@ namespace SolarpunkMod.Waste
             return active;
         }
 
-        /// <summary>A pass's share of the daily capacity; for an extension filling the hub's garbage storage, no more than half of it.</summary>
+        /// <summary>
+        /// A pass's share of the daily capacity, no more than the hub's stock can take back as goods: what is
+        /// taken off the homes is never lost.
+        /// </summary>
         private int Budget(Entity hub, Extension extension)
         {
             var budget = extension.CapacityPerDay / PassesPerDay;
-            if (System.Array.IndexOf(extension.Goods, Resource.Garbage) < 0)
+            if (extension.Goods.Length == 0)
                 return budget;
-            var prefab = EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab;
-            if (!EntityManager.HasComponent<GarbageFacilityData>(prefab) || !EntityManager.HasBuffer<Resources>(hub))
+            if (!EntityManager.HasBuffer<Resources>(hub))
                 return 0;
-            var room = EntityManager.GetComponentData<GarbageFacilityData>(prefab).m_GarbageCapacity / DropOffStorageShare
-                - EconomyUtils.GetResources(Resource.Garbage, EntityManager.GetBuffer<Resources>(hub, true));
-            return math.clamp(room, 0, budget);
+            var resources = EntityManager.GetBuffer<Resources>(hub, true);
+            long room = 0;
+            foreach (var resource in extension.Goods)
+                room += Room(hub, resource, resources);
+            return (int)math.clamp(room * extension.GarbagePerGood, 0, budget);
         }
 
+        /// <summary>
+        /// Free stock for one good. Garbage fills no more than a share of the hub's garbage storage (the hub's
+        /// extensions add none: the prefab's capacity is the hub's).
+        /// </summary>
+        private int Room(Entity hub, Resource resource, DynamicBuffer<Resources> resources)
+        {
+            var prefab = EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab;
+            var limit = LocalHubBuildingSystem.StockLimitPerGood(EntityManager, prefab);
+            if (resource == Resource.Garbage)
+            {
+                if (!EntityManager.HasComponent<GarbageFacilityData>(prefab))
+                    return 0;
+                limit = math.min(limit, EntityManager.GetComponentData<GarbageFacilityData>(prefab).m_GarbageCapacity / DropOffStorageShare);
+            }
+            return math.max(0, limit - EconomyUtils.GetResources(resource, resources));
+        }
+
+        /// <summary>The goods made of what was taken, shared evenly between the extension's goods.</summary>
         private void StockGoods(Entity hub, Extension extension, long taken)
         {
             if (extension.Goods.Length == 0 || !EntityManager.HasBuffer<Resources>(hub))
                 return;
-            var resource = extension.Goods[m_NextGood++ % extension.Goods.Length];
             var resources = EntityManager.GetBuffer<Resources>(hub);
-            var room = Hub.LocalHubBuildingSystem.StockLimitPerGood(EntityManager, EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab)
-                - EconomyUtils.GetResources(resource, resources);
-            var goods = math.clamp((int)(taken / extension.GarbagePerGood), 0, room);
-            if (goods == 0)
-                return;
-            EconomyUtils.AddResources(resource, goods, resources);
+            var remaining = (int)(taken / extension.GarbagePerGood);
+            for (var index = 0; index < extension.Goods.Length && remaining > 0; index++)
+            {
+                var resource = extension.Goods[index];
+                var share = (remaining + extension.Goods.Length - index - 1) / (extension.Goods.Length - index);
+                var goods = math.min(share, Room(hub, resource, resources));
+                EconomyUtils.AddResources(resource, goods, resources);
+                remaining -= goods;
+            }
+            // A good short of room leaves its share to the others: the budget fits the total room.
+            foreach (var resource in extension.Goods)
+            {
+                var goods = math.min(remaining, Room(hub, resource, resources));
+                EconomyUtils.AddResources(resource, goods, resources);
+                remaining -= goods;
+            }
         }
 
         /// <summary>Takes up to a pass's budget off the homes around one hub; returns what it took.</summary>

@@ -22,14 +22,17 @@ namespace SolarpunkMod.Energy
     /// </summary>
     public partial class EnergyStorageSystem : GameSystemBase
     {
-        public const string TemplateName = "EmergencyBatteryStation01";
+        private const string TemplateName = "EmergencyBatteryStation01";
+
+        /// <summary>The storages and battery upgrades of the mod, by prefab name, once registered.</summary>
+        public static readonly HashSet<string> OurStorageNames = new HashSet<string>();
 
         /// <summary>
         /// Prefab name (a save identifier: never rename), power, hours at full power, cost, monthly
         /// upkeep, which of our models it takes (null: the vanilla one), and its menu icon (a clone has none: the
         /// game would try a live thumbnail of the model and show an empty picture).
         /// </summary>
-        public static readonly (string name, int power, float hours, uint cost, int upkeep, string model, string icon)[] Storages =
+        private static readonly (string name, int power, float hours, uint cost, int upkeep, string model, string icon)[] Storages =
         {
             ("SolarpunkFlywheelStorage", 2000000, 0.25f, 45000, 3000, BatteryYard, ModIcons.Path("SolarpunkFlywheelStorage")),
             ("SolarpunkSodiumBattery", 2000000, 4f, 200000, 20000, BatteryYard, ModIcons.Path("SolarpunkSodiumBattery")),
@@ -45,7 +48,7 @@ namespace SolarpunkMod.Energy
         /// (BatteryData.capacityTicks): above this, it overflows and the battery breaks. Upgrades add
         /// up with their host's own battery.
         /// </summary>
-        public const int MaxCapacity = int.MaxValue / 85;
+        private const int MaxCapacity = int.MaxValue / 85;
 
         private const string BatteryYard = "SolarpunkBatteryYard01";
         private const string GravityTower = "SolarpunkGravityTower01";
@@ -63,7 +66,7 @@ namespace SolarpunkMod.Energy
         };
 
         /// <summary>The molten salt tank, an upgrade of the solar power stations: it carries their output into the night.</summary>
-        public const string MoltenSaltName = "SolarpunkMoltenSalt";
+        private const string MoltenSaltName = "SolarpunkMoltenSalt";
         private const int MoltenSaltPower = 1000000;
         private const float MoltenSaltHours = 8f;
         private const uint MoltenSaltCost = 90000;
@@ -141,6 +144,7 @@ namespace SolarpunkMod.Energy
             RegisterMoltenSalt(built);
             foreach (var upgrade in MarkedBatteryUpgrades)
                 RegisterMarkedBatteryUpgrades(upgrade, (BuildingPrefab)template, built);
+            OurStorageNames.UnionWith(built);
             EnergyStorageLocale.Register(built);
             Mod.Log.Info($"Energy storages built on {TemplateName}: {string.Join(", ", built)}");
         }

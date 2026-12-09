@@ -35,7 +35,8 @@ namespace SolarpunkMod.Waste
             base.OnCreate();
             m_HubBuildingSystem = World.GetOrCreateSystemManaged<LocalHubBuildingSystem>();
             m_RailSidingSystem = World.GetOrCreateSystemManaged<RailSidingSystem>();
-            m_TransferQuery = GetEntityQuery(ComponentType.ReadOnly<StorageTransfer>(), ComponentType.ReadOnly<PrefabRef>());
+            m_TransferQuery = GetEntityQuery(ComponentType.ReadOnly<StorageTransfer>(), ComponentType.ReadOnly<PrefabRef>(),
+                ComponentType.Exclude<Game.Tools.Temp>(), ComponentType.Exclude<Game.Common.Deleted>());
             RequireForUpdate(m_TransferQuery);
         }
 
