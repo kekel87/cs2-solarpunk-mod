@@ -43,6 +43,8 @@ namespace SolarpunkMod.Hub
         // Metres from the back of the lot to the track, and beyond each side of the lot, to connect it.
         private const float CargoTramTrackBehindLot = 6f;
         private const float CargoTramTrackOverhang = 8f;
+        // Metres from the double tram track's centre to each of its two lanes (1.45 measured in game, rounded: a stop takes the nearest lane).
+        private const float CargoTramLaneOffset = 1.5f;
         // Balancing (game-designer, 08/12/2026): a short tunnel and a loading bay, 80 % of a surface quay.
         private const uint RoadAccessCost = 20000;
         private const int RoadAccessUpkeep = 1500;
@@ -275,7 +277,7 @@ namespace SolarpunkMod.Hub
             }
             Register(RailQuayBuilder.Build(terminal, terminalTracks, name, new[] { hub }, CargoTramQuayCost, CargoTramQuayUpkeep,
                 -size.LotDepth * 4f - CargoTramTrackBehindLot, size.LotWidth * 4f + CargoTramTrackOverhang, CargoTramQuayIcon,
-                track: (NetPrefab)track, cargoStop: cargoTram.Stop));
+                track: (NetPrefab)track, cargoStop: cargoTram.Stop, laneOffset: CargoTramLaneOffset));
         }
 
         /// <summary>Our tab in the Transportation menu, next to the cargo terminal's.</summary>

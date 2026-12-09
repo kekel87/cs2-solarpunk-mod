@@ -23,10 +23,12 @@ namespace SolarpunkMod.Rail
         public const string StopName = "SolarpunkCargoTramStop";
         public const string EngineName = "SolarpunkCargoTramEngine";
         public const string WagonName = "SolarpunkCargoTramCar";
+        private const string MarkerName = "SolarpunkCargoTramStopMarker";
 
         private const string EngineTemplate = "TrainCargoEngine01";
         private const string WagonTemplate = "TrainCargoCar01";
         private const string StopTemplate = "Integrated Cargo Train Stop";
+        private const string MarkerTemplate = "Cargo Train Stop";
         private const string LineTemplate = "Cargo Train Route";
         private const string TramLineName = "Tram Line";
         private const string TramPathfindName = "Tram Pathfind";
@@ -73,7 +75,8 @@ namespace SolarpunkMod.Rail
                 || !TryGet(nameof(TransportLinePrefab), LineTemplate, out TransportLinePrefab lineTemplate)
                 || !TryGet(nameof(TransportLinePrefab), TramLineName, out TransportLinePrefab tramLine)
                 || !TryGet(nameof(PathfindPrefab), TramPathfindName, out PathfindPrefab tramPathfind)
-                || !TryGet(nameof(MultipleUnitTrainFrontPrefab), TramFrontName, out TrainPrefab tramFront))
+                || !TryGet(nameof(MultipleUnitTrainFrontPrefab), TramFrontName, out TrainPrefab tramFront)
+                || !TryGet(nameof(NotificationIconPrefab), MarkerTemplate, out NotificationIconPrefab markerTemplate))
                 return;
 
             var wagon = (TrainCarPrefab)wagonTemplate.Clone(WagonName);
@@ -90,6 +93,12 @@ namespace SolarpunkMod.Rail
             transportStop.m_TransportType = TransportType.Tram;
             transportStop.m_RouteTrackType = TrackTypes.Tram;
 
+            // A freight stop shows the "B" marker of its transport type, and the line tool only picks a
+            // marked stop (MarkerCreateSystem, RouteToolSystem): trams have no cargo marker of their own.
+            var marker = (NotificationIconPrefab)markerTemplate.Clone(MarkerName);
+            marker.Remove<ObsoleteIdentifiers>();
+            marker.GetComponent<TransportStopMarker>().m_TransportType = TransportType.Tram;
+
             var line = (TransportLinePrefab)lineTemplate.Clone(LineName);
             line.Remove<ObsoleteIdentifiers>();
             line.m_TransportType = TransportType.Tram;
@@ -102,7 +111,7 @@ namespace SolarpunkMod.Rail
             lineUi.m_Priority = tramUi.m_Priority + 10;
 
             if (!m_PrefabSystem.AddPrefab(wagon) || !m_PrefabSystem.AddPrefab(engine)
-                || !m_PrefabSystem.AddPrefab(stop) || !m_PrefabSystem.AddPrefab(line))
+                || !m_PrefabSystem.AddPrefab(stop) || !m_PrefabSystem.AddPrefab(marker) || !m_PrefabSystem.AddPrefab(line))
             {
                 Mod.Log.Error("Could not register the cargo tram prefabs");
                 return;

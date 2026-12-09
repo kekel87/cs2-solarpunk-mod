@@ -34,10 +34,13 @@ namespace SolarpunkMod.Rail
         /// <paramref name="trackZ"/>, from -<paramref name="trackHalfLength"/> to +<paramref name="trackHalfLength"/>,
         /// <paramref name="trackDepth"/> metres under the ground (a tunnel, as under the game's underground stations).
         /// <paramref name="track"/> and <paramref name="cargoStop"/> replace the terminal's train track and stop.
+        /// A non-zero <paramref name="laneOffset"/> is for a two-way track with one lane each way: a stop
+        /// serves the lane nearest to it (WaypointConnectionSystem.FindLane), so the quay takes one stop
+        /// per lane, that far each side of the track, and a loading marker beside each.
         /// </summary>
         public static BuildingExtensionPrefab Build(PrefabBase terminal, PrefabBase terminalTracks, string name, BuildingPrefab[] hosts,
             uint cost, int upkeep, float trackZ, float trackHalfLength, string icon, float trackDepth = 0f, ObjectPrefab passengerStop = null,
-            NetPrefab track = null, ObjectPrefab cargoStop = null)
+            NetPrefab track = null, ObjectPrefab cargoStop = null, float laneOffset = 0f)
         {
             var templateTrack = terminalTracks.GetComponent<ObjectSubNets>().m_SubNets
                 .FirstOrDefault(subNet => subNet.m_NetPrefab is TrackPrefab track && track.m_TrackType == Game.Net.TrackTypes.Train);
@@ -85,26 +88,21 @@ namespace SolarpunkMod.Rail
 
             // The stop keeps its offset from the template's track. A passenger quay takes no cargo marker.
             var stop = passengerStop ?? cargoStop ?? templateStop.m_Object;
-            var subObjects = new List<ObjectSubObjectInfo>
+            var stopY = templateStop.m_Position.y - trackDepth;
+            var subObjects = new List<ObjectSubObjectInfo>();
+            if (laneOffset > 0f)
             {
-                new ObjectSubObjectInfo
+                foreach (var side in new[] { -1f, 1f })
                 {
-                    m_Object = stop,
-                    m_Position = new float3(0f, templateStop.m_Position.y - trackDepth, trackZ + templateStop.m_Position.z - templateTrack.m_BezierCurve.a.z),
-                    m_Rotation = templateStop.m_Rotation,
-                    m_ParentMesh = parentMesh,
-                },
-            };
-            if (passengerStop == null)
+                    subObjects.Add(StopAt(stop, new float3(0f, stopY, trackZ + side * laneOffset), templateStop, parentMesh));
+                    subObjects.Add(LoadingMarkerAt(loadingMarker, trackZ + side * LoadingMarkerOffset));
+                }
+            }
+            else
             {
-                // Beside the track, on the ground even over an underground track (the game pairs a marker
-                // with the nearest stop of its group, whatever the height), in the stop's group.
-                subObjects.Add(new ObjectSubObjectInfo
-                {
-                    m_Object = loadingMarker,
-                    m_Position = new float3(0f, 0f, trackZ + LoadingMarkerOffset),
-                    m_ParentMesh = -1,
-                });
+                subObjects.Add(StopAt(stop, new float3(0f, stopY, trackZ + templateStop.m_Position.z - templateTrack.m_BezierCurve.a.z), templateStop, parentMesh));
+                if (passengerStop == null)
+                    subObjects.Add(LoadingMarkerAt(loadingMarker, trackZ + LoadingMarkerOffset));
             }
             quay.AddComponent<ObjectSubObjects>().m_SubObjects = subObjects.ToArray();
 
@@ -112,6 +110,31 @@ namespace SolarpunkMod.Rail
             QuayNames.Add(name);
             Mod.Log.Info($"{name} built, track {(track ?? templateTrack.m_NetPrefab).name} at z={trackZ} y={-trackDepth}, stop {stop.name}");
             return quay;
+        }
+
+        private static ObjectSubObjectInfo StopAt(ObjectPrefab stop, float3 position, ObjectSubObjectInfo templateStop, int parentMesh)
+        {
+            return new ObjectSubObjectInfo
+            {
+                m_Object = stop,
+                m_Position = position,
+                m_Rotation = templateStop.m_Rotation,
+                m_ParentMesh = parentMesh,
+            };
+        }
+
+        /// <summary>
+        /// Beside the track, on the ground even over an underground track (the game pairs a marker with
+        /// the nearest stop of its group, whatever the height), in the stop's group.
+        /// </summary>
+        private static ObjectSubObjectInfo LoadingMarkerAt(ObjectPrefab loadingMarker, float z)
+        {
+            return new ObjectSubObjectInfo
+            {
+                m_Object = loadingMarker,
+                m_Position = new float3(0f, 0f, z),
+                m_ParentMesh = -1,
+            };
         }
 
         /// <summary>A cargo spawn location cars can use, among the template's sub-objects.</summary>
