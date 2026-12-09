@@ -9,7 +9,9 @@ statut: in-progress (lancé en autonomie le 09/12, choix de gameplay à relire p
 - Dans le panneau de ville, section « Chaleur urbaine » : la part des habitants en îlot de chaleur. Les jours à plus
   de 27 °C, une ligne orange « Canicule : N coups de chaleur » ; les malades partent en ambulance comme les autres.
 - Planter des arbres et des parcs près des logements fait baisser la part, et monter le score (nouvelle part, 15 %).
-- Plus tard : des refuges climatiques, la gestion des eaux pluviales.
+- Politique de district « Plan canicule » : salles climatisées et veille des personnes âgées, deux fois moins de
+  coups de chaleur. Le « Coefficient de biotope » retire en plus un tiers de la chaleur de ses îlots.
+- Plus tard : la gestion des eaux pluviales.
 
 ## Mécanique (vérifiée dans le décompilé)
 
@@ -21,7 +23,7 @@ tourne autour de 50). Rien de sauvegardé de notre côté : la politique vit dan
 
 - [x] 1. Politique « Coefficient de biotope » (`SolarpunkBiotopeFactor`), textes FR/EN
 - [~] 2. Carte de chaleur maison : béton chaud, parcs et arbres frais, coups de chaleur les jours chauds
-- [ ] 3. Refuges climatiques (bâtiments publics climatisés ouverts lors des vagues de chaleur)
+- [~] 3. Refuges climatiques : politique « Plan canicule » (coups de chaleur ÷ 2 dans le district)
 - [ ] 4. Eaux pluviales : redevance incitative, noues et sols perméables
 - [ ] 5. Retrait du mod : le district perd la politique
 
@@ -43,4 +45,9 @@ tourne autour de 50). Rien de sauvegardé de notre côté : la politique vit dan
   chaleur (emprise des bâtiments, `ObjectGeometryData`, et non le terrain, qui compte les jardins). Canicule
   forcée à 33 °C : des citoyens passent `Sick | RequireTransport` ; à 0,15 % c'était ~250 cas par jour, ramené à
   0,05 % (~85). Panneau de ville non regardé à l'écran.
+- 09/12 : étape 3. Choix de Claude : une politique de district plutôt qu'un bâtiment refuge à modéliser.
+  `SolarpunkHeatPlan` (Services, icône générée) : chance de coup de chaleur × 0,5. Le biotope multiplie la
+  chaleur des logements du district par 0,7. District lu sur le logement (`CurrentDistrict`). Vérifié : politique
+  active sur 4 districts (`GetActiveDistricts`), part des habitants en îlot de chaleur de 70 % à 64 % avec le biotope
+  actif sur un district de test. Effet du plan canicule pas mesuré (trop peu de passes).
 

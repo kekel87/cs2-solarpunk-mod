@@ -17,6 +17,8 @@ namespace SolarpunkMod.Policies
         private const string SortingDescription = "Policy.DESCRIPTION[" + Waste.SourceSortingPolicySystem.PolicyName + "]";
         private const string BiotopeTitle = "Policy.TITLE[" + Climate.BiotopeFactorPolicySystem.PolicyName + "]";
         private const string BiotopeDescription = "Policy.DESCRIPTION[" + Climate.BiotopeFactorPolicySystem.PolicyName + "]";
+        private const string HeatPlanTitle = "Policy.TITLE[" + Climate.HeatPlanPolicySystem.PolicyName + "]";
+        private const string HeatPlanDescription = "Policy.DESCRIPTION[" + Climate.HeatPlanPolicySystem.PolicyName + "]";
 
         public static void Register()
         {
@@ -30,7 +32,9 @@ namespace SolarpunkMod.Policies
                 [SortingTitle] = "Source Sorting",
                 [SortingDescription] = "Households and businesses sort their waste: compost, glass, paper and packaging leave the residual bin. The district produces 25 % less garbage to collect.",
                 [BiotopeTitle] = "Biotope Factor",
-                [BiotopeDescription] = "Every plot keeps a share of green and permeable ground, green roofs and green facades. The district stays cooler: its buildings use 10 % less electricity and its residents' wellbeing rises by 5.",
+                [BiotopeDescription] = "Every plot keeps a share of green and permeable ground, green roofs and green facades. The district stays cooler: its buildings use 10 % less electricity, its residents' wellbeing rises by 5 and its heat islands lose a third of their heat.",
+                [HeatPlanTitle] = "Heatwave Plan",
+                [HeatPlanDescription] = "On days above 27 °C, the district's public buildings open air-conditioned rooms to everyone and neighbours check on old people: half as many heatstrokes.",
             }));
             localizationManager.AddSource("fr-FR", new MemorySource(new Dictionary<string, string>
             {
@@ -41,7 +45,9 @@ namespace SolarpunkMod.Policies
                 [SortingTitle] = "Tri à la source",
                 [SortingDescription] = "Les ménages et les entreprises trient leurs déchets : compost, verre, papier et emballages quittent la poubelle d'ordures ménagères. Le district produit 25 % de déchets en moins à collecter.",
                 [BiotopeTitle] = "Coefficient de biotope",
-                [BiotopeDescription] = "Chaque parcelle garde une part de sol vert et perméable, de toitures et de façades végétalisées. Le district reste plus frais : ses bâtiments consomment 10 % d'électricité en moins et le bien-être de ses habitants gagne 5 points.",
+                [BiotopeDescription] = "Chaque parcelle garde une part de sol vert et perméable, de toitures et de façades végétalisées. Le district reste plus frais : ses bâtiments consomment 10 % d'électricité en moins, le bien-être de ses habitants gagne 5 points et ses îlots de chaleur perdent un tiers de leur chaleur.",
+                [HeatPlanTitle] = "Plan canicule",
+                [HeatPlanDescription] = "Les jours à plus de 27 °C, les bâtiments publics du district ouvrent des salles climatisées à tous et les voisins veillent sur les personnes âgées : deux fois moins de coups de chaleur.",
             }));
         }
     }

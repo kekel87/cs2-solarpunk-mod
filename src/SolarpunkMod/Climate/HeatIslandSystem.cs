@@ -1,5 +1,6 @@
 using Colossal.Entities;
 using Game;
+using Game.Areas;
 using Game.Buildings;
 using Game.Citizens;
 using Game.Common;
@@ -20,7 +21,8 @@ namespace SolarpunkMod.Climate
     /// by its roof area (its footprint, not its lot, which counts gardens), each tree and each park
     /// cools it. On hot days, residents of a hot cell may get
     /// heatstroke: the game's own sickness (AddHealthProblem event), so ambulances and hospitals take
-    /// it from there. Old people are three times as exposed.
+    /// it from there. Old people are three times as exposed. The Biotope factor policy cools its
+    /// districts' homes, the Heatwave plan halves its residents' heatstrokes.
     /// The grid is recomputed every pass and never saved: removing the mod leaves nothing behind but
     /// the sick citizens the game itself heals.
     /// </summary>
@@ -47,6 +49,8 @@ namespace SolarpunkMod.Climate
 
         private readonly float[] m_Heat = new float[GridSize * GridSize];
         private ClimateSystem m_ClimateSystem;
+        private BiotopeFactorPolicySystem m_BiotopeSystem;
+        private HeatPlanPolicySystem m_HeatPlanSystem;
         private EndFrameBarrier m_EndFrameBarrier;
         private EntityQuery m_BuildingQuery;
         private EntityQuery m_TreeQuery;
@@ -74,6 +78,8 @@ namespace SolarpunkMod.Climate
             base.OnCreate();
             m_ClimateSystem = World.GetOrCreateSystemManaged<ClimateSystem>();
             m_EndFrameBarrier = World.GetOrCreateSystemManaged<EndFrameBarrier>();
+            m_BiotopeSystem = World.GetOrCreateSystemManaged<BiotopeFactorPolicySystem>();
+            m_HeatPlanSystem = World.GetOrCreateSystemManaged<HeatPlanPolicySystem>();
             m_BuildingQuery = GetEntityQuery(ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<Transform>(),
                 ComponentType.ReadOnly<PrefabRef>(), ComponentType.Exclude<Temp>(), ComponentType.Exclude<Deleted>());
             m_TreeQuery = GetEntityQuery(ComponentType.ReadOnly<Tree>(), ComponentType.ReadOnly<Transform>(),
@@ -136,12 +142,16 @@ namespace SolarpunkMod.Climate
             var residents = 0;
             var hotResidents = 0;
             using var households = m_HouseholdQuery.ToEntityArray(Allocator.Temp);
+            using var biotopeDistricts = m_BiotopeSystem.GetActiveDistricts(Allocator.Temp);
+            using var heatPlanDistricts = m_HeatPlanSystem.GetActiveDistricts(Allocator.Temp);
             foreach (var household in households)
             {
                 var home = EntityManager.GetComponentData<PropertyRenter>(household).m_Property;
                 if (!EntityManager.TryGetComponent<Transform>(home, out var transform))
                     continue;
-                var heat = HeatAt(transform.m_Position);
+                var district = EntityManager.TryGetComponent<CurrentDistrict>(home, out var current) ? current.m_District : Entity.Null;
+                var heat = HeatAt(transform.m_Position) * (biotopeDistricts.Contains(district) ? BiotopeFactorPolicySystem.HeatFactor : 1f);
+                var districtExposure = exposure * (heatPlanDistricts.Contains(district) ? HeatPlanPolicySystem.HeatstrokeFactor : 1f);
                 var members = EntityManager.GetBuffer<HouseholdCitizen>(household, true);
                 residents += members.Length;
                 if (heat < HotCellHeat)
@@ -154,7 +164,7 @@ namespace SolarpunkMod.Climate
                     var citizen = member.m_Citizen;
                     if (EntityManager.HasComponent<HealthProblem>(citizen) || !EntityManager.TryGetComponent<Citizen>(citizen, out var data))
                         continue;
-                    var chance = HeatstrokeChancePerPass * heat * exposure * (data.GetAge() == CitizenAge.Elderly ? ElderlyExposure : 1f);
+                    var chance = HeatstrokeChancePerPass * heat * districtExposure * (data.GetAge() == CitizenAge.Elderly ? ElderlyExposure : 1f);
                     if (m_Random.NextFloat() >= chance)
                         continue;
                     var problem = commandBuffer.CreateEntity(m_AddProblemArchetype);

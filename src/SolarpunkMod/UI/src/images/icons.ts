@@ -8,6 +8,7 @@ import "images/icons/SolarpunkDepotBatteries.png";
 import "images/icons/SolarpunkFlywheelStorage.png";
 import "images/icons/SolarpunkGravityTower.png";
 import "images/icons/SolarpunkGreenHydrogen.png";
+import "images/icons/SolarpunkHeatPlan.png";
 import "images/icons/SolarpunkHubFleetBattery.png";
 import "images/icons/SolarpunkMoltenSalt.png";
 import "images/icons/SolarpunkPumpedHydro.png";
