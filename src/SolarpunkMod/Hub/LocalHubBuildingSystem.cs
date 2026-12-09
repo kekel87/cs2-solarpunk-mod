@@ -219,10 +219,10 @@ namespace SolarpunkMod.Hub
                 return;
             foreach (var sizeAndModel in models)
                 BuildSize(sizeAndModel.Key, sizeAndModel.Value, terminal, terminalTracks, category);
-            if (ImportedAssets.Find(EntityManager, m_PrefabSystem, HubRooftopFarmSystem.VerticalFarmModelName) is BuildingPrefab farmModel)
+            if (ImportedAssets.Find(EntityManager, m_PrefabSystem, UrbanFarmSystem.VerticalFarmModelName) is BuildingPrefab farmModel)
                 Register(BuildVerticalFarm(farmModel, terminal, category));
             else
-                Mod.Log.Info($"{HubRooftopFarmSystem.VerticalFarmName} not available, missing {HubRooftopFarmSystem.VerticalFarmModelName} (Solarpunk asset pack)");
+                Mod.Log.Info($"{UrbanFarmSystem.VerticalFarmName} not available, missing {UrbanFarmSystem.VerticalFarmModelName} (Solarpunk asset pack)");
         }
 
         private void BuildSize(HubSize size, BuildingPrefab model, PrefabBase terminal, PrefabBase terminalTracks, UIGroupPrefab category)
@@ -242,8 +242,6 @@ namespace SolarpunkMod.Hub
             BuildCargoTramQuay(size, hub, terminal, terminalTracks);
             foreach (var extension in Waste.HubWasteExtensionSystem.Extensions)
                 Register(Waste.HubWasteExtensionSystem.Build(hub, extension));
-            Register(HubExtensionBuilder.Build(hub, HubRooftopFarmSystem.NameSuffix, HubRooftopFarmSystem.Cost,
-                HubRooftopFarmSystem.Upkeep, HubRooftopFarmSystem.Icon));
             var freightQuay = RailQuayBuilder.Build(terminal, terminalTracks, size.QuayPrefabName, new[] { hub },
                 RailQuayBuilder.CostOf(RailQuayBuilder.TrainQuayHalfLength, size.QuayCostPerMetre), size.QuayUpkeep,
                 size.TrackZ, RailQuayBuilder.TrainQuayHalfLength, FreightQuayIcon, size.TrackDepth);
@@ -360,30 +358,30 @@ namespace SolarpunkMod.Hub
         /// </summary>
         private static BuildingPrefab BuildVerticalFarm(BuildingPrefab model, PrefabBase terminal, UIGroupPrefab category)
         {
-            var farm = PrefabBase.Create<BuildingPrefab>(HubRooftopFarmSystem.VerticalFarmName);
+            var farm = PrefabBase.Create<BuildingPrefab>(UrbanFarmSystem.VerticalFarmName);
             farm.m_Meshes = model.m_Meshes;
-            farm.m_LotWidth = HubRooftopFarmSystem.VerticalFarmLotSize;
-            farm.m_LotDepth = HubRooftopFarmSystem.VerticalFarmLotSize;
+            farm.m_LotWidth = UrbanFarmSystem.VerticalFarmLotSize;
+            farm.m_LotDepth = UrbanFarmSystem.VerticalFarmLotSize;
             farm.AddComponentFrom(terminal.GetComponent<ServiceObject>());
             farm.AddComponentFrom(terminal.GetComponent<CityServiceBuilding>());
             // Gives the farm an Efficiency buffer, which the game fills for power, water and staff.
             farm.AddComponent<BuildingEfficiency>();
             var placeable = farm.AddComponent<PlaceableObject>();
-            placeable.m_ConstructionCost = HubRooftopFarmSystem.VerticalFarmCost;
+            placeable.m_ConstructionCost = UrbanFarmSystem.VerticalFarmCost;
             placeable.m_XPReward = XPReward;
             var consumption = farm.AddComponent<ServiceConsumption>();
-            consumption.m_Upkeep = HubRooftopFarmSystem.VerticalFarmUpkeep;
-            consumption.m_ElectricityConsumption = HubRooftopFarmSystem.VerticalFarmElectricity;
-            consumption.m_WaterConsumption = HubRooftopFarmSystem.VerticalFarmWater;
-            consumption.m_GarbageAccumulation = HubRooftopFarmSystem.VerticalFarmGarbage;
+            consumption.m_Upkeep = UrbanFarmSystem.VerticalFarmUpkeep;
+            consumption.m_ElectricityConsumption = UrbanFarmSystem.VerticalFarmElectricity;
+            consumption.m_WaterConsumption = UrbanFarmSystem.VerticalFarmWater;
+            consumption.m_GarbageAccumulation = UrbanFarmSystem.VerticalFarmGarbage;
             var workplace = farm.AddComponent<Workplace>();
-            workplace.m_Workplaces = HubRooftopFarmSystem.VerticalFarmWorkplaces;
+            workplace.m_Workplaces = UrbanFarmSystem.VerticalFarmWorkplaces;
             workplace.m_Complexity = WorkplaceComplexity.Simple;
             workplace.m_EveningShiftProbability = 0.25f;
             workplace.m_NightShiftProbability = 0f;
             var uiObject = farm.AddComponent<UIObject>();
             uiObject.m_Group = category;
-            uiObject.m_Icon = HubRooftopFarmSystem.Icon;
+            uiObject.m_Icon = UrbanFarmSystem.Icon;
             return farm;
         }
 

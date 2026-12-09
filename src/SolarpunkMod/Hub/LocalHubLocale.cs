@@ -79,9 +79,6 @@ namespace SolarpunkMod.Hub
                 AddUpgrade(english, french, size.PrefabName + Waste.HubWasteExtensionSystem.DropOffPoints.NameSuffix,
                     ("Drop-off points", $"Sorted waste containers (compost, glass, cardboard) at the hub: households around bring up to {Waste.HubWasteExtensionSystem.DropOffPoints.CapacityPerDay} units of garbage a day, which leave by rail with the hub's own, while the hub has room for it."),
                     ("Points d'apport", $"Des conteneurs de tri (compost, verre, carton) au hub : les ménages alentour y apportent jusqu'à {Waste.HubWasteExtensionSystem.DropOffPoints.CapacityPerDay} unités de déchets par jour, qui partent par le rail avec ceux du hub, tant qu'il a de la place."));
-                AddUpgrade(english, french, size.PrefabName + HubRooftopFarmSystem.NameSuffix,
-                    ("Productive roof", $"A market garden on the hub's roof: up to {HubRooftopFarmSystem.FoodPerDay} units of food a day go straight into the hub's stock, for the shops around. Food the city no longer brings in by truck."),
-                    ("Toit productif", $"Un potager sur le toit du hub : jusqu'à {HubRooftopFarmSystem.FoodPerDay} unités de nourriture par jour vont directement dans le stock du hub, pour les commerces alentour. Autant que la ville ne fait plus venir en camion."));
                 AddUpgrade(english, french, size.BusQuayPrefabName,
                     ("Bus quay", "A bus stop on the pavement in front of the hub: add it to a bus line so people reach the hub and the streets around without a car."),
                     ("Quai bus", "Un arrêt de bus sur le trottoir devant le hub : ajoutez-le à une ligne de bus pour que l'on rejoigne le hub et les rues alentour sans voiture."));
@@ -101,9 +98,9 @@ namespace SolarpunkMod.Hub
             french[$"Assets.NAME[{Rail.CargoTramSystem.EngineName}]"] = "Tram de fret";
             english[$"Assets.NAME[{Rail.CargoTramSystem.WagonName}]"] = "Freight tram wagon";
             french[$"Assets.NAME[{Rail.CargoTramSystem.WagonName}]"] = "Wagon de tram de fret";
-            Add(english, french, HubRooftopFarmSystem.VerticalFarmName,
-                ("Vertical farm", $"Five storeys of growing racks under grow lights, a greenhouse on the roof and a farm shop on the street: up to {HubRooftopFarmSystem.VerticalFarmFoodPerDay} units of food a day go by cargo bike to the nearest Local Hub within {HubRooftopFarmSystem.VerticalFarmReach / 1000f:0.#} km, for the shops around. Build it near a hub."),
-                ("Ferme verticale", $"Cinq étages de cultures sous lampes, une serre sur le toit et une boutique sur la rue : jusqu'à {HubRooftopFarmSystem.VerticalFarmFoodPerDay} unités de nourriture par jour partent en vélo-cargo vers le Local Hub le plus proche à moins de {HubRooftopFarmSystem.VerticalFarmReach / 1000f:0.#} km, pour les commerces alentour. À construire près d'un hub."));
+            Add(english, french, UrbanFarmSystem.VerticalFarmName,
+                ("Vertical farm", $"Five storeys of growing racks under grow lights, a greenhouse on the roof and a farm shop on the street: up to {UrbanFarmSystem.VerticalFarmFoodPerDay} units of food a day go by cargo bike to the nearest Local Hub within {UrbanFarmSystem.Reach / 1000f:0.#} km, for the shops around. Build it near a hub."),
+                ("Ferme verticale", $"Cinq étages de cultures sous lampes, une serre sur le toit et une boutique sur la rue : jusqu'à {UrbanFarmSystem.VerticalFarmFoodPerDay} unités de nourriture par jour partent en vélo-cargo vers le Local Hub le plus proche à moins de {UrbanFarmSystem.Reach / 1000f:0.#} km, pour les commerces alentour. À construire près d'un hub."));
 
             foreach (var vehicle in VehicleNames)
             {
