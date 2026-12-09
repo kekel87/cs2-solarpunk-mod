@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
+using Colossal.Mathematics;
 using Colossal.Serialization.Entities;
 using Game;
 using Game.Prefabs;
 using SolarpunkMod.Rail;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace SolarpunkMod.Station
 {
@@ -33,6 +35,11 @@ namespace SolarpunkMod.Station
         private const string PassengerQuayIcon = "Media/Game/Icons/TrainStop.svg";
         // Beyond the freight quay's track and docks, so both fit together.
         private const float PassengerTrackDistanceBehindLot = 16f;
+        // Michaël, 09/12: travellers walk from the station's front to the quay behind it, along a path
+        // past the side of the lot, then along the quay, between the passenger and freight tracks.
+        private const string AccessPathName = "Pavement Path";
+        private const float AccessPathBesideLot = 4f;
+        private const float AccessPathFromTrack = 5f;
 
         // Balancing: priced by the metre of track (the old prices over 232 m); the station quays carry a storage.
         private const uint FreightQuayCostPerMetre = 260;
@@ -147,6 +154,7 @@ namespace SolarpunkMod.Station
                 if (quay == null)
                     return;
                 QuayDecor.Dress(EntityManager, m_PrefabSystem, quay, trackZ, trackHalfLength, withLoadingDocks: false);
+                AddAccessPath(quay, lotSize.Key.m_LotWidth, lotSize.Key.m_LotDepth, trackZ);
                 if (m_PrefabSystem.AddPrefab(quay))
                     quays.Add(quay.name);
                 else
@@ -155,5 +163,28 @@ namespace SolarpunkMod.Station
             StationPlatformLocale.Register(quays, StationPlatformLocale.PassengerEnglish, StationPlatformLocale.PassengerFrench);
             Mod.Log.Info($"Station passenger quays {string.Join(", ", quays)} offered");
         }
+
+        /// <summary>A footpath from the street in front of the station to the middle of the quay, beside the lot.</summary>
+        private void AddAccessPath(BuildingExtensionPrefab quay, int lotWidth, int lotDepth, float trackZ)
+        {
+            if (!m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(PathwayPrefab), AccessPathName), out var path))
+            {
+                Mod.Log.Warn($"No access path to {quay.name}: no {AccessPathName}");
+                return;
+            }
+            var x = lotWidth * LotCellSize / 2f + AccessPathBesideLot;
+            var front = new float3(x, 0f, lotDepth * LotCellSize / 2f);
+            var corner = new float3(x, 0f, trackZ + AccessPathFromTrack);
+            var quayMiddle = new float3(0f, 0f, trackZ + AccessPathFromTrack);
+            var subNets = quay.GetComponent<ObjectSubNets>();
+            subNets.m_SubNets = subNets.m_SubNets.Concat(new[] { Segment((NetPrefab)path, front, corner), Segment((NetPrefab)path, corner, quayMiddle) }).ToArray();
+        }
+
+        private static ObjectSubNetInfo Segment(NetPrefab net, float3 start, float3 end) => new ObjectSubNetInfo
+        {
+            m_NetPrefab = net,
+            m_BezierCurve = new Bezier4x3(start, math.lerp(start, end, 1f / 3f), math.lerp(start, end, 2f / 3f), end),
+            m_ParentMesh = new int2(-1),
+        };
     }
 }

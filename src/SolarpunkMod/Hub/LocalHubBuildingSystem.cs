@@ -354,7 +354,7 @@ namespace SolarpunkMod.Hub
 
         /// <summary>
         /// The vertical farm (plan 024, step 3): our model, a city service building with workers, power
-        /// and water, and nothing else; HubRooftopFarmSystem delivers its food to the nearest hub.
+        /// and water, and nothing else; UrbanFarmSystem delivers its food to the nearest hub.
         /// </summary>
         private static BuildingPrefab BuildVerticalFarm(BuildingPrefab model, PrefabBase terminal, UIGroupPrefab category)
         {
