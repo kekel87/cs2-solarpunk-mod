@@ -21,14 +21,15 @@ namespace SolarpunkMod.Climate
     /// <summary>
     /// While the player has a district selected, shows the roofs its policies changed: market gardens
     /// in green under Productive roofs, solar panels in yellow under Citizen solar roofs (both: half and
-    /// half). Drawn into the game's overlay buffer, projected on the buildings: no object is added, so
+    /// half). Drawn into the game's overlay buffer, flat just above each roof: no object is added, so
     /// nothing is saved and removing the mod leaves no missing asset.
     /// </summary>
     public partial class RoofPolicyOverlaySystem : GameSystemBase
     {
-        private static readonly Color Garden = new Color(0.3f, 0.85f, 0.35f, 0.45f);
-        private static readonly Color Solar = new Color(1f, 0.85f, 0.2f, 0.45f);
+        private static readonly Color Garden = new Color(0.3f, 0.85f, 0.35f, 0.3f);
+        private static readonly Color Solar = new Color(1f, 0.85f, 0.2f, 0.3f);
         private const int FramesBetweenRefreshes = 60;
+        private const float RoofClearance = 0.5f;
 
         private ToolSystem m_ToolSystem;
         private OverlayRenderSystem m_OverlayRenderSystem;
@@ -117,7 +118,8 @@ namespace SolarpunkMod.Climate
                     continue;
                 m_Roofs.Add(new Roof
                 {
-                    Centre = transforms[index].m_Position,
+                    // Just above the roof, so it reads as painted on it.
+                    Centre = transforms[index].m_Position + new float3(0f, geometry.m_Size.y + RoofClearance, 0f),
                     Forward = math.mul(transforms[index].m_Rotation, new float3(0f, 0f, 1f)),
                     HalfDepth = geometry.m_Size.z / 2f,
                     Width = geometry.m_Size.x,
@@ -128,7 +130,7 @@ namespace SolarpunkMod.Climate
         private static void Draw(OverlayRenderSystem.Buffer buffer, Color color, float3 centre, float3 forward, float halfLength, float width)
         {
             var line = new Line3.Segment(centre - forward * halfLength, centre + forward * halfLength);
-            buffer.DrawLine(color, color, 0f, OverlayRenderSystem.StyleFlags.Projected, line, width, new float2(0f, 0f));
+            buffer.DrawLine(color, color, 0f, 0, line, width, new float2(0f, 0f));
         }
     }
 }

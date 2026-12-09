@@ -47,6 +47,7 @@ namespace SolarpunkMod.Climate
         private PermeableStreetsPolicySystem m_PermeablePolicy;
         private EntityQuery m_RoadQuery;
         private EntityQuery m_BuildingQuery;
+        private EntityQuery m_DistrictBuildingQuery;
         private bool m_StormOn;
         private float m_PolicyStreetKilometres;
         private int m_PassesSinceLog;
@@ -69,6 +70,9 @@ namespace SolarpunkMod.Climate
             m_RoadQuery = GetEntityQuery(ComponentType.ReadOnly<Road>(), ComponentType.ReadOnly<Edge>(), ComponentType.ReadOnly<Curve>(),
                 ComponentType.ReadOnly<Composition>(), ComponentType.Exclude<Temp>(), ComponentType.Exclude<Deleted>());
             m_BuildingQuery = GetEntityQuery(ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<Transform>(),
+                ComponentType.Exclude<Destroyed>(), ComponentType.Exclude<Temp>(), ComponentType.Exclude<Deleted>());
+            m_DistrictBuildingQuery = GetEntityQuery(ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<CurrentDistrict>(),
+                ComponentType.ReadOnly<PrefabRef>(), ComponentType.ReadOnly<Transform>(),
                 ComponentType.Exclude<Destroyed>(), ComponentType.Exclude<Temp>(), ComponentType.Exclude<Deleted>());
             RequireForUpdate(m_BuildingQuery);
         }
@@ -143,10 +147,26 @@ namespace SolarpunkMod.Climate
                 }
                 m_Paving[HeatIslandSystem.CellOf(curves[index].m_Bezier.a + (curves[index].m_Bezier.d - curves[index].m_Bezier.a) * 0.5f)] += paving;
             }
+            if (permeableDistricts.Count > 0)
+                CatchRoofRunoff(permeableDistricts);
             for (var cell = 0; cell < m_Runoff.Length; cell++)
             {
                 var sealedArea = m_HeatIslandSystem.SealedGroundOfCell(cell) + m_Paving[cell];
                 m_Runoff[cell] = math.saturate(sealedArea / HeatIslandSystem.GridCellArea / FullRunoffSealedShare);
+            }
+        }
+
+        /// <summary>The swales also take the downpipes of the district's roofs: that share of the roofs no longer runs off.</summary>
+        private void CatchRoofRunoff(NativeHashSet<Entity> permeableDistricts)
+        {
+            using var districts = m_DistrictBuildingQuery.ToComponentDataArray<CurrentDistrict>(Allocator.Temp);
+            using var prefabs = m_DistrictBuildingQuery.ToComponentDataArray<PrefabRef>(Allocator.Temp);
+            using var transforms = m_DistrictBuildingQuery.ToComponentDataArray<Transform>(Allocator.Temp);
+            for (var index = 0; index < districts.Length; index++)
+            {
+                if (permeableDistricts.Contains(districts[index].m_District)
+                    && EntityManager.TryGetComponent<ObjectGeometryData>(prefabs[index].m_Prefab, out var geometry))
+                    m_Paving[HeatIslandSystem.CellOf(transforms[index].m_Position)] -= geometry.m_Size.x * geometry.m_Size.z * PermeableStreetsPolicySystem.RoofRunoffCaught;
             }
         }
 
