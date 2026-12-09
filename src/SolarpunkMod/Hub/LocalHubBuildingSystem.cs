@@ -324,6 +324,8 @@ namespace SolarpunkMod.Hub
             farm.m_LotDepth = HubRooftopFarmSystem.VerticalFarmLotSize;
             farm.AddComponentFrom(terminal.GetComponent<ServiceObject>());
             farm.AddComponentFrom(terminal.GetComponent<CityServiceBuilding>());
+            // Gives the farm an Efficiency buffer, which the game fills for power, water and staff.
+            farm.AddComponent<BuildingEfficiency>();
             var placeable = farm.AddComponent<PlaceableObject>();
             placeable.m_ConstructionCost = HubRooftopFarmSystem.VerticalFarmCost;
             placeable.m_XPReward = XPReward;

@@ -36,4 +36,8 @@ sauvegardé. Le constructeur d'extension sans modèle est partagé (`Hub/HubExte
   relire : 6 000 / jour (trois toits), 120 000 / 8 000, 10 emplois, 3 000 d'électricité (lampes), rayon 2 km. Vu en
   jeu : posée à l'outil au bord d'une rue (aperçu 120 000, infobulle « Ferme verticale », 0/10 employés), hub à
   878 m : nourriture 81 989 → 82 364 en une passe (+375), point d'arrêt.
-
+- 09/12 : relecture `game-designer`. La ferme verticale porte `BuildingEfficiency` : sa livraison est multipliée
+  par l'efficacité que le jeu calcule (électricité, eau, employés), au lieu de livrer sans condition. Le toit et la
+  ferme ne remplissent plus le stock au-delà du seuil où le jeu exporte par rail (`StorageCompanySystem`, branche
+  station : 80 % de la limite par bien, arrondi à 10 000) : la nourriture gratuite ne quitte plus la ville. Reste à
+  mesurer : consommation de nourriture d'un quartier, pour caler 6 000 et 2 000 par jour.

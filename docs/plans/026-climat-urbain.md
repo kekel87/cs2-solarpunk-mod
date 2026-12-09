@@ -50,4 +50,7 @@ tourne autour de 50). Rien de sauvegardé de notre côté : la politique vit dan
   chaleur des logements du district par 0,7. District lu sur le logement (`CurrentDistrict`). Vérifié : politique
   active sur 4 districts (`GetActiveDistricts`), part des habitants en îlot de chaleur de 70 % à 64 % avec le biotope
   actif sur un district de test. Effet du plan canicule pas mesuré (trop peu de passes).
-
+- 09/12 : relecture `game-designer`. Un coup de chaleur sur deux demande une ambulance (tous pour les personnes
+  âgées), comme le vanilla qui épargne les citoyens en bonne santé : sinon une canicule bloquait les ambulances.
+  Commentaire corrigé : l'exposition plafonne à 33 °C, pas 35. Gardés : chance 0,0005, seuil 27 °C, facteurs des
+  politiques. Note : le biotope sort les cellules tièdes de l'îlot et ne retire que 30 % aux cellules saturées.

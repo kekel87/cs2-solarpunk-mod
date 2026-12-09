@@ -25,7 +25,7 @@ namespace SolarpunkMod.Info
         private const int UpdateIntervalInSimulationFrames = 128;
         private const int ModalShareSampleCount = 10;
         // Hours of the city's consumption its storages should hold to count as fully backed up.
-        private const float StorageHoursTarget = 4f;
+        private const float StorageHoursTarget = 2f;
         // Score weights (game-designer, 09/12/2026, to calibrate on a vanilla save): mobility and freight
         // first, as in the vision; storage last, the hardest share to fill.
         private const float CarFreeWeight = 0.25f;
@@ -197,7 +197,7 @@ namespace SolarpunkMod.Info
 
         /// <summary>
         /// The "solarpunk city" score (module 20), 0 to 1: five shares, each 1 at best, weighted. Trips
-        /// not made by car, deliveries by small vehicle rather than truck (over the same samples as the
+        /// not made by car, goods delivered by small vehicle rather than truck (over the same samples as the
         /// modal share, so it does not flicker), renewable power, and storages able to carry the city's
         /// consumption for StorageHoursTarget hours, homes outside heat islands. Read from the figures above. A share without data
         /// (no traveller, no delivery, no consumption) counts 0: an empty city has proved nothing yet.
@@ -206,14 +206,15 @@ namespace SolarpunkMod.Info
         {
             m_DeliverySamples[m_DeliverySampleIndex] = deliveryVehicles;
             m_DeliverySampleIndex = (m_DeliverySampleIndex + 1) % ModalShareSampleCount;
-            int trucks = 0, smallVehicles = 0;
+            long truckLoad = 0, smallVehicleLoad = 0;
             foreach (var sample in m_DeliverySamples)
             {
-                trucks += sample.Trucks;
-                smallVehicles += sample.SmallVehicles;
+                truckLoad += sample.TruckLoad;
+                smallVehicleLoad += sample.SmallVehicleLoad;
             }
             var carFreeShare = m_HasTravellers ? 1f - m_CarShareBinding.value : 0f;
-            var smallDeliveryShare = trucks + smallVehicles > 0 ? (float)smallVehicles / (trucks + smallVehicles) : 0f;
+            // Weighed by the goods carried: one truck can carry what ten cargo bikes do.
+            var smallDeliveryShare = truckLoad + smallVehicleLoad > 0 ? (float)smallVehicleLoad / (truckLoad + smallVehicleLoad) : 0f;
             var consumption = m_ElectricityStatisticsSystem.consumption;
             var storageShare = consumption > 0
                 ? Math.Min(1f, m_ElectricityStatisticsSystem.batteryCapacity / (consumption * StorageHoursTarget))

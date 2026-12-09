@@ -49,4 +49,7 @@ parts, chacune à 1 au mieux.
   pluriel « 1 points » (écart en %). Panneau rendu défilable (`Scrollable`, hauteur max écran − 220rem) : il dépassait
   l'écran et cachait la section chaleur. Défilement pas vu (l'ordre des boutons en haut à gauche change d'un
   lancement à l'autre avec Placemaker).
-
+- 09/12 : relecture `game-designer`. Part « livraisons » pondérée par les marchandises transportées
+  (`DeliveryTruck.m_Amount`, véhicules au retour exclus) au lieu du nombre de véhicules : un camion porte ce que
+  portent dix vélos. Cible de stockage ramenée de 4 h à 2 h de consommation (4 h coûtaient 9 à 23 M dans la ville de
+  test). Poids gardés. Reste à faire : calibrer sur une sauvegarde vanilla.

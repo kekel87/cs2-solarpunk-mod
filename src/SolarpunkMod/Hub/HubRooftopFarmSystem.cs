@@ -41,7 +41,7 @@ namespace SolarpunkMod.Hub
         public const uint VerticalFarmCost = 120000;
         public const int VerticalFarmUpkeep = 8000;
         public const int VerticalFarmWorkplaces = 10;
-        // Grow lights: more than a hub of twice its size.
+        // Grow lights: as much as the urban hub, the largest one.
         public const int VerticalFarmElectricity = 3000;
         public const int VerticalFarmWater = 400;
         public const int VerticalFarmGarbage = 40;
@@ -120,8 +120,8 @@ namespace SolarpunkMod.Hub
         }
 
         /// <summary>
-        /// Each vertical farm the player has not switched off fills the nearest hub within its reach,
-        /// like the productive roof: its output does not depend on power or staff (choice to review).
+        /// Each vertical farm the player has not switched off fills the nearest hub within its reach, as
+        /// much as its efficiency allows: the game lowers it without power, water or staff.
         /// </summary>
         private void SupplyFromVerticalFarms(NativeArray<Entity> hubs)
         {
@@ -130,6 +130,7 @@ namespace SolarpunkMod.Hub
             using var prefabs = m_BuildingQuery.ToComponentDataArray<PrefabRef>(Allocator.Temp);
             using var buildings = m_BuildingQuery.ToComponentDataArray<Building>(Allocator.Temp);
             using var transforms = m_BuildingQuery.ToComponentDataArray<Game.Objects.Transform>(Allocator.Temp);
+            using var farms = m_BuildingQuery.ToEntityArray(Allocator.Temp);
             for (var index = 0; index < prefabs.Length; index++)
             {
                 if (prefabs[index].m_Prefab != m_VerticalFarmPrefab || BuildingUtils.CheckOption(buildings[index], BuildingOption.Inactive))
@@ -149,17 +150,38 @@ namespace SolarpunkMod.Hub
                         nearestDistance = distance;
                     }
                 }
-                if (nearest != Entity.Null)
-                    Grow(nearest, VerticalFarmFoodPerDay / PassesPerDay);
+                if (nearest == Entity.Null)
+                    continue;
+                Grow(nearest, (int)(VerticalFarmFoodPerDay / PassesPerDay * EfficiencyOf(farms[index])));
             }
         }
 
-        /// <summary>Adds up to this much food to the hub's stock, within its limit per good.</summary>
+        /// <summary>
+        /// The product of the building's efficiency factors, as BuildingUtils.GetEfficiency computes it:
+        /// that method cannot be called from here, one of its overloads takes a Span the mod's
+        /// references do not have.
+        /// </summary>
+        private float EfficiencyOf(Entity building)
+        {
+            if (!EntityManager.HasBuffer<Efficiency>(building))
+                return 1f;
+            var efficiency = 1f;
+            foreach (var factor in EntityManager.GetBuffer<Efficiency>(building, true))
+                efficiency *= math.max(0f, factor.m_Efficiency);
+            return efficiency;
+        }
+
+        /// <summary>
+        /// Adds up to this much food to the hub's stock, never above the stock where the game starts
+        /// exporting it by rail (StorageCompanySystem, station branch): free food must not leave the city.
+        /// </summary>
         private void Grow(Entity hub, int amount)
         {
             var prefab = EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab;
             var resources = EntityManager.GetBuffer<Resources>(hub);
-            var room = LocalHubBuildingSystem.StockLimitPerGood(EntityManager, prefab) - EconomyUtils.GetResources(Resource.Food, resources);
+            var limit = LocalHubBuildingSystem.StockLimitPerGood(EntityManager, prefab);
+            var exportStart = (int)math.min(math.ceil(limit * 0.8f / 10000f) * 10000f, StorageCompanySystem.kStationExportStartAmount);
+            var room = exportStart - EconomyUtils.GetResources(Resource.Food, resources);
             var grown = math.clamp(room, 0, amount);
             if (grown == 0)
                 return;

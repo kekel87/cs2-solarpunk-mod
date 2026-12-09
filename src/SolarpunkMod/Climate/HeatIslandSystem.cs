@@ -42,13 +42,17 @@ namespace SolarpunkMod.Climate
         // A cell is fully hot when its net roof share reaches this: a dense block.
         private const float FullHeatBuiltShare = 0.4f;
         private const float HotCellHeat = 0.5f;
-        // Heatstroke starts at this temperature (°C) and peaks HeatstrokeRampDegrees above it.
+        // Heatstroke starts at this temperature (°C) and peaks at 33 °C: the base exposure plus
+        // (temperature - start) / HeatstrokeRampDegrees reaches 1 there.
         private const float HotDayTemperature = 27f;
         private const float HeatstrokeRampDegrees = 8f;
         // Exposure already reached at HotDayTemperature, so the first hot day is felt.
         private const float HeatstrokeBaseExposure = 0.25f;
         private const float HeatstrokeChancePerPass = 0.0005f;
         private const float ElderlyExposure = 3f;
+        // Share of the other heatstrokes that need an ambulance, as vanilla sickness spares healthy
+        // citizens (SicknessCheckSystem): the rest walk to the hospital. Old people always need one.
+        private const float HeatstrokeTransportShare = 0.5f;
 
         private static readonly float CellArea = math.square((float)CellMapSystem<AirPollution>.kMapSize / GridSize);
 
@@ -189,15 +193,19 @@ namespace SolarpunkMod.Climate
                     var citizen = member.m_Citizen;
                     if (EntityManager.HasComponent<HealthProblem>(citizen) || !EntityManager.TryGetComponent<Citizen>(citizen, out var data))
                         continue;
-                    var chance = HeatstrokeChancePerPass * heat * districtExposure * (data.GetAge() == CitizenAge.Elderly ? ElderlyExposure : 1f);
+                    var elderly = data.GetAge() == CitizenAge.Elderly;
+                    var chance = HeatstrokeChancePerPass * heat * districtExposure * (elderly ? ElderlyExposure : 1f);
                     if (m_Random.NextFloat() >= chance)
                         continue;
+                    var flags = HealthProblemFlags.Sick;
+                    if (elderly || m_Random.NextFloat() < HeatstrokeTransportShare)
+                        flags |= HealthProblemFlags.RequireTransport;
                     var problem = commandBuffer.CreateEntity(m_AddProblemArchetype);
                     commandBuffer.SetComponent(problem, new AddHealthProblem
                     {
                         m_Event = Entity.Null,
                         m_Target = citizen,
-                        m_Flags = HealthProblemFlags.Sick | HealthProblemFlags.RequireTransport,
+                        m_Flags = flags,
                     });
                     HeatstrokeCount++;
                 }
