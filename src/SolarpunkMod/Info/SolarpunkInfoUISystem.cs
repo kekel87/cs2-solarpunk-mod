@@ -28,10 +28,11 @@ namespace SolarpunkMod.Info
         private const float StorageHoursTarget = 4f;
         // Score weights (game-designer, 09/12/2026, to calibrate on a vanilla save): mobility and freight
         // first, as in the vision; storage last, the hardest share to fill.
-        private const float CarFreeWeight = 0.30f;
-        private const float SmallDeliveryWeight = 0.30f;
-        private const float RenewableWeight = 0.25f;
+        private const float CarFreeWeight = 0.25f;
+        private const float SmallDeliveryWeight = 0.25f;
+        private const float RenewableWeight = 0.20f;
         private const float StorageWeight = 0.15f;
+        private const float CoolHomesWeight = 0.15f;
 
         private UIUpdateState m_UpdateState;
         private readonly List<EventBindingBase> m_ValueBindings = new List<EventBindingBase>();
@@ -67,6 +68,10 @@ namespace SolarpunkMod.Info
         private RawValueBinding m_EnergyHistoryBinding;
         private RawValueBinding m_HardTimesBinding;
         private EnergyHardshipSystem m_EnergyHardshipSystem;
+        private SolarpunkMod.Climate.HeatIslandSystem m_HeatIslandSystem;
+        private ValueBinding<float> m_HotResidentShareBinding;
+        private ValueBinding<bool> m_HeatwaveBinding;
+        private ValueBinding<int> m_HeatstrokeCountBinding;
         private NameSystem m_NameSystem;
         private ValueBinding<float> m_ScoreBinding;
         private Game.Simulation.ElectricityStatisticsSystem m_ElectricityStatisticsSystem;
@@ -117,6 +122,7 @@ namespace SolarpunkMod.Info
             m_HubSaleSystem = World.GetOrCreateSystemManaged<HubSaleSystem>();
             m_EnergyHistorySystem = World.GetOrCreateSystemManaged<EnergyHistorySystem>();
             m_EnergyHardshipSystem = World.GetOrCreateSystemManaged<EnergyHardshipSystem>();
+            m_HeatIslandSystem = World.GetOrCreateSystemManaged<SolarpunkMod.Climate.HeatIslandSystem>();
             m_NameSystem = World.GetOrCreateSystemManaged<NameSystem>();
             m_ElectricityStatisticsSystem = World.GetOrCreateSystemManaged<Game.Simulation.ElectricityStatisticsSystem>();
             m_LayoutLookup = GetBufferLookup<LayoutElement>(true);
@@ -139,6 +145,9 @@ namespace SolarpunkMod.Info
             m_HubShopsWaitedBinding = Bind("hubShopsWaited", 0);
             m_ShortHubCountBinding = Bind("shortHubCount", 0);
             m_ScoreBinding = Bind("solarpunkScore", 0f);
+            m_HotResidentShareBinding = Bind("hotResidentShare", 0f);
+            m_HeatwaveBinding = Bind("heatwave", false);
+            m_HeatstrokeCountBinding = Bind("heatstrokeCount", 0);
             m_EnergyHistoryBinding = new RawValueBinding(Mod.Id, "energyHistory", WriteEnergyHistory);
             AddBinding(m_EnergyHistoryBinding);
             m_ValueBindings.Add(m_EnergyHistoryBinding);
@@ -175,14 +184,17 @@ namespace SolarpunkMod.Info
             UpdateHubs();
             m_EnergyHistoryBinding.Update();
             m_HardTimesBinding.Update();
+            m_HotResidentShareBinding.Update(m_HeatIslandSystem.HotResidentShare);
+            m_HeatwaveBinding.Update(m_HeatIslandSystem.HotDay);
+            m_HeatstrokeCountBinding.Update(m_HeatIslandSystem.HeatstrokeCount);
             UpdateScore(deliveryVehicles);
         }
 
         /// <summary>
-        /// The "solarpunk city" score (module 20), 0 to 1: four shares, each 1 at best, weighted. Trips
+        /// The "solarpunk city" score (module 20), 0 to 1: five shares, each 1 at best, weighted. Trips
         /// not made by car, deliveries by small vehicle rather than truck (over the same samples as the
         /// modal share, so it does not flicker), renewable power, and storages able to carry the city's
-        /// consumption for StorageHoursTarget hours. Read from the figures above. A share without data
+        /// consumption for StorageHoursTarget hours, homes outside heat islands. Read from the figures above. A share without data
         /// (no traveller, no delivery, no consumption) counts 0: an empty city has proved nothing yet.
         /// </summary>
         private void UpdateScore(DeliveryVehicleCount deliveryVehicles)
@@ -201,10 +213,12 @@ namespace SolarpunkMod.Info
             var storageShare = consumption > 0
                 ? Math.Min(1f, m_ElectricityStatisticsSystem.batteryCapacity / (consumption * StorageHoursTarget))
                 : 0f;
+            var coolHomesShare = m_HeatIslandSystem.ResidentCount > 0 ? 1f - m_HeatIslandSystem.HotResidentShare : 0f;
             m_ScoreBinding.Update(CarFreeWeight * carFreeShare
                 + SmallDeliveryWeight * smallDeliveryShare
                 + RenewableWeight * m_RenewableElectricityShareBinding.value
-                + StorageWeight * storageShare);
+                + StorageWeight * storageShare
+                + CoolHomesWeight * coolHomesShare);
         }
 
         /// <summary>The hard times on now (EnergyHardshipSystem): the plant down by name, drought, windless night.</summary>

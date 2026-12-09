@@ -20,3 +20,6 @@ export const hubTruckTripsAvoided = bind("hubTruckTripsAvoided");
 export const hubShopsWaited = bind("hubShopsWaited");
 export const shortHubCount = bind("shortHubCount");
 export const solarpunkScore = bind("solarpunkScore");
+export const hotResidentShare = bind("hotResidentShare");
+export const heatstrokeCount = bind("heatstrokeCount");
+export const heatwave = bindValue<boolean>(mod.id, "heatwave", false);

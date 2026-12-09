@@ -30,7 +30,7 @@ namespace SolarpunkMod.Info
         {
             ["TITLE"] = "Solarpunk city",
             ["SCORE"] = "Solarpunk score",
-            ["SCORE_TOOLTIP"] = "Four shares, each 100 % at best, weighted: trips not made by car (30 %), deliveries by small vehicle rather than truck (30 %), renewable power (25 %), storages able to carry the city's consumption for 4 hours (15 %). Steps: carbon city, in transition from 25 %, green city from 50 %, solarpunk city from 75 %.",
+            ["SCORE_TOOLTIP"] = "Five shares, each 100 % at best, weighted: trips not made by car (25 %), deliveries by small vehicle rather than truck (25 %), renewable power (20 %), storages able to carry the city's consumption for 4 hours (15 %), residents living outside a heat island (15 %). Steps: carbon city, in transition from 25 %, green city from 50 %, solarpunk city from 75 %.",
             ["SCORE_TIER_CARBON"] = "Carbon city",
             ["SCORE_TIER_TRANSITION"] = "City in transition",
             ["SCORE_TIER_GREEN"] = "Green city",
@@ -90,13 +90,17 @@ namespace SolarpunkMod.Info
             ["HARD_TIMES_DROUGHT"] = "Drought: dams at half output",
             ["HARD_TIMES_WINDLESS"] = "Windless night: wind turbines stopped",
             ["HARD_TIMES_TOOLTIP"] = "A hard time the storages are there for. Each one can be switched off in the mod's options.",
+            ["HEAT"] = "Urban heat",
+            ["HEAT_TOOLTIP"] = "Built-up land stores heat; trees and parks cool it. Residents of a hot neighbourhood can get heatstroke on days above 27 °C, old people most of all. Plant trees and parks near homes, or switch heatstroke off in the mod's options.",
+            ["HOT_RESIDENTS"] = "Residents in a heat island",
+            ["HEATWAVE"] = "Heatwave: {COUNT} heatstrokes",
         };
 
         private static readonly Dictionary<string, string> French = new Dictionary<string, string>
         {
             ["TITLE"] = "Ville solarpunk",
             ["SCORE"] = "Score solarpunk",
-            ["SCORE_TOOLTIP"] = "Quatre parts, chacune à 100 % au mieux, pondérées : déplacements faits sans voiture (30 %), livraisons en petit véhicule plutôt qu'en camion (30 %), électricité renouvelable (25 %), stockages capables de couvrir 4 heures de consommation de la ville (15 %). Paliers : ville carbonée, en transition dès 25 %, ville verte dès 50 %, ville solarpunk dès 75 %.",
+            ["SCORE_TOOLTIP"] = "Cinq parts, chacune à 100 % au mieux, pondérées : déplacements faits sans voiture (25 %), livraisons en petit véhicule plutôt qu'en camion (25 %), électricité renouvelable (20 %), stockages capables de couvrir 4 heures de consommation de la ville (15 %), habitants hors des îlots de chaleur (15 %). Paliers : ville carbonée, en transition dès 25 %, ville verte dès 50 %, ville solarpunk dès 75 %.",
             ["SCORE_TIER_CARBON"] = "Ville carbonée",
             ["SCORE_TIER_TRANSITION"] = "Ville en transition",
             ["SCORE_TIER_GREEN"] = "Ville verte",
@@ -156,6 +160,10 @@ namespace SolarpunkMod.Info
             ["HARD_TIMES_DROUGHT"] = "Sécheresse : barrages à moitié",
             ["HARD_TIMES_WINDLESS"] = "Nuit sans vent : éoliennes à l'arrêt",
             ["HARD_TIMES_TOOLTIP"] = "Un coup dur, ce pour quoi les stockages existent. Chacun se désactive dans les options du mod.",
+            ["HEAT"] = "Chaleur urbaine",
+            ["HEAT_TOOLTIP"] = "Le bâti stocke la chaleur ; arbres et parcs rafraîchissent. Les habitants d'un quartier chaud peuvent faire un coup de chaleur les jours à plus de 27 °C, les personnes âgées surtout. Plantez des arbres et des parcs près des logements, ou désactivez les coups de chaleur dans les options du mod.",
+            ["HOT_RESIDENTS"] = "Habitants en îlot de chaleur",
+            ["HEATWAVE"] = "Canicule : {COUNT} coups de chaleur",
         };
     }
 }

@@ -43,11 +43,15 @@ namespace SolarpunkMod
         /// <summary>Now and then a night goes without wind.</summary>
         public bool EnergyWindlessNight { get; set; }
 
+        /// <summary>On hot days, residents of heat islands can get heatstroke.</summary>
+        public bool ClimateHeatstroke { get; set; }
+
         public override void SetDefaults()
         {
             EnergyPlantOutage = true;
             EnergyDrought = true;
             EnergyWindlessNight = true;
+            ClimateHeatstroke = true;
             ElectricTrainsOnly = false;
             HubSmallVehicleRadius = 600;
             HubCargoBikeRadius = 300;
@@ -72,6 +76,8 @@ namespace SolarpunkMod
             var droughtDescription = GetOptionDescLocaleID(nameof(EnergyDrought));
             var windlessLabel = GetOptionLabelLocaleID(nameof(EnergyWindlessNight));
             var windlessDescription = GetOptionDescLocaleID(nameof(EnergyWindlessNight));
+            var heatstrokeLabel = GetOptionLabelLocaleID(nameof(ClimateHeatstroke));
+            var heatstrokeDescription = GetOptionDescLocaleID(nameof(ClimateHeatstroke));
 
             var localizationManager = GameManager.instance.localizationManager;
             localizationManager.AddSource("en-US", new MemorySource(new Dictionary<string, string>
@@ -91,6 +97,8 @@ namespace SolarpunkMod
                 [droughtDescription] = "Once the city has one of the mod's energy storages: now and then a drought lowers the dams, hydroelectric plants produce half for 2 to 4 days.",
                 [windlessLabel] = "Hard times: windless nights",
                 [windlessDescription] = "Once the city has one of the mod's energy storages: now and then a night goes without wind, wind turbines produce nothing from 8 pm to 6 am.",
+                [heatstrokeLabel] = "Heat islands: heatstroke",
+                [heatstrokeDescription] = "On days above 27 °C, residents of a neighbourhood with many buildings and few trees or parks can get heatstroke, old people most of all; the city's healthcare takes them in.",
             }));
             localizationManager.AddSource("fr-FR", new MemorySource(new Dictionary<string, string>
             {
@@ -109,6 +117,8 @@ namespace SolarpunkMod
                 [droughtDescription] = "Dès que la ville a un stockage d'énergie du mod : de temps en temps, une sécheresse fait baisser les barrages, les centrales hydroélectriques produisent moitié moins pendant 2 à 4 jours.",
                 [windlessLabel] = "Coups durs : nuits sans vent",
                 [windlessDescription] = "Dès que la ville a un stockage d'énergie du mod : de temps en temps, une nuit passe sans vent, les éoliennes ne produisent rien de 20 h à 6 h.",
+                [heatstrokeLabel] = "Îlots de chaleur : coups de chaleur",
+                [heatstrokeDescription] = "Les jours à plus de 27 °C, les habitants d'un quartier très bâti, avec peu d'arbres ou de parcs, peuvent faire un coup de chaleur, les personnes âgées surtout ; les services de santé de la ville les prennent en charge.",
             }));
         }
     }

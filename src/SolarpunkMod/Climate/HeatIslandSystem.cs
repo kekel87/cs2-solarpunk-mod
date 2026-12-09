@@ -1,0 +1,194 @@
+using Colossal.Entities;
+using Game;
+using Game.Buildings;
+using Game.Citizens;
+using Game.Common;
+using Game.Events;
+using Game.Objects;
+using Game.Prefabs;
+using Game.Simulation;
+using Game.Tools;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+using Transform = Game.Objects.Transform;
+
+namespace SolarpunkMod.Climate
+{
+    /// <summary>
+    /// Urban heat islands (plan 026, step 2). A coarse grid over the map: each building heats its cell
+    /// by its roof area (its footprint, not its lot, which counts gardens), each tree and each park
+    /// cools it. On hot days, residents of a hot cell may get
+    /// heatstroke: the game's own sickness (AddHealthProblem event), so ambulances and hospitals take
+    /// it from there. Old people are three times as exposed.
+    /// The grid is recomputed every pass and never saved: removing the mod leaves nothing behind but
+    /// the sick citizens the game itself heals.
+    /// </summary>
+    public partial class HeatIslandSystem : GameSystemBase
+    {
+        public const int GridSize = 64;
+        private const int PassesPerDay = 16;
+        private const float LotCellArea = 64f;
+        private const int PassesPerLog = PassesPerDay;
+        // The ground a mature tree shades, in m².
+        private const float TreeCanopyArea = 60f;
+        // Green counts for more than the same area of roofs: shade and evaporation.
+        private const float GreenCoolingFactor = 1.5f;
+        // A cell is fully hot when its net roof share reaches this: a dense block.
+        private const float FullHeatBuiltShare = 0.4f;
+        public const float HotCellHeat = 0.5f;
+        // Heatstroke starts at this temperature (°C) and peaks HeatstrokeRampDegrees above it.
+        public const float HotDayTemperature = 27f;
+        private const float HeatstrokeRampDegrees = 8f;
+        private const float HeatstrokeChancePerPass = 0.0005f;
+        private const float ElderlyExposure = 3f;
+
+        private static readonly float CellArea = math.square((float)CellMapSystem<AirPollution>.kMapSize / GridSize);
+
+        private readonly float[] m_Heat = new float[GridSize * GridSize];
+        private ClimateSystem m_ClimateSystem;
+        private EndFrameBarrier m_EndFrameBarrier;
+        private EntityQuery m_BuildingQuery;
+        private EntityQuery m_TreeQuery;
+        private EntityQuery m_HouseholdQuery;
+        private EntityArchetype m_AddProblemArchetype;
+        private Random m_Random;
+        private int m_PassesSinceLog;
+
+        /// <summary>Share of residents living in a hot cell, from the last pass.</summary>
+        public float HotResidentShare { get; private set; }
+
+        public int ResidentCount { get; private set; }
+
+        /// <summary>Heatstrokes since the start of the current hot spell.</summary>
+        public int HeatstrokeCount { get; private set; }
+
+        public bool HotDay => Mod.Settings.ClimateHeatstroke && m_ClimateSystem.temperature >= HotDayTemperature;
+
+        public float Temperature => m_ClimateSystem.temperature;
+
+        public override int GetUpdateInterval(SystemUpdatePhase phase) => TimeSystem.kTicksPerDay / PassesPerDay;
+
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            m_ClimateSystem = World.GetOrCreateSystemManaged<ClimateSystem>();
+            m_EndFrameBarrier = World.GetOrCreateSystemManaged<EndFrameBarrier>();
+            m_BuildingQuery = GetEntityQuery(ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<Transform>(),
+                ComponentType.ReadOnly<PrefabRef>(), ComponentType.Exclude<Temp>(), ComponentType.Exclude<Deleted>());
+            m_TreeQuery = GetEntityQuery(ComponentType.ReadOnly<Tree>(), ComponentType.ReadOnly<Transform>(),
+                ComponentType.Exclude<Temp>(), ComponentType.Exclude<Deleted>());
+            m_HouseholdQuery = GetEntityQuery(ComponentType.ReadOnly<Household>(), ComponentType.ReadOnly<PropertyRenter>(),
+                ComponentType.ReadOnly<HouseholdCitizen>(), ComponentType.Exclude<TouristHousehold>(),
+                ComponentType.Exclude<Game.Agents.MovingAway>(), ComponentType.Exclude<Temp>(), ComponentType.Exclude<Deleted>());
+            m_AddProblemArchetype = EntityManager.CreateArchetype(ComponentType.ReadWrite<Game.Common.Event>(), ComponentType.ReadWrite<AddHealthProblem>());
+            m_Random = Random.CreateFromIndex(0x48454154u);
+            RequireForUpdate(m_BuildingQuery);
+        }
+
+        /// <summary>Heat of the cell holding this position, 0 (cool) to 1 (hot).</summary>
+        public float HeatAt(float3 position) => m_Heat[CellIndex(position)];
+
+        protected override void OnUpdate()
+        {
+            ComputeHeat();
+            var hotDay = HotDay;
+            if (!hotDay)
+                HeatstrokeCount = 0;
+            var exposure = hotDay ? math.saturate((m_ClimateSystem.temperature - HotDayTemperature) / HeatstrokeRampDegrees + 0.25f) : 0f;
+            CountResidents(exposure);
+        }
+
+        private void ComputeHeat()
+        {
+            var built = new float[GridSize * GridSize];
+            var green = new float[GridSize * GridSize];
+            using (var transforms = m_BuildingQuery.ToComponentDataArray<Transform>(Allocator.Temp))
+            using (var prefabs = m_BuildingQuery.ToComponentDataArray<PrefabRef>(Allocator.Temp))
+            {
+                for (var i = 0; i < transforms.Length; i++)
+                {
+                    var prefab = prefabs[i].m_Prefab;
+                    var cell = CellIndex(transforms[i].m_Position);
+                    if (EntityManager.HasComponent<ParkData>(prefab))
+                    {
+                        if (EntityManager.TryGetComponent<BuildingData>(prefab, out var park))
+                            green[cell] += park.m_LotSize.x * park.m_LotSize.y * LotCellArea;
+                    }
+                    else if (EntityManager.TryGetComponent<ObjectGeometryData>(prefab, out var geometry))
+                    {
+                        built[cell] += geometry.m_Size.x * geometry.m_Size.z;
+                    }
+                }
+            }
+            using (var trees = m_TreeQuery.ToComponentDataArray<Transform>(Allocator.Temp))
+            {
+                foreach (var tree in trees)
+                    green[CellIndex(tree.m_Position)] += TreeCanopyArea;
+            }
+            for (var cell = 0; cell < m_Heat.Length; cell++)
+                m_Heat[cell] = math.saturate((built[cell] - GreenCoolingFactor * green[cell]) / CellArea / FullHeatBuiltShare);
+        }
+
+        private void CountResidents(float exposure)
+        {
+            var commandBuffer = exposure > 0f ? m_EndFrameBarrier.CreateCommandBuffer() : default;
+            var residents = 0;
+            var hotResidents = 0;
+            using var households = m_HouseholdQuery.ToEntityArray(Allocator.Temp);
+            foreach (var household in households)
+            {
+                var home = EntityManager.GetComponentData<PropertyRenter>(household).m_Property;
+                if (!EntityManager.TryGetComponent<Transform>(home, out var transform))
+                    continue;
+                var heat = HeatAt(transform.m_Position);
+                var members = EntityManager.GetBuffer<HouseholdCitizen>(household, true);
+                residents += members.Length;
+                if (heat < HotCellHeat)
+                    continue;
+                hotResidents += members.Length;
+                if (exposure <= 0f)
+                    continue;
+                foreach (var member in members)
+                {
+                    var citizen = member.m_Citizen;
+                    if (EntityManager.HasComponent<HealthProblem>(citizen) || !EntityManager.TryGetComponent<Citizen>(citizen, out var data))
+                        continue;
+                    var chance = HeatstrokeChancePerPass * heat * exposure * (data.GetAge() == CitizenAge.Elderly ? ElderlyExposure : 1f);
+                    if (m_Random.NextFloat() >= chance)
+                        continue;
+                    var problem = commandBuffer.CreateEntity(m_AddProblemArchetype);
+                    commandBuffer.SetComponent(problem, new AddHealthProblem
+                    {
+                        m_Event = Entity.Null,
+                        m_Target = citizen,
+                        m_Flags = HealthProblemFlags.Sick | HealthProblemFlags.RequireTransport,
+                    });
+                    HeatstrokeCount++;
+                }
+            }
+            ResidentCount = residents;
+            HotResidentShare = residents > 0 ? (float)hotResidents / residents : 0f;
+            if (++m_PassesSinceLog < PassesPerLog)
+                return;
+            m_PassesSinceLog = 0;
+            var hotCells = 0;
+            var warmCells = 0;
+            foreach (var heat in m_Heat)
+            {
+                if (heat >= HotCellHeat)
+                    hotCells++;
+                else if (heat > 0f)
+                    warmCells++;
+            }
+            Mod.Log.Info($"Heat islands: {hotCells} hot cells, {warmCells} warm, {HotResidentShare:P0} of {residents} residents in a hot cell, {m_ClimateSystem.temperature:F1} °C, {HeatstrokeCount} heatstrokes");
+        }
+
+        private static int CellIndex(float3 position)
+        {
+            var cell = CellMapSystem<AirPollution>.GetCell(position, CellMapSystem<AirPollution>.kMapSize, GridSize);
+            cell = math.clamp(cell, 0, GridSize - 1);
+            return cell.x + cell.y * GridSize;
+        }
+    }
+}

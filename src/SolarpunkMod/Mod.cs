@@ -117,6 +117,7 @@ namespace SolarpunkMod
             // Right after the game sets each plant's output, which it does again on its next pass.
             updateSystem.UpdateAfter<EnergyHardshipSystem, PowerPlantAISystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<EnergyHistorySystem>(SystemUpdatePhase.GameSimulation);
+            updateSystem.UpdateAt<Climate.HeatIslandSystem>(SystemUpdatePhase.GameSimulation);
         }
 
         public void OnDispose()

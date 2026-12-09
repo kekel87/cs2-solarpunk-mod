@@ -6,7 +6,10 @@ statut: in-progress (lancé en autonomie le 09/12, choix de gameplay à relire p
 
 - Dans les politiques de district (Services), « Coefficient de biotope » : le district consomme 10 % d'électricité
   en moins et le bien-être de ses habitants gagne 5 points.
-- Plus tard : une carte de chaleur, des refuges climatiques, la gestion des eaux pluviales.
+- Dans le panneau de ville, section « Chaleur urbaine » : la part des habitants en îlot de chaleur. Les jours à plus
+  de 27 °C, une ligne orange « Canicule : N coups de chaleur » ; les malades partent en ambulance comme les autres.
+- Planter des arbres et des parcs près des logements fait baisser la part, et monter le score (nouvelle part, 15 %).
+- Plus tard : des refuges climatiques, la gestion des eaux pluviales.
 
 ## Mécanique (vérifiée dans le décompilé)
 
@@ -17,7 +20,7 @@ tourne autour de 50). Rien de sauvegardé de notre côté : la politique vit dan
 ## Étapes
 
 - [x] 1. Politique « Coefficient de biotope » (`SolarpunkBiotopeFactor`), textes FR/EN
-- [ ] 2. Carte de chaleur maison (`CellMapSystem<T>`, modèle pollution des sols) : béton chaud, parcs et arbres frais
+- [~] 2. Carte de chaleur maison : béton chaud, parcs et arbres frais, coups de chaleur les jours chauds
 - [ ] 3. Refuges climatiques (bâtiments publics climatisés ouverts lors des vagues de chaleur)
 - [ ] 4. Eaux pluviales : redevance incitative, noues et sols perméables
 - [ ] 5. Retrait du mod : le district perd la politique
@@ -27,3 +30,17 @@ tourne autour de 50). Rien de sauvegardé de notre côté : la politique vit dan
 - 09/12 : étape 1. Choix de Claude : −10 % d'électricité (toitures végétalisées, moins de climatisation), +5 de
   bien-être, gratuite. Activée sur un district par `PoliciesUISystem.SetPolicy` : buffer `DistrictModifier`, index
   7 (`Wellbeing`) = 5, index 11 (`EnergyConsumptionAwareness`) = −0,1. Effet sur la consommation pas mesuré.
+- 09/12 : étape 2. `Climate/HeatIslandSystem` : grille 64×64 (224 m) sur la carte, recalculée 16 fois par jour et
+  **jamais sauvegardée**. Chaleur d'une cellule = (surface des terrains bâtis − 1,5 × verdure) / surface / 0,35,
+  bornée à [0, 1] ; verdure = terrains des parcs (`ParkData`) + 60 m² par arbre. Cellule chaude dès 0,5. Les jours
+  ≥ 27 °C (`ClimateSystem.temperature`), chaque habitant d'une cellule chaude a 0,05 % × chaleur × exposition de
+  chance par passe d'attraper un coup de chaleur (×3 pour les personnes âgées) : événement vanilla
+  `AddHealthProblem` (Sick + RequireTransport). Choix de Claude : passer par la maladie vanilla plutôt que la
+  santé, que `CitizenHappinessSystem` ramène vers sa cible plus de 1000 fois par jour. Réglage
+  `ClimateHeatstroke` (activé par défaut). Score : 5 parts, 25/25/20/15/15. Pas de vue de carte (overlay) :
+  plus tard.
+  Vérifié en jeu (ville de test dense, 12 900 habitants) : 22 cellules chaudes, 70 % des habitants en îlot de
+  chaleur (emprise des bâtiments, `ObjectGeometryData`, et non le terrain, qui compte les jardins). Canicule
+  forcée à 33 °C : des citoyens passent `Sick | RequireTransport` ; à 0,15 % c'était ~250 cas par jour, ramené à
+  0,05 % (~85). Panneau de ville non regardé à l'écran.
+
