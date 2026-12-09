@@ -10,6 +10,8 @@ Modèles low-poly des bâtiments du mod, **générés par script Blender**, comm
 | `local-hub-relay/` | Relais de quartier : halle bois à toit solaire mono-pente, porte de chargement et vitrine côté rue, abri vélos-cargo végétalisé, bennes et arbre à l'arrière | 2 × 3 cellules (16 × 24 m) |
 | `loading-dock/` | Quai de chargement camion (8 m, hauteur plateau 1,2 m), butoirs, niveleur, auvent solaire, palettes ; posé le long des quais fret de surface | 8 × 5 m |
 | `battery-yard/` | Parc de batteries : conteneurs sous auvent solaire, transformateur, local technique en toiture végétale, haie ; modèle des petits stockages d'énergie | 6 × 4 cases |
+| `gravity-tower/` | Tour de gravité : charpente acier sur noyau béton, blocs empilés aux étages, couronne solaire, pavillon de contrôle, transformateur | 4 × 4 cases |
+| `tank-yard/` | Parc de réservoirs : halle d'électrolyse à toit solaire, 3 réservoirs, sphère, rack de tuyaux, transformateur ; hydrogène vert et air comprimé | 6 × 4 cases |
 | `local-hub-underground/` | Local Hub souterrain : pavillon vitré, 2 monte-charges vers le quai à −20 m, abri d'escalier, auvent solaire côté vélos | 3 × 4 cellules (24 × 32 m) |
 | `platform-module/` | Module de quai (8 m) : dalle, bordure blanche, bande podotactile, marquise solaire, banc, lampadaire, bac planté ; répété le long des quais | 8 × 4 m |
 

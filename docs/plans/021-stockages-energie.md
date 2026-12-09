@@ -38,7 +38,7 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
 
 - [x] 1. Les 7 stockages, clones de la batterie de secours, textes FR/EN, menu Électricité
 - [x] 2. Sels fondus, amélioration des centrales solaires (`ServiceUpgrade` + `Battery`, combinés par le jeu)
-- [~] 3. Modèles propres (aujourd'hui : le modèle vanilla de la batterie de secours pour les 7)
+- [~] 3. Modèles propres : parc de batteries (volant, sodium, sable), tour de gravité, parc de réservoirs (hydrogène, air comprimé) ; la STEP garde le modèle vanilla
 - [x] 4. Coups durs désactivables dans les options : panne aléatoire de centrale, sécheresse des barrages, nuit sans vent
 - [x] 5. Batteries des bus et trams au dépôt (9e stockage)
 - [x] 6. Panneau production / consommation / stockage sur 24 h
@@ -115,4 +115,11 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
   Enregistrement vérifié au journal (6 améliorations). Pose sur le hub **pas vérifiée** : l'outil d'amélioration
   reste en `UIDisable` au-dessus du hub (le jeu croit le curseur sur l'interface) ; même mécanisme que les dépôts,
   vérifié, mais à voir en recette.
+- 09/12 : étape 3, deux modèles de plus. `assets/buildings/gravity-tower/` (`SolarpunkGravityTower01`, lot 4 × 4,
+  1 460 / 442 triangles) pour la tour de gravité ; `assets/buildings/tank-yard/` (`SolarpunkTankYard01`, lot 6 × 4,
+  1 808 / 596 triangles) pour l'hydrogène vert et l'air comprimé. Importés par eval en éditeur, 0 erreur. Le code
+  associe un modèle à chaque stockage (`Models` : lot et position du transformateur). Vu en jeu, posés à l'outil :
+  modèles affichés, côté rue juste, raccordés à la route, et **raccordés au réseau** (énergie stockée qui monte :
+  tour 81 → 9 000 000, hydrogène 204 → 24 000 000), ce qui lève le doute du 08/12. Reste sans modèle propre : la STEP
+  (modèle vanilla, choix : un bassin demande un relief, laissé de côté).
 

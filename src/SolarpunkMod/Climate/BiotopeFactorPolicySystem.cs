@@ -18,7 +18,8 @@ namespace SolarpunkMod.Climate
     /// share of green and permeable ground, green roofs and facades. The district stays cooler, so its
     /// buildings need less power for cooling, and its residents live better. Both through the game's
     /// own district modifiers: EnergyConsumptionAwareness (AdjustElectricityConsumptionSystem) and
-    /// Wellbeing (CitizenHappinessSystem). HeatIslandSystem also cools its heat islands. Never updated: it only hooks the game preload, so the prefab
+    /// Wellbeing (CitizenHappinessSystem). HeatIslandSystem also cools its heat islands. Never updated:
+    /// it only hooks the game preload, so the prefab
     /// exists before a save's policy references are resolved.
     /// </summary>
     public partial class BiotopeFactorPolicySystem : GameSystemBase

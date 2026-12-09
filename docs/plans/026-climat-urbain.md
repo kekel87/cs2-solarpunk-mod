@@ -33,7 +33,7 @@ tourne autour de 50). Rien de sauvegardé de notre côté : la politique vit dan
   bien-être, gratuite. Activée sur un district par `PoliciesUISystem.SetPolicy` : buffer `DistrictModifier`, index
   7 (`Wellbeing`) = 5, index 11 (`EnergyConsumptionAwareness`) = −0,1. Effet sur la consommation pas mesuré.
 - 09/12 : étape 2. `Climate/HeatIslandSystem` : grille 64×64 (224 m) sur la carte, recalculée 16 fois par jour et
-  **jamais sauvegardée**. Chaleur d'une cellule = (surface des terrains bâtis − 1,5 × verdure) / surface / 0,35,
+  **jamais sauvegardée**. Chaleur d'une cellule = (emprise des bâtiments − 1,5 × verdure) / surface / 0,4,
   bornée à [0, 1] ; verdure = terrains des parcs (`ParkData`) + 60 m² par arbre. Cellule chaude dès 0,5. Les jours
   ≥ 27 °C (`ClimateSystem.temperature`), chaque habitant d'une cellule chaude a 0,05 % × chaleur × exposition de
   chance par passe d'attraper un coup de chaleur (×3 pour les personnes âgées) : événement vanilla

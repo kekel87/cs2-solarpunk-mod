@@ -26,18 +26,18 @@ namespace SolarpunkMod.Energy
 
         /// <summary>
         /// Prefab name (a save identifier: never rename), power, hours at full power, cost, monthly
-        /// upkeep, whether it takes our battery yard model, and its menu icon (a clone has none: the
+        /// upkeep, which of our models it takes (null: the vanilla one), and its menu icon (a clone has none: the
         /// game would try a live thumbnail of the model and show an empty picture).
         /// </summary>
-        public static readonly (string name, int power, float hours, uint cost, int upkeep, bool batteryYard, string icon)[] Storages =
+        public static readonly (string name, int power, float hours, uint cost, int upkeep, string model, string icon)[] Storages =
         {
-            ("SolarpunkFlywheelStorage", 2000000, 0.25f, 45000, 3000, true, ModIcons.Path("SolarpunkFlywheelStorage")),
-            ("SolarpunkSodiumBattery", 2000000, 4f, 200000, 20000, true, ModIcons.Path("SolarpunkSodiumBattery")),
-            ("SolarpunkGravityTower", 1500000, 6f, 360000, 25000, false, ModIcons.Path("SolarpunkGravityTower")),
-            ("SolarpunkSandBattery", 500000, 24f, 120000, 8000, true, ModIcons.Path("SolarpunkSandBattery")),
-            ("SolarpunkPumpedHydro", 2500000, 10f, 560000, 38000, false, ModIcons.Path("SolarpunkPumpedHydro")),
-            ("SolarpunkCompressedAir", 2000000, 12f, 400000, 27000, false, ModIcons.Path("SolarpunkCompressedAir")),
-            ("SolarpunkGreenHydrogen", 500000, 48f, 270000, 20000, false, ModIcons.Path("SolarpunkGreenHydrogen")),
+            ("SolarpunkFlywheelStorage", 2000000, 0.25f, 45000, 3000, BatteryYard, ModIcons.Path("SolarpunkFlywheelStorage")),
+            ("SolarpunkSodiumBattery", 2000000, 4f, 200000, 20000, BatteryYard, ModIcons.Path("SolarpunkSodiumBattery")),
+            ("SolarpunkGravityTower", 1500000, 6f, 360000, 25000, GravityTower, ModIcons.Path("SolarpunkGravityTower")),
+            ("SolarpunkSandBattery", 500000, 24f, 120000, 8000, BatteryYard, ModIcons.Path("SolarpunkSandBattery")),
+            ("SolarpunkPumpedHydro", 2500000, 10f, 560000, 38000, null, ModIcons.Path("SolarpunkPumpedHydro")),
+            ("SolarpunkCompressedAir", 2000000, 12f, 400000, 27000, TankYard, ModIcons.Path("SolarpunkCompressedAir")),
+            ("SolarpunkGreenHydrogen", 500000, 48f, 270000, 20000, TankYard, ModIcons.Path("SolarpunkGreenHydrogen")),
         };
 
         /// <summary>
@@ -47,9 +47,20 @@ namespace SolarpunkMod.Energy
         /// </summary>
         public const int MaxCapacity = int.MaxValue / 85;
 
-        public const string BatteryYardModelName = "SolarpunkBatteryYard01";
-        private const int BatteryYardLotWidth = 6;
-        private const int BatteryYardLotDepth = 4;
+        private const string BatteryYard = "SolarpunkBatteryYard01";
+        private const string GravityTower = "SolarpunkGravityTower01";
+        private const string TankYard = "SolarpunkTankYard01";
+
+        /// <summary>
+        /// Our models' lots, in cells, and where their transformer stands (the high voltage marker),
+        /// in game space (the street is at +z).
+        /// </summary>
+        private static readonly Dictionary<string, (int width, int depth, float3 transformer)> Models = new Dictionary<string, (int, int, float3)>
+        {
+            [BatteryYard] = (6, 4, new float3(-18f, 0f, -12f)),
+            [GravityTower] = (4, 4, new float3(-10.5f, 0f, -12f)),
+            [TankYard] = (6, 4, new float3(-18f, 0f, -12f)),
+        };
 
         /// <summary>The molten salt tank, an upgrade of the solar power stations: it carries their output into the night.</summary>
         public const string MoltenSaltName = "SolarpunkMoltenSalt";
@@ -101,16 +112,21 @@ namespace SolarpunkMod.Energy
                 Mod.Log.Warn($"No energy storages: no {TemplateName} prefab");
                 return;
             }
-            var batteryYard = ImportedAssets.Find(EntityManager, m_PrefabSystem, BatteryYardModelName) as BuildingPrefab;
-            if (batteryYard == null)
-                Mod.Log.Info($"No {BatteryYardModelName} (Solarpunk asset pack): the short storages keep the vanilla model");
+            var models = new Dictionary<string, BuildingPrefab>();
+            foreach (var name in Models.Keys)
+            {
+                if (ImportedAssets.Find(EntityManager, m_PrefabSystem, name) is BuildingPrefab model)
+                    models[name] = model;
+                else
+                    Mod.Log.Info($"No {name} (Solarpunk asset pack): its storages keep the vanilla model");
+            }
             var built = new List<string>();
             foreach (var storage in Storages)
             {
                 var prefab = (BuildingPrefab)template.Clone(storage.name);
                 prefab.Remove<ObsoleteIdentifiers>();
-                if (storage.batteryYard && batteryYard != null)
-                    UseBatteryYard(prefab, batteryYard);
+                if (storage.model != null && models.TryGetValue(storage.model, out var storageModel))
+                    UseModel(prefab, storageModel, Models[storage.model]);
                 var battery = prefab.GetComponent<Battery>();
                 battery.m_PowerOutput = storage.power;
                 battery.m_Capacity = Capacity(storage.name, storage.power, storage.hours);
@@ -143,11 +159,11 @@ namespace SolarpunkMod.Energy
         /// only; of its sub-nets, only the power line markers stay, moved onto our lot: a battery joins
         /// the grid through them (ElectricityBuildingGraphSystem.FindMarkerNodes), not through its road.
         /// </summary>
-        private static void UseBatteryYard(BuildingPrefab prefab, BuildingPrefab model)
+        private static void UseModel(BuildingPrefab prefab, BuildingPrefab model, (int width, int depth, float3 transformer) lot)
         {
             prefab.m_Meshes = model.m_Meshes;
-            prefab.m_LotWidth = BatteryYardLotWidth;
-            prefab.m_LotDepth = BatteryYardLotDepth;
+            prefab.m_LotWidth = lot.width;
+            prefab.m_LotDepth = lot.depth;
             prefab.Remove<ObjectSubObjects>();
             prefab.Remove<ObjectSubAreas>();
             var subNets = prefab.GetComponent<ObjectSubNets>();
@@ -156,8 +172,8 @@ namespace SolarpunkMod.Energy
             {
                 // High voltage at the back by the transformer, low voltage at the front by the street.
                 var position = markers[index].m_BezierCurve.a.z < 0f
-                    ? new float3(-18f, 0f, -12f)
-                    : new float3(index % 2 == 0 ? -4f : 4f, 0f, BatteryYardLotDepth * 4f - 1f);
+                    ? lot.transformer
+                    : new float3(index % 2 == 0 ? -4f : 4f, 0f, lot.depth * 4f - 1f);
                 markers[index].m_BezierCurve = new Bezier4x3(position, position, position, position);
                 markers[index].m_NodeIndex = new int2(index, index);
             }
