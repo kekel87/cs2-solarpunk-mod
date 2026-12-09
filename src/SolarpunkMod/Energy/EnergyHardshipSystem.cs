@@ -149,6 +149,8 @@ namespace SolarpunkMod.Energy
                     var hours = m_Random.NextInt(OutageMinHours, OutageMaxHours + 1);
                     m_OutageEnd = frame + (uint)(hours * TimeSystem.kTicksPerDay / 24);
                     Mod.Log.Info($"Hard times: power plant {m_TrippedPlant.Index} trips for {hours} h");
+                    HardshipNotice.Show(World, $"A power plant has tripped for {hours} hours: your storages carry the grid.",
+                        $"Une centrale a décroché pour {hours} heures : vos stockages portent le réseau.");
                 }
             }
             if (Mod.Settings.EnergyDrought && frame >= m_DroughtEnd && m_Random.NextFloat() < DroughtChancePerDay)
@@ -156,6 +158,8 @@ namespace SolarpunkMod.Energy
                 var days = m_Random.NextInt(DroughtMinDays, DroughtMaxDays + 1);
                 m_DroughtEnd = frame + (uint)(days * TimeSystem.kTicksPerDay);
                 Mod.Log.Info($"Hard times: drought for {days} days, dams at {DroughtOutput:P0}");
+                HardshipNotice.Show(World, $"Drought: for {days} days, dams run at {DroughtOutput:P0} of their power.",
+                    $"Sécheresse : pendant {days} jours, les barrages tournent à {DroughtOutput:P0} de leur puissance.");
             }
             if (Mod.Settings.EnergyWindlessNight && frame >= m_WindlessEnd && m_Random.NextFloat() < WindlessChancePerNight)
             {
@@ -163,6 +167,8 @@ namespace SolarpunkMod.Energy
                 m_WindlessStart = frame + (uint)(untilNight * TimeSystem.kTicksPerDay);
                 m_WindlessEnd = m_WindlessStart + (uint)(NightHours * TimeSystem.kTicksPerDay / 24);
                 Mod.Log.Info($"Hard times: no wind tonight, in {untilNight * 24f:F1} h");
+                HardshipNotice.Show(World, "No wind tonight: wind turbines will stand still, store power before dark.",
+                    "Pas de vent cette nuit : les éoliennes s'arrêteront, stockez de l'énergie avant la nuit.");
             }
         }
 
