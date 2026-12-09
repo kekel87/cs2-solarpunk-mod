@@ -55,7 +55,7 @@ namespace SolarpunkMod.Energy
         /// Our models' lots, in cells, and where their transformer stands (the high voltage marker),
         /// in game space (the street is at +z).
         /// </summary>
-        private static readonly Dictionary<string, (int width, int depth, float3 transformer)> Models = new Dictionary<string, (int, int, float3)>
+        private static readonly Dictionary<string, (int width, int depth, float3 transformer)> ModelLots = new Dictionary<string, (int, int, float3)>
         {
             [BatteryYard] = (6, 4, new float3(-18f, 0f, -12f)),
             [GravityTower] = (4, 4, new float3(-10.5f, 0f, -12f)),
@@ -113,7 +113,7 @@ namespace SolarpunkMod.Energy
                 return;
             }
             var models = new Dictionary<string, BuildingPrefab>();
-            foreach (var name in Models.Keys)
+            foreach (var name in ModelLots.Keys)
             {
                 if (ImportedAssets.Find(EntityManager, m_PrefabSystem, name) is BuildingPrefab model)
                     models[name] = model;
@@ -126,7 +126,7 @@ namespace SolarpunkMod.Energy
                 var prefab = (BuildingPrefab)template.Clone(storage.name);
                 prefab.Remove<ObsoleteIdentifiers>();
                 if (storage.model != null && models.TryGetValue(storage.model, out var storageModel))
-                    UseModel(prefab, storageModel, Models[storage.model]);
+                    UseModel(prefab, storageModel, ModelLots[storage.model]);
                 var battery = prefab.GetComponent<Battery>();
                 battery.m_PowerOutput = storage.power;
                 battery.m_Capacity = Capacity(storage.name, storage.power, storage.hours);

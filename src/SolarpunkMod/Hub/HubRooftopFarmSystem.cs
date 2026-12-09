@@ -73,10 +73,13 @@ namespace SolarpunkMod.Hub
                 ComponentType.ReadOnly<PrefabRef>(),
                 ComponentType.Exclude<Temp>(),
                 ComponentType.Exclude<Deleted>());
+            // Every vertical farm has workers: WorkProvider narrows the search to workplaces.
             m_BuildingQuery = GetEntityQuery(
                 ComponentType.ReadOnly<Building>(),
+                ComponentType.ReadOnly<WorkProvider>(),
                 ComponentType.ReadOnly<PrefabRef>(),
                 ComponentType.ReadOnly<Game.Objects.Transform>(),
+                ComponentType.Exclude<Destroyed>(),
                 ComponentType.Exclude<Temp>(),
                 ComponentType.Exclude<Deleted>());
             RequireForUpdate(m_HubQuery);
@@ -111,23 +114,27 @@ namespace SolarpunkMod.Hub
             if (++m_PassesSinceLog < PassesPerDay)
                 return;
             if (m_GrownSinceLog > 0)
-                Mod.Log.Info($"Hub rooftop farms: {m_GrownSinceLog} units of food grown today");
+                Mod.Log.Info($"Rooftop and vertical farms: {m_GrownSinceLog} units of food grown today");
             m_GrownSinceLog = 0;
             m_PassesSinceLog = 0;
         }
 
-        /// <summary>Each working vertical farm fills the nearest hub within its reach.</summary>
+        /// <summary>
+        /// Each vertical farm the player has not switched off fills the nearest hub within its reach,
+        /// like the productive roof: its output does not depend on power or staff (choice to review).
+        /// </summary>
         private void SupplyFromVerticalFarms(NativeArray<Entity> hubs)
         {
             if (m_VerticalFarmPrefab == Entity.Null)
                 return;
-            using var buildings = m_BuildingQuery.ToEntityArray(Allocator.Temp);
-            foreach (var building in buildings)
+            using var prefabs = m_BuildingQuery.ToComponentDataArray<PrefabRef>(Allocator.Temp);
+            using var buildings = m_BuildingQuery.ToComponentDataArray<Building>(Allocator.Temp);
+            using var transforms = m_BuildingQuery.ToComponentDataArray<Game.Objects.Transform>(Allocator.Temp);
+            for (var index = 0; index < prefabs.Length; index++)
             {
-                if (EntityManager.GetComponentData<PrefabRef>(building).m_Prefab != m_VerticalFarmPrefab
-                    || BuildingUtils.CheckOption(EntityManager.GetComponentData<Building>(building), BuildingOption.Inactive))
+                if (prefabs[index].m_Prefab != m_VerticalFarmPrefab || BuildingUtils.CheckOption(buildings[index], BuildingOption.Inactive))
                     continue;
-                var position = EntityManager.GetComponentData<Game.Objects.Transform>(building).m_Position;
+                var position = transforms[index].m_Position;
                 var nearest = Entity.Null;
                 var nearestDistance = VerticalFarmReach;
                 foreach (var hub in hubs)

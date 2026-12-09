@@ -80,7 +80,7 @@ même lot.
   - Borne : si 2 essais échouent, on garde le partage aléatoire (3 camions sur 4 sous terre). La limite est écrite
     dans la description de l'extension.
   - Critère : 10 camions de suite, tous vers le marqueur souterrain ; ou la limite écrite.
-- [ ] **2. Accès souterrain du hub urbain.** Route à z = +6, −10 m, au-dessus de la voie du quai à −20 m.
+- [x] **2. Accès souterrain du hub urbain.** Route à z = +6, −10 m, au-dessus de la voie du quai à −20 m.
   - Critère : posé sans erreur de pose à côté du quai souterrain.
 - [~] **3. Quai bus.** Extension dont le sous-réseau porte un court tronçon de route côté rue et un arrêt de bus,
   copiés d'une gare routière vanilla (prefab lu en jeu avant de coder).
@@ -163,3 +163,9 @@ même lot.
   refaire PC libre, ou en recette.
 - 09/12 : étape 6. Vérifié en jeu dans le dictionnaire actif : nom et description présents pour les 4 tailles, quais
   bus, accès souterrains, quais fret et les 4 extensions (composteur, ressourcerie, points d'apport, toit productif).
+- 09/12 : **étape 2 vue en jeu**, posée à l'outil (eval) : Local Hub urbain au bord d'une rue, puis son quai fret
+  souterrain (aperçu 45 000, « Aucune connexion aux voies » attendu), puis son accès livraison souterrain (aperçu
+  20 000, aucune erreur de pose) : 2 extensions installées, route en tunnel visible, « Route requise » tant qu'elle
+  n'est pas raccordée (attendu, étape 0). L'entretien affiché (9 000 → 20 000 → 32 900) compte les salaires des
+  employés (`UpkeepSection`), pas seulement les entretiens 3 500 et 1 500 des prefabs (relus : justes).
+

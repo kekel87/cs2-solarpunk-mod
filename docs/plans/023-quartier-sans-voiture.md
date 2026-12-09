@@ -28,7 +28,7 @@ rues au chargement suivant. À l'activation ou la désactivation, les voies du d
 - [ ] 2. Recette : une voiture contourne le district, un bus et un camion poubelle y passent
 - [x] 3. Livraisons des commerces du district : par le hub et ses vélos-cargo seulement (aujourd'hui les camions
   évitent le district mais peuvent encore y entrer, la règle est un coût)
-- [ ] 4. Parking-relais en bordure, si faisable
+- [x] 4. Parking-relais en bordure : couvert par le jeu (parkings vanilla posés en bordure), sans code
 - [ ] 5. Générateur de quartier sans voiture (design module 5 bis)
 
 ## Suivi
@@ -50,3 +50,8 @@ rues au chargement suivant. À l'activation ou la désactivation, les voies du d
   sans fin affamait ses commerces. Désormais : en quartier sans voiture, 5 jours si le hub a un quai fret actif, sinon
   1 jour comme ailleurs ; ensuite un camion peut entrer (la règle est un coût, pas un mur). Vérifié : `HasFreightQuay`
   vrai sur le hub avec quai, faux sur l'autre.
+- 09/12 : étape 4, **choix de Claude, à relire** : pas de bâtiment du mod. Un trajet en voiture vanilla est un seul
+  calcul voiture → place de stationnement → marche (`PathfindTargetSeekerData` lit `ParkingLane`). Les rues du district
+  sans voiture coûtant cher, le calcul choisit déjà une place hors du district puis la marche : un parking vanilla
+  posé en bordure (avec un arrêt de bus ou de tram) fait le parking-relais. À observer en recette avec l'étape 2.
+

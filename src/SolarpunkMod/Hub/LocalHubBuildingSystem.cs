@@ -38,6 +38,8 @@ namespace SolarpunkMod.Hub
         private const uint RoadAccessCost = 20000;
         private const int RoadAccessUpkeep = 1500;
         private const string CategoryIcon = "Media/Game/Icons/Trees.svg";
+        // Experience for placing one of our buildings, as a small vanilla service building.
+        private const int XPReward = 120;
 
         // Balancing from plan 012 (game-designer, 01/12/2026): goods shops sell, no mail, no raw materials.
         private static readonly ResourceInEditor[] ShopGoods =
@@ -273,7 +275,7 @@ namespace SolarpunkMod.Hub
 
             var placeable = hub.AddComponent<PlaceableObject>();
             placeable.m_ConstructionCost = size.ConstructionCost;
-            placeable.m_XPReward = 120;
+            placeable.m_XPReward = XPReward;
 
             var consumption = hub.AddComponent<ServiceConsumption>();
             consumption.m_Upkeep = size.Upkeep;
@@ -324,7 +326,7 @@ namespace SolarpunkMod.Hub
             farm.AddComponentFrom(terminal.GetComponent<CityServiceBuilding>());
             var placeable = farm.AddComponent<PlaceableObject>();
             placeable.m_ConstructionCost = HubRooftopFarmSystem.VerticalFarmCost;
-            placeable.m_XPReward = 120;
+            placeable.m_XPReward = XPReward;
             var consumption = farm.AddComponent<ServiceConsumption>();
             consumption.m_Upkeep = HubRooftopFarmSystem.VerticalFarmUpkeep;
             consumption.m_ElectricityConsumption = HubRooftopFarmSystem.VerticalFarmElectricity;
