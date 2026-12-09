@@ -179,3 +179,9 @@ Calcifer. Écueil vu le 09/12 : une icône SVG du jeu déjà portée par une am�
 électriques) ou par une autre de nos extensions (camionnette du hub) se confond dans le menu « Améliorations ».
 Garder une icône par amélioration d'un même hôte.
 
+Mise en œuvre (09/12) : `image-locale "<sujet>, flat vector game UI icon, bold simple shapes, thick outlines, two
+tone teal and white, centered, no text, plain white background" --largeur 512 --hauteur 512 --graine 7`, puis
+détourage (`magick … -fuzz 6% -fill none -draw "color 0,0 floodfill"` aux 4 coins, `-trim`, 120 px dans 128×128).
+Les PNG vont dans `UI/src/images/icons/`, importés par `UI/src/images/icons.ts` pour que webpack les copie dans
+`images/` ; le C# les nomme par `ModIcons.Path(nom)` = `coui://ui-mods/images/<nom>.png`. Vérifié dans le menu.
+

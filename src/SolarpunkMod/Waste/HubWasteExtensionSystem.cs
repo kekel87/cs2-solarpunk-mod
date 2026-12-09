@@ -44,13 +44,13 @@ namespace SolarpunkMod.Waste
         public static readonly Extension Composter = new Extension
         {
             NameSuffix = "Composter", CapacityPerDay = 3000, Cost = 15000, Upkeep = 1000,
-            Icon = "Media/Game/Icons/Garbage.svg",
+            Icon = ModIcons.Path("Composter"),
         };
 
         public static readonly Extension ReuseCentre = new Extension
         {
             NameSuffix = "ReuseCentre", CapacityPerDay = 3000, Cost = 40000, Upkeep = 3000,
-            Icon = "Media/Game/Icons/WasteRecycling.svg",
+            Icon = ModIcons.Path("ReuseCentre"),
             Goods = new[] { Resource.Furniture, Resource.Textiles }, GarbagePerGood = 5,
         };
 
@@ -60,7 +60,7 @@ namespace SolarpunkMod.Waste
         public static readonly Extension DropOffPoints = new Extension
         {
             NameSuffix = "DropOffPoints", CapacityPerDay = 6000, Cost = 25000, Upkeep = 1500,
-            Icon = "Media/Game/Icons/Garbage.svg",
+            Icon = ModIcons.Path("DropOffPoints"),
             Goods = new[] { Resource.Garbage }, GarbagePerGood = 1,
         };
 

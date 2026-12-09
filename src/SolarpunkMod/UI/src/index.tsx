@@ -4,6 +4,7 @@ import { addHubSection } from "hub/hub-section";
 import { CityInfoPanelToggle } from "info/city-info-panel-toggle";
 import { addSidingSection } from "waste/siding-section";
 import mod from "mod.json";
+import "images/icons";
 
 const register: ModRegistrar = (moduleRegistry) => {
   // A registrar that throws silences every mod registered after it: contain our failures.

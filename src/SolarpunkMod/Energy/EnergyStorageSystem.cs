@@ -31,13 +31,13 @@ namespace SolarpunkMod.Energy
         /// </summary>
         public static readonly (string name, int power, float hours, uint cost, int upkeep, bool batteryYard, string icon)[] Storages =
         {
-            ("SolarpunkFlywheelStorage", 2000000, 0.25f, 45000, 3000, true, "Media/Game/Icons/AdvancedRotorSystem.svg"),
-            ("SolarpunkSodiumBattery", 2000000, 4f, 200000, 20000, true, "Media/Game/Icons/Electricity.svg"),
-            ("SolarpunkGravityTower", 1500000, 6f, 360000, 25000, false, "Media/Game/Icons/BuildingLevel.svg"),
-            ("SolarpunkSandBattery", 500000, 24f, 120000, 8000, true, "Media/Game/Icons/Heating.svg"),
-            ("SolarpunkPumpedHydro", 2500000, 10f, 560000, 38000, false, "Media/Game/Icons/Dam.svg"),
-            ("SolarpunkCompressedAir", 2000000, 12f, 400000, 27000, false, "Media/Game/Icons/AdvancedAirRecycling.svg"),
-            ("SolarpunkGreenHydrogen", 500000, 48f, 270000, 20000, false, "Media/Game/Icons/AdvancedElectricity.svg"),
+            ("SolarpunkFlywheelStorage", 2000000, 0.25f, 45000, 3000, true, ModIcons.Path("SolarpunkFlywheelStorage")),
+            ("SolarpunkSodiumBattery", 2000000, 4f, 200000, 20000, true, ModIcons.Path("SolarpunkSodiumBattery")),
+            ("SolarpunkGravityTower", 1500000, 6f, 360000, 25000, false, ModIcons.Path("SolarpunkGravityTower")),
+            ("SolarpunkSandBattery", 500000, 24f, 120000, 8000, true, ModIcons.Path("SolarpunkSandBattery")),
+            ("SolarpunkPumpedHydro", 2500000, 10f, 560000, 38000, false, ModIcons.Path("SolarpunkPumpedHydro")),
+            ("SolarpunkCompressedAir", 2000000, 12f, 400000, 27000, false, ModIcons.Path("SolarpunkCompressedAir")),
+            ("SolarpunkGreenHydrogen", 500000, 48f, 270000, 20000, false, ModIcons.Path("SolarpunkGreenHydrogen")),
         };
 
         /// <summary>
@@ -57,7 +57,7 @@ namespace SolarpunkMod.Energy
         private const float MoltenSaltHours = 8f;
         private const uint MoltenSaltCost = 90000;
         private const int MoltenSaltUpkeep = 6000;
-        private const string MoltenSaltIcon = "Media/Game/Icons/Electricity.svg";
+        private static readonly string MoltenSaltIcon = ModIcons.Path(MoltenSaltName);
 
         /// <summary>
         /// Battery upgrades of buildings without power line markers of their own: one upgrade per host,
@@ -65,13 +65,12 @@ namespace SolarpunkMod.Energy
         /// brings the marker it joins the grid by. Second-life batteries: the worn packs of the electric
         /// buses and trams, kept at the depot. Neighbourhood battery: the hub's electric cargo bikes and
         /// vans, plugged in overnight, give their charge back to the grid (bidirectional charging, Utrecht).
-        /// The depots' icon is not ElectricBuses.svg: the vanilla electric buses upgrade of the same depot has it.
         /// </summary>
         private static readonly (string name, string[] hosts, int power, float hours, uint cost, int upkeep, string icon)[] MarkedBatteryUpgrades =
         {
-            ("SolarpunkDepotBatteries", new[] { "BusDepot01", "TramDepot01" }, 1000000, 4f, 70000, 4000, "Media/Game/Icons/Electricity.svg"),
+            ("SolarpunkDepotBatteries", new[] { "BusDepot01", "TramDepot01" }, 1000000, 4f, 70000, 4000, ModIcons.Path("SolarpunkDepotBatteries")),
             ("SolarpunkHubFleetBattery", Hub.LocalHubBuildingSystem.Sizes.Select(size => size.PrefabName).ToArray(), 500000, 2f, 30000, 2000,
-                "Media/Game/Icons/AdvisorElectricityFlow.svg"),
+                ModIcons.Path("SolarpunkHubFleetBattery")),
         };
 
         private PrefabSystem m_PrefabSystem;
