@@ -197,6 +197,10 @@ namespace SolarpunkMod.Hub
                 return;
             foreach (var sizeAndModel in models)
                 BuildSize(sizeAndModel.Key, sizeAndModel.Value, terminal, terminalTracks, category);
+            if (ImportedAssets.Find(EntityManager, m_PrefabSystem, HubRooftopFarmSystem.VerticalFarmModelName) is BuildingPrefab farmModel)
+                Register(BuildVerticalFarm(farmModel, terminal, category));
+            else
+                Mod.Log.Info($"{HubRooftopFarmSystem.VerticalFarmName} not available, missing {HubRooftopFarmSystem.VerticalFarmModelName} (Solarpunk asset pack)");
         }
 
         private void BuildSize(HubSize size, BuildingPrefab model, PrefabBase terminal, PrefabBase terminalTracks, UIGroupPrefab category)
@@ -304,6 +308,37 @@ namespace SolarpunkMod.Hub
             uiObject.m_Icon = HubIcon;
             Mod.Log.Info($"Local Hub: {size.PrefabName} built on {size.ModelName}, components: {string.Join(", ", hub.components.Select(component => component.GetType().Name))}");
             return hub;
+        }
+
+        /// <summary>
+        /// The vertical farm (plan 024, step 3): our model, a city service building with workers, power
+        /// and water, and nothing else; HubRooftopFarmSystem delivers its food to the nearest hub.
+        /// </summary>
+        private static BuildingPrefab BuildVerticalFarm(BuildingPrefab model, PrefabBase terminal, UIGroupPrefab category)
+        {
+            var farm = PrefabBase.Create<BuildingPrefab>(HubRooftopFarmSystem.VerticalFarmName);
+            farm.m_Meshes = model.m_Meshes;
+            farm.m_LotWidth = HubRooftopFarmSystem.VerticalFarmLotSize;
+            farm.m_LotDepth = HubRooftopFarmSystem.VerticalFarmLotSize;
+            farm.AddComponentFrom(terminal.GetComponent<ServiceObject>());
+            farm.AddComponentFrom(terminal.GetComponent<CityServiceBuilding>());
+            var placeable = farm.AddComponent<PlaceableObject>();
+            placeable.m_ConstructionCost = HubRooftopFarmSystem.VerticalFarmCost;
+            placeable.m_XPReward = 120;
+            var consumption = farm.AddComponent<ServiceConsumption>();
+            consumption.m_Upkeep = HubRooftopFarmSystem.VerticalFarmUpkeep;
+            consumption.m_ElectricityConsumption = HubRooftopFarmSystem.VerticalFarmElectricity;
+            consumption.m_WaterConsumption = HubRooftopFarmSystem.VerticalFarmWater;
+            consumption.m_GarbageAccumulation = HubRooftopFarmSystem.VerticalFarmGarbage;
+            var workplace = farm.AddComponent<Workplace>();
+            workplace.m_Workplaces = HubRooftopFarmSystem.VerticalFarmWorkplaces;
+            workplace.m_Complexity = WorkplaceComplexity.Simple;
+            workplace.m_EveningShiftProbability = 0.25f;
+            workplace.m_NightShiftProbability = 0f;
+            var uiObject = farm.AddComponent<UIObject>();
+            uiObject.m_Group = category;
+            uiObject.m_Icon = HubRooftopFarmSystem.Icon;
+            return farm;
         }
 
         private bool Register(PrefabBase prefab)

@@ -89,6 +89,10 @@ namespace SolarpunkMod.Hub
                         ("Accès livraison souterrain", "Une route en tunnel à 10 m sous le hub avec un quai de chargement : raccordez-la par une route en tunnel et les camions qui livrent le hub passent sous terre au lieu de s'arrêter dans la rue."));
             }
 
+            Add(english, french, HubRooftopFarmSystem.VerticalFarmName,
+                ("Vertical farm", $"Five storeys of growing racks under grow lights, a greenhouse on the roof and a farm shop on the street: up to {HubRooftopFarmSystem.VerticalFarmFoodPerDay} units of food a day go by cargo bike to the nearest Local Hub within {HubRooftopFarmSystem.VerticalFarmReach / 1000f:0.#} km, for the shops around. Build it near a hub."),
+                ("Ferme verticale", $"Cinq étages de cultures sous lampes, une serre sur le toit et une boutique sur la rue : jusqu'à {HubRooftopFarmSystem.VerticalFarmFoodPerDay} unités de nourriture par jour partent en vélo-cargo vers le Local Hub le plus proche à moins de {HubRooftopFarmSystem.VerticalFarmReach / 1000f:0.#} km, pour les commerces alentour. À construire près d'un hub."));
+
             foreach (var vehicle in VehicleNames)
             {
                 english[$"Assets.NAME[{vehicle.prefabName}]"] = vehicle.english;

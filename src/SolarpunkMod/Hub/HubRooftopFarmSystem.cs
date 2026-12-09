@@ -18,8 +18,9 @@ namespace SolarpunkMod.Hub
     /// <summary>
     /// The Local Hub's productive roof (plan 024, module 21): a market garden on the hub's roof grows
     /// food that goes straight into the hub's stock, up to its limit per good, for the shops around:
-    /// food the city no longer imports by truck. Nothing is saved: without the mod, the stock simply
-    /// stays as it is.
+    /// food the city no longer imports by truck. The vertical farm (plan 024, step 3), a building of
+    /// its own, does the same for the nearest hub within its reach, its crates carried by cargo bike.
+    /// Nothing is saved: without the mod, the stock simply stays as it is.
     /// </summary>
     public partial class HubRooftopFarmSystem : GameSystemBase
     {
@@ -32,12 +33,29 @@ namespace SolarpunkMod.Hub
         public const int Upkeep = 2000;
         public const string Icon = "Media/Game/Resources/Vegetables.svg";
 
+        // Balancing (Claude, 09/12/2026, to review): five storeys of growing racks, three roofs' worth.
+        public const string VerticalFarmName = "SolarpunkVerticalFarm";
+        public const string VerticalFarmModelName = "SolarpunkVerticalFarm01";
+        public const int VerticalFarmLotSize = 3;
+        public const int VerticalFarmFoodPerDay = 6000;
+        public const uint VerticalFarmCost = 120000;
+        public const int VerticalFarmUpkeep = 8000;
+        public const int VerticalFarmWorkplaces = 10;
+        // Grow lights: more than a hub of twice its size.
+        public const int VerticalFarmElectricity = 3000;
+        public const int VerticalFarmWater = 400;
+        public const int VerticalFarmGarbage = 40;
+        // A cargo bike round trip: beyond this, the farm supplies no hub.
+        public const float VerticalFarmReach = 2000f;
+
         private const int PassesPerDay = 16;
 
         private PrefabSystem m_PrefabSystem;
         private LocalHubBuildingSystem m_HubSystem;
         private readonly HashSet<Entity> m_FarmPrefabs = new HashSet<Entity>();
+        private Entity m_VerticalFarmPrefab;
         private EntityQuery m_HubQuery;
+        private EntityQuery m_BuildingQuery;
         private bool m_Built;
         private long m_GrownSinceLog;
         private int m_PassesSinceLog;
@@ -55,6 +73,12 @@ namespace SolarpunkMod.Hub
                 ComponentType.ReadOnly<PrefabRef>(),
                 ComponentType.Exclude<Temp>(),
                 ComponentType.Exclude<Deleted>());
+            m_BuildingQuery = GetEntityQuery(
+                ComponentType.ReadOnly<Building>(),
+                ComponentType.ReadOnly<PrefabRef>(),
+                ComponentType.ReadOnly<Game.Objects.Transform>(),
+                ComponentType.Exclude<Temp>(),
+                ComponentType.Exclude<Deleted>());
             RequireForUpdate(m_HubQuery);
         }
 
@@ -69,6 +93,8 @@ namespace SolarpunkMod.Hub
                 if (m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingExtensionPrefab), size.PrefabName + NameSuffix), out var prefab))
                     m_FarmPrefabs.Add(m_PrefabSystem.GetEntity(prefab));
             }
+            if (m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingPrefab), VerticalFarmName), out var farm))
+                m_VerticalFarmPrefab = m_PrefabSystem.GetEntity(farm);
         }
 
         protected override void OnUpdate()
@@ -78,23 +104,60 @@ namespace SolarpunkMod.Hub
             using var hubs = m_HubQuery.ToEntityArray(Allocator.Temp);
             foreach (var hub in hubs)
             {
-                var prefab = EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab;
-                if (!m_HubSystem.IsHub(prefab) || !HasActiveFarm(hub))
-                    continue;
-                var resources = EntityManager.GetBuffer<Resources>(hub);
-                var room = LocalHubBuildingSystem.StockLimitPerGood(EntityManager, prefab) - EconomyUtils.GetResources(Resource.Food, resources);
-                var grown = math.clamp(room, 0, FoodPerDay / PassesPerDay);
-                if (grown == 0)
-                    continue;
-                EconomyUtils.AddResources(Resource.Food, grown, resources);
-                m_GrownSinceLog += grown;
+                if (m_HubSystem.IsHub(EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab) && HasActiveFarm(hub))
+                    Grow(hub, FoodPerDay / PassesPerDay);
             }
+            SupplyFromVerticalFarms(hubs);
             if (++m_PassesSinceLog < PassesPerDay)
                 return;
             if (m_GrownSinceLog > 0)
                 Mod.Log.Info($"Hub rooftop farms: {m_GrownSinceLog} units of food grown today");
             m_GrownSinceLog = 0;
             m_PassesSinceLog = 0;
+        }
+
+        /// <summary>Each working vertical farm fills the nearest hub within its reach.</summary>
+        private void SupplyFromVerticalFarms(NativeArray<Entity> hubs)
+        {
+            if (m_VerticalFarmPrefab == Entity.Null)
+                return;
+            using var buildings = m_BuildingQuery.ToEntityArray(Allocator.Temp);
+            foreach (var building in buildings)
+            {
+                if (EntityManager.GetComponentData<PrefabRef>(building).m_Prefab != m_VerticalFarmPrefab
+                    || BuildingUtils.CheckOption(EntityManager.GetComponentData<Building>(building), BuildingOption.Inactive))
+                    continue;
+                var position = EntityManager.GetComponentData<Game.Objects.Transform>(building).m_Position;
+                var nearest = Entity.Null;
+                var nearestDistance = VerticalFarmReach;
+                foreach (var hub in hubs)
+                {
+                    if (!m_HubSystem.IsHub(EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab)
+                        || !EntityManager.TryGetComponent<Game.Objects.Transform>(hub, out var hubTransform))
+                        continue;
+                    var distance = math.distance(position.xz, hubTransform.m_Position.xz);
+                    if (distance < nearestDistance)
+                    {
+                        nearest = hub;
+                        nearestDistance = distance;
+                    }
+                }
+                if (nearest != Entity.Null)
+                    Grow(nearest, VerticalFarmFoodPerDay / PassesPerDay);
+            }
+        }
+
+        /// <summary>Adds up to this much food to the hub's stock, within its limit per good.</summary>
+        private void Grow(Entity hub, int amount)
+        {
+            var prefab = EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab;
+            var resources = EntityManager.GetBuffer<Resources>(hub);
+            var room = LocalHubBuildingSystem.StockLimitPerGood(EntityManager, prefab) - EconomyUtils.GetResources(Resource.Food, resources);
+            var grown = math.clamp(room, 0, amount);
+            if (grown == 0)
+                return;
+            EconomyUtils.AddResources(Resource.Food, grown, resources);
+            m_GrownSinceLog += grown;
         }
 
         private bool HasActiveFarm(Entity hub)
@@ -107,6 +170,5 @@ namespace SolarpunkMod.Hub
             }
             return false;
         }
-
     }
 }
