@@ -29,6 +29,8 @@ namespace SolarpunkMod.Info
         private static readonly Dictionary<string, string> English = new Dictionary<string, string>
         {
             ["TITLE"] = "Solarpunk city",
+            ["SCORE"] = "Solarpunk score",
+            ["SCORE_TOOLTIP"] = "Mean of four shares, each 100 % at best: trips not made by car, renewable power, deliveries by small vehicle rather than truck, storages able to carry the city's consumption for 4 hours.",
             ["TRIPS"] = "Trips under way",
             ["TRIPS_TOOLTIP"] = "Who is travelling right now, averaged over the last few in-game moments. Varies with the time of day.",
             ["CAR"] = "Car",
@@ -85,6 +87,8 @@ namespace SolarpunkMod.Info
         private static readonly Dictionary<string, string> French = new Dictionary<string, string>
         {
             ["TITLE"] = "Ville solarpunk",
+            ["SCORE"] = "Score solarpunk",
+            ["SCORE_TOOLTIP"] = "Moyenne de quatre parts, chacune à 100 % au mieux : déplacements faits sans voiture, électricité renouvelable, livraisons en petit véhicule plutôt qu'en camion, stockages capables de couvrir 4 heures de consommation de la ville.",
             ["TRIPS"] = "Déplacements en cours",
             ["TRIPS_TOOLTIP"] = "Qui se déplace en ce moment, moyenné sur les derniers instants de jeu. Varie selon l'heure.",
             ["CAR"] = "Voiture",

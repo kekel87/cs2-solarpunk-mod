@@ -1,0 +1,32 @@
+# Plan 025 : score « ville solarpunk » (module 20, phase finale)
+
+statut: in-progress (lancé en autonomie le 09/12, choix de Claude à relire par Michaël)
+
+## Ce que tu verras en jeu
+
+- En tête du panneau « Ville solarpunk », une ligne « Score solarpunk » en pourcentage, avec une infobulle qui dit
+  comment il est calculé.
+- Le score monte quand on remplace la voiture, le fossile, les camions et quand on ajoute des stockages.
+
+## Mécanique
+
+`Info/SolarpunkInfoUISystem.UpdateScore`, recalculé avec le reste du panneau quand il est ouvert : moyenne de quatre
+parts, chacune à 1 au mieux.
+
+| Part | Calcul |
+|---|---|
+| Sans voiture | 1 − part modale de la voiture (déjà dans le panneau) |
+| Électricité | part renouvelable de la capacité des centrales (déjà dans le panneau) |
+| Livraisons | petits véhicules / (camions + petits véhicules) ; 1 s'il n'y a aucune livraison |
+| Stockage | capacité des batteries / (consommation × 4 h), plafonné à 1 ; 1 sans consommation |
+
+## Étapes
+
+- [x] 1. Score à 4 parts dans le panneau de ville, textes FR/EN
+- [ ] 2. Parts suivantes quand leurs modules existeront : déchets par rail, chaleur, verdure
+- [ ] 3. Scénario « transformer une ville » (objectifs de score par palier)
+
+## Suivi
+
+- 09/12 : étape 1. Vérifié en jeu en appelant `UpdateScore` par le débogueur (panneau fermé) : 0,636 = (1 + 0 + 1 +
+  500 000 / (229 092 × 4)) / 4. Rendu dans le panneau pas vu (ouvrir le panneau demande un clic).

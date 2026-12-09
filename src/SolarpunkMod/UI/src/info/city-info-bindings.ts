@@ -19,3 +19,4 @@ export const hubCount = bind("hubCount");
 export const hubTruckTripsAvoided = bind("hubTruckTripsAvoided");
 export const hubShopsWaited = bind("hubShopsWaited");
 export const shortHubCount = bind("shortHubCount");
+export const solarpunkScore = bind("solarpunkScore");

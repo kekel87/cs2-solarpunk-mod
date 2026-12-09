@@ -24,6 +24,8 @@ namespace SolarpunkMod.Info
     {
         private const int UpdateIntervalInSimulationFrames = 128;
         private const int ModalShareSampleCount = 10;
+        // Hours of the city's consumption its storages should hold to count as fully backed up.
+        private const float StorageHoursTarget = 4f;
 
         private UIUpdateState m_UpdateState;
         private readonly List<EventBindingBase> m_ValueBindings = new List<EventBindingBase>();
@@ -57,6 +59,8 @@ namespace SolarpunkMod.Info
         private ValueBinding<int> m_HubShopsWaitedBinding;
         private ValueBinding<int> m_ShortHubCountBinding;
         private RawValueBinding m_EnergyHistoryBinding;
+        private ValueBinding<float> m_ScoreBinding;
+        private Game.Simulation.ElectricityStatisticsSystem m_ElectricityStatisticsSystem;
 
         private BufferLookup<LayoutElement> m_LayoutLookup;
         private BufferLookup<Resources> m_ResourcesLookup;
@@ -100,6 +104,7 @@ namespace SolarpunkMod.Info
             m_TravelModeClassifier = new TravelModeClassifier(this);
             m_HubSaleSystem = World.GetOrCreateSystemManaged<HubSaleSystem>();
             m_EnergyHistorySystem = World.GetOrCreateSystemManaged<EnergyHistorySystem>();
+            m_ElectricityStatisticsSystem = World.GetOrCreateSystemManaged<Game.Simulation.ElectricityStatisticsSystem>();
             m_LayoutLookup = GetBufferLookup<LayoutElement>(true);
             m_ResourcesLookup = GetBufferLookup<Resources>(true);
 
@@ -119,6 +124,7 @@ namespace SolarpunkMod.Info
             m_HubTruckTripsAvoidedBinding = Bind("hubTruckTripsAvoided", 0);
             m_HubShopsWaitedBinding = Bind("hubShopsWaited", 0);
             m_ShortHubCountBinding = Bind("shortHubCount", 0);
+            m_ScoreBinding = Bind("solarpunkScore", 0f);
             m_EnergyHistoryBinding = new RawValueBinding(Mod.Id, "energyHistory", WriteEnergyHistory);
             AddBinding(m_EnergyHistoryBinding);
             m_ValueBindings.Add(m_EnergyHistoryBinding);
@@ -150,6 +156,23 @@ namespace SolarpunkMod.Info
             m_RenewableElectricityShareBinding.Update(Share(SumCapacity(m_RenewableElectricityProducerQuery), SumCapacity(m_ElectricityProducerQuery)));
             UpdateHubs();
             m_EnergyHistoryBinding.Update();
+            UpdateScore(deliveryVehicles);
+        }
+
+        /// <summary>
+        /// The "solarpunk city" score (module 20), 0 to 1: the mean of four shares, each 1 at best. Trips
+        /// not made by car, renewable power, deliveries by small vehicle rather than truck, and storages
+        /// able to carry the city's consumption for StorageHoursTarget hours. Read from the figures above.
+        /// </summary>
+        private void UpdateScore(DeliveryVehicleCount deliveryVehicles)
+        {
+            var deliveries = deliveryVehicles.Trucks + deliveryVehicles.SmallVehicles;
+            var smallDeliveryShare = deliveries > 0 ? (float)deliveryVehicles.SmallVehicles / deliveries : 1f;
+            var consumption = m_ElectricityStatisticsSystem.consumption;
+            var storageShare = consumption > 0
+                ? Math.Min(1f, m_ElectricityStatisticsSystem.batteryCapacity / (consumption * StorageHoursTarget))
+                : 1f;
+            m_ScoreBinding.Update((1f - m_CarShareBinding.value + m_RenewableElectricityShareBinding.value + smallDeliveryShare + storageShare) / 4f);
         }
 
         /// <summary>The last game day of electricity, oldest reading first, as the game's electricity info view gives it.</summary>

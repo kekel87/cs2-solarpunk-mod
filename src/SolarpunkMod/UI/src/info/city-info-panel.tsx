@@ -24,6 +24,9 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
 
   return (
     <Panel className={styles.panel} header={infoText("TITLE")} onClose={onClose}>
+      <PanelSection tooltip={infoText("SCORE_TOOLTIP")}>
+        <ShareRow labelKey="SCORE" binding={bindings.solarpunkScore} />
+      </PanelSection>
       <PanelSection tooltip={infoText("TRIPS_TOOLTIP")}>
         <PanelSectionRow uppercase left={infoText("TRIPS")} />
         <ShareRow labelKey="CAR" binding={bindings.carShare} />
