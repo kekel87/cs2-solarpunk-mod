@@ -48,7 +48,7 @@ namespace SolarpunkMod.Hub
                 ComponentType.ReadOnly<PrefabData>());
         }
 
-        public bool Contains(Entity prefab) => IndexOf(m_CargoBikes, prefab) >= 0 || IndexOf(m_Vans, prefab) >= 0;
+        public bool Contains(Entity prefab) => Holds(m_CargoBikes, prefab) || Holds(m_Vans, prefab);
 
         public bool AnyCargoBike => m_CargoBikes.Count > 0;
 
@@ -131,7 +131,16 @@ namespace SolarpunkMod.Hub
             return item.m_Prefab1 != Entity.Null;
         }
 
-        private static int IndexOf(List<DeliveryTruckSelectItem> models, Entity prefab) => models.FindIndex(model => model.m_Prefab1 == prefab);
+        // Asked for every delivery vehicle the panels count: a loop, not a capturing lambda.
+        private static bool Holds(List<DeliveryTruckSelectItem> models, Entity prefab)
+        {
+            foreach (var model in models)
+            {
+                if (model.m_Prefab1 == prefab)
+                    return true;
+            }
+            return false;
+        }
 
         /// <summary>
         /// The game builds its delivery vehicle list once after a load's deserialisation, which may come

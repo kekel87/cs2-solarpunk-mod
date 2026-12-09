@@ -54,7 +54,6 @@ namespace SolarpunkMod.Info
         private readonly Queue<float> m_DeliveryTruckHistory = new Queue<float>();
         private Rating m_CarShareRating = Rating.Unknown;
         private Rating m_DeliveryTruckRating = Rating.Unknown;
-        private int m_SamplesSinceLog;
 
         private ModalCounts m_Modal;
         private int m_PersonalCarCount;
@@ -149,13 +148,6 @@ namespace SolarpunkMod.Info
             Push(m_CarShareHistory, carShare, HistoryLength);
             Push(m_DeliveryTruckHistory, averageDeliveryTrucks, HistoryLength);
 
-            // Calibration of the truck thresholds: to remove once calibrated in game.
-            if (++m_SamplesSinceLog >= SmoothingSampleCount)
-            {
-                m_SamplesSinceLog = 0;
-                Mod.Log.Info($"District {m_District}: car share {carShare:P0} over {m_Modal.TravellerCount / m_ModalSamples.Count} travellers, " +
-                    $"{averageDeliveryTrucks:F1} delivery trucks on {roadLengthKm:F2} km = {deliveryTrucksPerKm:F2}/km");
-            }
         }
 
         private void StartOver(Entity district)
@@ -168,7 +160,6 @@ namespace SolarpunkMod.Info
             m_DeliveryTruckHistory.Clear();
             m_CarShareRating = Rating.Unknown;
             m_DeliveryTruckRating = Rating.Unknown;
-            m_SamplesSinceLog = 0;
         }
 
         private ModalCounts SampleModalCounts()
@@ -187,7 +178,7 @@ namespace SolarpunkMod.Info
 
         private void CountDeliveryVehicles()
         {
-            var count = DeliveryVehicleCount.Of(m_DeliveryTruckQuery, m_HubSaleSystem.DeliveryVehicles, m_DistrictLocator.IsLaneIn);
+            var count = DeliveryVehicleCount.Of(EntityManager, m_DeliveryTruckQuery, m_HubSaleSystem.DeliveryVehicles, m_DistrictLocator.IsLaneIn);
             m_DeliveryTruckCount = count.Trucks;
             m_SmallDeliveryVehicleCount = count.SmallVehicles;
         }

@@ -44,7 +44,7 @@ namespace SolarpunkMod.Climate
         private const float HotCellHeat = 0.5f;
         // Heatstroke starts at this temperature (°C) and peaks at 33 °C: the base exposure plus
         // (temperature - start) / HeatstrokeRampDegrees reaches 1 there.
-        private const float HotDayTemperature = 27f;
+        public const float HotDayTemperature = 27f;
         private const float HeatstrokeRampDegrees = 8f;
         // Exposure already reached at HotDayTemperature, so the first hot day is felt.
         private const float HeatstrokeBaseExposure = 0.25f;

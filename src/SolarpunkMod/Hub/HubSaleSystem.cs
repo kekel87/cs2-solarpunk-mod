@@ -65,9 +65,11 @@ namespace SolarpunkMod.Hub
         private readonly Dictionary<Entity, HubSaleCount> m_SaleCounts = new Dictionary<Entity, HubSaleCount>();
         // Plan 016: since when a hub has had too little of a good for the shops of its radius, in memory only.
         private readonly Dictionary<(Entity hub, Resource resource), uint> m_ShortSince = new Dictionary<(Entity, Resource), uint>();
-        private readonly List<(Entity hub, Resource resource)> m_Restocked = new List<(Entity, Resource)>();
+        private readonly List<(Entity hub, Resource resource)> m_GoneHubShortages = new List<(Entity, Resource)>();
         private readonly HashSet<Entity> m_ShortHubs = new HashSet<Entity>();
-        // A tonne back in stock ends a shortage even before a shop buys it again, so the panel stops showing it.
+        // The panel stops showing a shortage once a tonne is back in stock, before a shop buys it again. Only a
+        // sale ends the shortage itself: a hub restocked a drop at a time would otherwise restart the shops' wait
+        // at every pass, and they would never buy elsewhere.
         private const int RestockedAmount = 1000;
         private int m_WaitsSinceLog;
         private int m_FallbacksSinceLog;
@@ -105,9 +107,11 @@ namespace SolarpunkMod.Hub
         /// <summary>The goods this hub is short of for its shops, as ShouldWait found them.</summary>
         public void ShortResourcesOf(Entity hub, List<Resource> shortResources)
         {
+            if (!EntityManager.TryGetBuffer<Game.Economy.Resources>(hub, true, out var stock))
+                return;
             foreach (var (shortHub, resource) in m_ShortSince.Keys)
             {
-                if (shortHub == hub)
+                if (shortHub == hub && EconomyUtils.GetResources(resource, stock) < RestockedAmount)
                     shortResources.Add(resource);
             }
         }
@@ -184,11 +188,11 @@ namespace SolarpunkMod.Hub
             m_PrefabRefLookup.Update(this);
             m_StorageCompanyDataLookup.Update(this);
             m_SoldThisPass.Clear();
-            EndRestockedShortages();
+            EndGoneHubShortages();
 
             var resourcePrefabs = m_ResourceSystem.GetPrefabs();
             var smallVehicleRadius = Mod.Settings.HubSmallVehicleRadius;
-            var cargoBikeRadius = math.min(Mod.Settings.HubCargoBikeRadius, smallVehicleRadius);
+            var cargoBikeRadius = LocalHubBuildingSystem.CargoBikeRadius;
             var maxCargoBikes = Mod.Settings.HubMaxCargoBikesPerOrder;
             var random = new Unity.Mathematics.Random(math.max(1u, m_SimulationSystem.frameIndex));
             var commandBuffer = new EntityCommandBuffer(Allocator.Temp);
@@ -311,16 +315,15 @@ namespace SolarpunkMod.Hub
             CountSale(hub, resource, HubSaleCount.Kind.CargoBike);
         }
 
-        private void EndRestockedShortages()
+        private void EndGoneHubShortages()
         {
-            m_Restocked.Clear();
+            m_GoneHubShortages.Clear();
             foreach (var key in m_ShortSince.Keys)
             {
-                if (!EntityManager.TryGetBuffer<Game.Economy.Resources>(key.hub, true, out var stock)
-                    || EconomyUtils.GetResources(key.resource, stock) >= RestockedAmount)
-                    m_Restocked.Add(key);
+                if (!EntityManager.HasBuffer<Game.Economy.Resources>(key.hub))
+                    m_GoneHubShortages.Add(key);
             }
-            foreach (var key in m_Restocked)
+            foreach (var key in m_GoneHubShortages)
                 m_ShortSince.Remove(key);
         }
 
@@ -398,9 +401,12 @@ namespace SolarpunkMod.Hub
                 // The quay prefabs exist once the hubs are built, at the first game preload.
                 foreach (var size in LocalHubBuildingSystem.Sizes)
                 {
-                    if (!string.IsNullOrEmpty(size.QuayPrefabName)
-                        && m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingExtensionPrefab), size.QuayPrefabName), out var quay))
-                        m_FreightQuayPrefabs.Add(m_PrefabSystem.GetEntity(quay));
+                    // A cargo tram quay supplies the hub as well as a rail quay.
+                    foreach (var quayName in new[] { size.QuayPrefabName, size.PrefabName + LocalHubBuildingSystem.CargoTramQuaySuffix })
+                    {
+                        if (m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingExtensionPrefab), quayName), out var quay))
+                            m_FreightQuayPrefabs.Add(m_PrefabSystem.GetEntity(quay));
+                    }
                 }
             }
             if (!EntityManager.TryGetBuffer<InstalledUpgrade>(hub, true, out var upgrades))

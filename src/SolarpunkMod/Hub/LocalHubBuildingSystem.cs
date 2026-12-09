@@ -35,6 +35,9 @@ namespace SolarpunkMod.Hub
         private const uint BusQuayCost = 5000;
         private const int BusQuayUpkeep = 300;
         public const string CargoTramQuaySuffix = "CargoTramQuay";
+
+        /// <summary>The cargo bikes' reach in metres: within the small vehicles' radius, whatever the settings say.</summary>
+        public static int CargoBikeRadius => Unity.Mathematics.math.min(Mod.Settings.HubCargoBikeRadius, Mod.Settings.HubSmallVehicleRadius);
         private static readonly string CargoTramQuayIcon = ModIcons.Path(Rail.CargoTramSystem.IconName);
         // Balancing (Claude, 09/12/2026, to review): a stop and a loading bay, less than the rail quay.
         private const uint CargoTramQuayCost = 15000;
@@ -235,13 +238,11 @@ namespace SolarpunkMod.Hub
                 Register(Waste.HubWasteExtensionSystem.Build(hub, extension));
             Register(HubExtensionBuilder.Build(hub, HubRooftopFarmSystem.NameSuffix, HubRooftopFarmSystem.Cost,
                 HubRooftopFarmSystem.Upkeep, HubRooftopFarmSystem.Icon));
-            if (size.QuayPrefabName == null)
-                return;
             var freightQuay = RailQuayBuilder.Build(terminal, terminalTracks, size.QuayPrefabName, new[] { hub }, size.QuayCost, size.QuayUpkeep,
                 size.TrackZ, size.TrackHalfLength, FreightQuayIcon, size.TrackDepth);
             if (freightQuay != null)
             {
-                // The Local Hub's model has its own covered quay, the others' tracks run underground.
+                // The Local Hub's model has its own covered quay; the relay's surface track gets the platform modules.
                 if (size.DressedQuay)
                     QuayDecor.Dress(EntityManager, m_PrefabSystem, freightQuay, size.TrackZ, size.TrackHalfLength);
                 Register(freightQuay);
@@ -378,8 +379,11 @@ namespace SolarpunkMod.Hub
             return farm;
         }
 
+        /// <summary>A null prefab (a builder short of its template, already logged) is skipped.</summary>
         private bool Register(PrefabBase prefab)
         {
+            if (prefab == null)
+                return false;
             if (m_PrefabSystem.AddPrefab(prefab))
                 return true;
             Mod.Log.Error($"Could not register the {prefab.name} prefab");

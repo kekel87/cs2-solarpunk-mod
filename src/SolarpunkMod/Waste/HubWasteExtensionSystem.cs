@@ -44,13 +44,13 @@ namespace SolarpunkMod.Waste
         public static readonly Extension Composter = new Extension
         {
             NameSuffix = "Composter", CapacityPerDay = 3000, Cost = 15000, Upkeep = 1000,
-            Icon = ModIcons.Path("Composter"),
+            Icon = ModIcons.Path("SolarpunkComposter"),
         };
 
         public static readonly Extension ReuseCentre = new Extension
         {
             NameSuffix = "ReuseCentre", CapacityPerDay = 3000, Cost = 40000, Upkeep = 3000,
-            Icon = ModIcons.Path("ReuseCentre"),
+            Icon = ModIcons.Path("SolarpunkReuseCentre"),
             Goods = new[] { Resource.Furniture, Resource.Textiles }, GarbagePerGood = 5,
         };
 
@@ -60,7 +60,7 @@ namespace SolarpunkMod.Waste
         public static readonly Extension DropOffPoints = new Extension
         {
             NameSuffix = "DropOffPoints", CapacityPerDay = 6000, Cost = 25000, Upkeep = 1500,
-            Icon = ModIcons.Path("DropOffPoints"),
+            Icon = ModIcons.Path("SolarpunkDropOffPoints"),
             Goods = new[] { Resource.Garbage }, GarbagePerGood = 1,
         };
 
@@ -126,7 +126,7 @@ namespace SolarpunkMod.Waste
         {
             if (m_ExtensionPrefabs.Count == 0)
                 return;
-            var radius = math.min(Mod.Settings.HubCargoBikeRadius, Mod.Settings.HubSmallVehicleRadius);
+            var radius = LocalHubBuildingSystem.CargoBikeRadius;
             using var hubs = m_HubQuery.ToEntityArray(Allocator.Temp);
             NativeArray<Entity> homes = default;
             NativeArray<Transform> homeTransforms = default;

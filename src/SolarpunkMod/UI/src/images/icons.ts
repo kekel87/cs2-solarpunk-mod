@@ -1,8 +1,8 @@
 // The menu icons of the C# prefabs (ModIcons.Path: coui://ui-mods/images/<name>.png), drawn with the local
 // image generator. Imported only so that webpack copies them into the mod's images folder.
-import "images/icons/Composter.png";
-import "images/icons/DropOffPoints.png";
-import "images/icons/ReuseCentre.png";
+import "images/icons/SolarpunkComposter.png";
+import "images/icons/SolarpunkDropOffPoints.png";
+import "images/icons/SolarpunkReuseCentre.png";
 import "images/icons/SolarpunkCargoTram.png";
 import "images/icons/SolarpunkCitizenSolar.png";
 import "images/icons/SolarpunkCompressedAir.png";

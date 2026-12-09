@@ -67,7 +67,7 @@ namespace SolarpunkMod.Hub
         private void DrawRadii(float3 position)
         {
             var smallVehicleRadius = Mod.Settings.HubSmallVehicleRadius;
-            var cargoBikeRadius = math.min(Mod.Settings.HubCargoBikeRadius, smallVehicleRadius);
+            var cargoBikeRadius = LocalHubBuildingSystem.CargoBikeRadius;
             var buffer = m_OverlayRenderSystem.GetBuffer(out var dependencies);
             dependencies.Complete();
             var flat = new float2(0f, 1f);

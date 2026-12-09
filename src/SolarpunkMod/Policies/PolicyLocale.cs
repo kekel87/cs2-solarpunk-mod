@@ -32,13 +32,13 @@ namespace SolarpunkMod.Policies
                 [CarFreeTitle] = "Car-free District",
                 [CarFreeDescription] = "The district's streets are kept for public transport, services, bicycles and pedestrians, like bus lanes: private cars and trucks go around it. Streets on the district's border stay open unless the neighbouring district is car-free too.",
                 [SortingTitle] = "Source Sorting",
-                [SortingDescription] = "Households and businesses sort their waste: compost, glass, paper and packaging leave the residual bin. The district produces 25 % less garbage to collect.",
+                [SortingDescription] = $"Households and businesses sort their waste: compost, glass, paper and packaging leave the residual bin. The district produces {Percent(-Waste.SourceSortingPolicySystem.GarbageProductionChange)} % less garbage to collect.",
                 [BiotopeTitle] = "Biotope Factor",
-                [BiotopeDescription] = "Every plot keeps a share of green and permeable ground, green roofs and green facades. The district stays cooler: its buildings use 10 % less electricity, its residents' wellbeing rises by 5 and its heat islands lose a third of their heat.",
+                [BiotopeDescription] = $"Every plot keeps a share of green and permeable ground, green roofs and green facades. The district stays cooler: its buildings use {Percent(-Climate.BiotopeFactorPolicySystem.ElectricityConsumptionChange)} % less electricity, its residents' wellbeing rises by {Climate.BiotopeFactorPolicySystem.WellbeingBonus} and its heat islands lose {Percent(1f - Climate.BiotopeFactorPolicySystem.HeatFactor)} % of their heat.",
                 [HeatPlanTitle] = "Heatwave Plan",
-                [HeatPlanDescription] = "On days above 27 °C, the district's public buildings open air-conditioned rooms to everyone and neighbours check on old people: half as many heatstrokes.",
+                [HeatPlanDescription] = $"On days above {Climate.HeatIslandSystem.HotDayTemperature} °C, the district's public buildings open air-conditioned rooms to everyone and neighbours check on old people: {Percent(1f - Climate.HeatPlanPolicySystem.HeatstrokeFactor)} % fewer heatstrokes.",
                 [CitizenSolarTitle] = "Citizen Solar Roofs",
-                [CitizenSolarDescription] = "Residents and shops put solar panels on their roofs and balconies as a cooperative and use their own power first: the district's buildings draw 20 % less electricity from the grid, and residents' wellbeing rises by 2.",
+                [CitizenSolarDescription] = $"Residents and shops put solar panels on their roofs and balconies as a cooperative and use their own power first: the district's buildings draw {Percent(-Energy.CitizenSolarPolicySystem.ElectricityConsumptionChange)} % less electricity from the grid, and residents' wellbeing rises by {Energy.CitizenSolarPolicySystem.WellbeingBonus}.",
             }));
             localizationManager.AddSource("fr-FR", new MemorySource(new Dictionary<string, string>
             {
@@ -47,14 +47,16 @@ namespace SolarpunkMod.Policies
                 [CarFreeTitle] = "Quartier sans voiture",
                 [CarFreeDescription] = "Les rues du district sont réservées aux transports en commun, aux services, aux vélos et aux piétons, comme des voies de bus : les voitures particulières et les camions le contournent. Les rues en bordure restent ouvertes, sauf si le district voisin est aussi sans voiture.",
                 [SortingTitle] = "Tri à la source",
-                [SortingDescription] = "Les ménages et les entreprises trient leurs déchets : compost, verre, papier et emballages quittent la poubelle d'ordures ménagères. Le district produit 25 % de déchets en moins à collecter.",
+                [SortingDescription] = $"Les ménages et les entreprises trient leurs déchets : compost, verre, papier et emballages quittent la poubelle d'ordures ménagères. Le district produit {Percent(-Waste.SourceSortingPolicySystem.GarbageProductionChange)} % de déchets en moins à collecter.",
                 [BiotopeTitle] = "Coefficient de biotope",
-                [BiotopeDescription] = "Chaque parcelle garde une part de sol vert et perméable, de toitures et de façades végétalisées. Le district reste plus frais : ses bâtiments consomment 10 % d'électricité en moins, le bien-être de ses habitants gagne 5 points et ses îlots de chaleur perdent un tiers de leur chaleur.",
+                [BiotopeDescription] = $"Chaque parcelle garde une part de sol vert et perméable, de toitures et de façades végétalisées. Le district reste plus frais : ses bâtiments consomment {Percent(-Climate.BiotopeFactorPolicySystem.ElectricityConsumptionChange)} % d'électricité en moins, le bien-être de ses habitants gagne {Climate.BiotopeFactorPolicySystem.WellbeingBonus} points et ses îlots de chaleur perdent {Percent(1f - Climate.BiotopeFactorPolicySystem.HeatFactor)} % de leur chaleur.",
                 [HeatPlanTitle] = "Plan canicule",
-                [HeatPlanDescription] = "Les jours à plus de 27 °C, les bâtiments publics du district ouvrent des salles climatisées à tous et les voisins veillent sur les personnes âgées : deux fois moins de coups de chaleur.",
+                [HeatPlanDescription] = $"Les jours à plus de {Climate.HeatIslandSystem.HotDayTemperature} °C, les bâtiments publics du district ouvrent des salles climatisées à tous et les voisins veillent sur les personnes âgées : {Percent(1f - Climate.HeatPlanPolicySystem.HeatstrokeFactor)} % de coups de chaleur en moins.",
                 [CitizenSolarTitle] = "Toits solaires citoyens",
-                [CitizenSolarDescription] = "Habitants et commerces posent des panneaux solaires sur leurs toits et balcons, en coopérative, et consomment d'abord leur propre production : les bâtiments du district tirent 20 % d'électricité en moins sur le réseau, et le bien-être de leurs habitants gagne 2 points.",
+                [CitizenSolarDescription] = $"Habitants et commerces posent des panneaux solaires sur leurs toits et balcons, en coopérative, et consomment d'abord leur propre production : les bâtiments du district tirent {Percent(-Energy.CitizenSolarPolicySystem.ElectricityConsumptionChange)} % d'électricité en moins sur le réseau, et le bien-être de leurs habitants gagne {Energy.CitizenSolarPolicySystem.WellbeingBonus} points.",
             }));
         }
+
+        private static int Percent(float fraction) => (int)System.Math.Round(fraction * 100f);
     }
 }

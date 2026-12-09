@@ -180,7 +180,7 @@ namespace SolarpunkMod.Info
 
             UpdateModalShare();
             m_PersonalCarCountBinding.Update(Count(m_PersonalCarQuery, (PersonalCar car) => (car.m_State & PersonalCarFlags.DummyTraffic) == 0));
-            var deliveryVehicles = DeliveryVehicleCount.Of(m_DeliveryTruckQuery, m_HubSaleSystem.DeliveryVehicles, null);
+            var deliveryVehicles = DeliveryVehicleCount.Of(EntityManager, m_DeliveryTruckQuery, m_HubSaleSystem.DeliveryVehicles, null);
             m_DeliveryTruckCountBinding.Update(deliveryVehicles.Trucks);
             m_SmallDeliveryVehicleCountBinding.Update(deliveryVehicles.SmallVehicles);
             m_GarbageTruckCountBinding.Update(m_GarbageTruckQuery.CalculateEntityCount());

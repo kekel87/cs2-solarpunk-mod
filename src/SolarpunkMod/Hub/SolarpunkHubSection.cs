@@ -108,7 +108,7 @@ namespace SolarpunkMod.Hub
                 writer.Write(resource.ToString());
             writer.ArrayEnd();
             writer.PropertyName("cargoBikeRadius");
-            writer.Write(math.min(Mod.Settings.HubCargoBikeRadius, Mod.Settings.HubSmallVehicleRadius));
+            writer.Write(LocalHubBuildingSystem.CargoBikeRadius);
             writer.PropertyName("smallVehicleRadius");
             writer.Write(Mod.Settings.HubSmallVehicleRadius);
             writer.PropertyName("ownVehicles");

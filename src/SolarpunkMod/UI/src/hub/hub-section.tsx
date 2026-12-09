@@ -36,7 +36,7 @@ const StockBar = ({ line, limit }: { line: StockLine; limit: number }) => {
         <div className={styles.stockFill} style={{ width: `${100 * share}%` }} />
       </div>
       <div className={styles.stockAmount}>
-        <Count value={Math.round(line.amount / 1000)} /> t
+        <LocalizedNumber value={line.amount} unit={Unit.Weight} />
       </div>
     </div>
   );

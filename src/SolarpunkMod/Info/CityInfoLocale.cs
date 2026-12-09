@@ -97,7 +97,7 @@ namespace SolarpunkMod.Info
             ["HARD_TIMES_WINDLESS"] = "Windless night: wind turbines stopped",
             ["HARD_TIMES_TOOLTIP"] = "A hard time the storages are there for. Each one can be switched off in the mod's options.",
             ["HEAT"] = "Urban heat",
-            ["HEAT_TOOLTIP"] = "Built-up land stores heat; trees and parks cool it. Residents of a hot neighbourhood can get heatstroke on days above 27 °C, old people most of all. Plant trees and parks near homes, or switch heatstroke off in the mod's options.",
+            ["HEAT_TOOLTIP"] = $"Built-up land stores heat; trees and parks cool it. Residents of a hot neighbourhood can get heatstroke on days above {Climate.HeatIslandSystem.HotDayTemperature} °C, old people most of all. Plant trees and parks near homes, or switch heatstroke off in the mod's options.",
             ["HOT_RESIDENTS"] = "Residents in a heat island",
             ["HEATWAVE"] = "Heatwave: {COUNT} heatstrokes",
         };
@@ -173,7 +173,7 @@ namespace SolarpunkMod.Info
             ["HARD_TIMES_WINDLESS"] = "Nuit sans vent : éoliennes à l'arrêt",
             ["HARD_TIMES_TOOLTIP"] = "Un coup dur, ce pour quoi les stockages existent. Chacun se désactive dans les options du mod.",
             ["HEAT"] = "Chaleur urbaine",
-            ["HEAT_TOOLTIP"] = "Le bâti stocke la chaleur ; arbres et parcs rafraîchissent. Les habitants d'un quartier chaud peuvent faire un coup de chaleur les jours à plus de 27 °C, les personnes âgées surtout. Plantez des arbres et des parcs près des logements, ou désactivez les coups de chaleur dans les options du mod.",
+            ["HEAT_TOOLTIP"] = $"Le bâti stocke la chaleur ; arbres et parcs rafraîchissent. Les habitants d'un quartier chaud peuvent faire un coup de chaleur les jours à plus de {Climate.HeatIslandSystem.HotDayTemperature} °C, les personnes âgées surtout. Plantez des arbres et des parcs près des logements, ou désactivez les coups de chaleur dans les options du mod.",
             ["HOT_RESIDENTS"] = "Habitants en îlot de chaleur",
             ["HEATWAVE"] = "Canicule : {COUNT} coups de chaleur",
         };

@@ -98,7 +98,7 @@ namespace SolarpunkMod
                 [windlessLabel] = "Hard times: windless nights",
                 [windlessDescription] = "Once the city has one of the mod's energy storages: now and then a night goes without wind, wind turbines produce nothing from 8 pm to 6 am.",
                 [heatstrokeLabel] = "Heat islands: heatstroke",
-                [heatstrokeDescription] = "On days above 27 °C, residents of a neighbourhood with many buildings and few trees or parks can get heatstroke, old people most of all; the city's healthcare takes them in.",
+                [heatstrokeDescription] = $"On days above {Climate.HeatIslandSystem.HotDayTemperature} °C, residents of a neighbourhood with many buildings and few trees or parks can get heatstroke, old people most of all; the city's healthcare takes them in.",
             }));
             localizationManager.AddSource("fr-FR", new MemorySource(new Dictionary<string, string>
             {
@@ -118,7 +118,7 @@ namespace SolarpunkMod
                 [windlessLabel] = "Coups durs : nuits sans vent",
                 [windlessDescription] = "Dès que la ville a un stockage d'énergie du mod : de temps en temps, une nuit passe sans vent, les éoliennes ne produisent rien de 20 h à 6 h.",
                 [heatstrokeLabel] = "Îlots de chaleur : coups de chaleur",
-                [heatstrokeDescription] = "Les jours à plus de 27 °C, les habitants d'un quartier très bâti, avec peu d'arbres ou de parcs, peuvent faire un coup de chaleur, les personnes âgées surtout ; les services de santé de la ville les prennent en charge.",
+                [heatstrokeDescription] = $"Les jours à plus de {Climate.HeatIslandSystem.HotDayTemperature} °C, les habitants d'un quartier très bâti, avec peu d'arbres ou de parcs, peuvent faire un coup de chaleur, les personnes âgées surtout ; les services de santé de la ville les prennent en charge.",
             }));
         }
     }
