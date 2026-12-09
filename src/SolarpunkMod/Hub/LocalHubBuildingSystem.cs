@@ -35,7 +35,7 @@ namespace SolarpunkMod.Hub
         private const uint BusQuayCost = 5000;
         private const int BusQuayUpkeep = 300;
         public const string CargoTramQuaySuffix = "CargoTramQuay";
-        private const string CargoTramQuayIcon = "Media/Game/Icons/TramLine.svg";
+        private static readonly string CargoTramQuayIcon = ModIcons.Path(Rail.CargoTramSystem.IconName);
         // Balancing (Claude, 09/12/2026, to review): a stop and a loading bay, less than the rail quay.
         private const uint CargoTramQuayCost = 15000;
         private const int CargoTramQuayUpkeep = 1500;

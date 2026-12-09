@@ -45,7 +45,7 @@ statut: in-progress (lancé en autonomie le 09/12, choix de Claude à relire par
 - [x] 2. Extension « Quai tram fret » des Local Hubs
 - [ ] 3. Vu en jeu : une ligne entre deux hubs, un tram cargo part du dépôt, charge et décharge (ligne complète et
   tram à l'arrêt du hub vus le 09/12 ; chargement pas encore vu)
-- [ ] 4. Textes FR/EN, icônes
+- [x] 4. Textes FR/EN, icônes (icône image-locale, vue dans le menu Tram le 09/12)
 - [ ] 5. Retrait du mod (avec le test de retrait commun)
 
 ## Suivi

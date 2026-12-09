@@ -3,6 +3,7 @@
 import "images/icons/Composter.png";
 import "images/icons/DropOffPoints.png";
 import "images/icons/ReuseCentre.png";
+import "images/icons/SolarpunkCargoTram.png";
 import "images/icons/SolarpunkCitizenSolar.png";
 import "images/icons/SolarpunkCompressedAir.png";
 import "images/icons/SolarpunkDepotBatteries.png";

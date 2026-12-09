@@ -23,6 +23,7 @@ namespace SolarpunkMod.Rail
         public const string StopName = "SolarpunkCargoTramStop";
         public const string EngineName = "SolarpunkCargoTramEngine";
         public const string WagonName = "SolarpunkCargoTramCar";
+        public const string IconName = "SolarpunkCargoTram";
         private const string MarkerName = "SolarpunkCargoTramStopMarker";
 
         private const string EngineTemplate = "TrainCargoEngine01";
@@ -109,6 +110,7 @@ namespace SolarpunkMod.Rail
             var lineUi = line.GetComponent<UIObject>();
             lineUi.m_Group = tramUi.m_Group;
             lineUi.m_Priority = tramUi.m_Priority + 10;
+            lineUi.m_Icon = ModIcons.Path(IconName);
 
             if (!m_PrefabSystem.AddPrefab(wagon) || !m_PrefabSystem.AddPrefab(engine)
                 || !m_PrefabSystem.AddPrefab(stop) || !m_PrefabSystem.AddPrefab(marker) || !m_PrefabSystem.AddPrefab(line))
