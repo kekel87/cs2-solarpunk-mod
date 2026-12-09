@@ -28,16 +28,20 @@ namespace SolarpunkMod.Hub
     /// to an order if needed (what they cannot carry is not sold: the shop orders it again later,
     /// smaller and more often); a bit farther, the shop's own van fetches them.
     /// A shop of the radius whose hub is short of a good it stores waits for it, a game day at most,
-    /// or for good in a car-free district (ShouldWait); anything else (no hub in range, goods the hub does not store) is left to the game.
+    /// five in a car-free district when the hub has its freight quay (ShouldWait); anything else (no hub in range, goods the hub does not store) is left to the game.
     /// </summary>
     public partial class HubSaleSystem : GameSystemBase
     {
         private const int TripPriority = 128;
         // One game day: how long a shop of the radius waits for its hub before buying elsewhere (plan 016).
         private const uint WaitForHubFrames = 262144;
+        // Plan 023: in a car-free district, five game days, if the hub has a freight quay to be supplied by.
+        private const uint CarFreeWaitForHubFrames = 5 * WaitForHubFrames;
+        private const string FreightQuaySuffix = "FreightQuay";
 
         private LocalHubBuildingSystem m_BuildingSystem;
         private Policies.CarFreeDistrictPolicySystem m_CarFreePolicySystem;
+        private PrefabSystem m_PrefabSystem;
         private ResourceSystem m_ResourceSystem;
         private SimulationSystem m_SimulationSystem;
         private HubDeliveryVehicles m_DeliveryVehicles;
@@ -117,6 +121,7 @@ namespace SolarpunkMod.Hub
             m_BuildingSystem = World.GetOrCreateSystemManaged<LocalHubBuildingSystem>();
             m_ResourceSystem = World.GetOrCreateSystemManaged<ResourceSystem>();
             m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
+            m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
             m_CarFreePolicySystem = World.GetOrCreateSystemManaged<Policies.CarFreeDistrictPolicySystem>();
             m_DeliveryVehicles = new HubDeliveryVehicles(this);
             m_HubQuery = GetEntityQuery(
@@ -351,8 +356,9 @@ namespace SolarpunkMod.Hub
         /// when the nearest hub storing the good has too little of it. Its request is dropped, as the game
         /// drops one with no seller, and the shop asks again at its own pace. After a game day without a
         /// sale of that good by that hub, the shop buys as the game would: a hub never supplied, or empty
-        /// for a day, no longer holds its shops back. Plan 023: in a car-free district the shop waits for
-        /// good, no truck comes in.
+        /// for a day, no longer holds its shops back. Plan 023: in a car-free district the shop waits five
+        /// days if the hub has a freight quay (a hub without one is never supplied); after that, a truck may
+        /// still come in, as the car-free rule is a cost, not a wall.
         /// </summary>
         private bool ShouldWait(Resource resource, float3 shopPosition, float radius, bool carFree)
         {
@@ -373,7 +379,8 @@ namespace SolarpunkMod.Hub
             var now = m_SimulationSystem.frameIndex;
             if (!m_ShortSince.TryGetValue((hub, resource), out var since))
                 m_ShortSince[(hub, resource)] = since = now;
-            if (carFree || now - since < WaitForHubFrames)
+            var wait = carFree && HasFreightQuay(hub) ? CarFreeWaitForHubFrames : WaitForHubFrames;
+            if (now - since < wait)
             {
                 m_WaitsSinceLog++;
                 Count(hub, HubSaleCount.Kind.ShopWaited);
@@ -381,6 +388,19 @@ namespace SolarpunkMod.Hub
             }
             m_FallbacksSinceLog++;
             Count(hub, HubSaleCount.Kind.BoughtElsewhere);
+            return false;
+        }
+
+        private bool HasFreightQuay(Entity hub)
+        {
+            if (!EntityManager.TryGetBuffer<InstalledUpgrade>(hub, true, out var upgrades))
+                return false;
+            foreach (var upgrade in upgrades)
+            {
+                if (!BuildingUtils.CheckOption(upgrade, BuildingOption.Inactive)
+                    && m_PrefabSystem.GetPrefabName(EntityManager.GetComponentData<PrefabRef>(upgrade.m_Upgrade).m_Prefab).EndsWith(FreightQuaySuffix))
+                    return true;
+            }
             return false;
         }
 

@@ -38,9 +38,9 @@ namespace SolarpunkMod.Waste
             public int GarbagePerGood = 1;
         }
 
-        // Balancing (Claude, 08/12/2026, to review): a residential building makes a few hundred units a
-        // day; the test city makes 520 000 for 454 of them. The composter takes the kitchen waste of a
-        // few dozen homes, the reuse centre less, but it pays back in goods.
+        // Balancing (Claude, 08/12/2026, reviewed by game-designer 09/12): the test city makes 520 000
+        // units a day for 454 residential buildings, about 1 100 each. The composter and the reuse centre
+        // each take about a twentieth of what the homes of the radius make; the reuse centre pays back in goods.
         public static readonly Extension Composter = new Extension
         {
             NameSuffix = "Composter", CapacityPerDay = 3000, Cost = 15000, Upkeep = 1000,
@@ -49,13 +49,14 @@ namespace SolarpunkMod.Waste
 
         public static readonly Extension ReuseCentre = new Extension
         {
-            NameSuffix = "ReuseCentre", CapacityPerDay = 1500, Cost = 40000, Upkeep = 3000,
+            NameSuffix = "ReuseCentre", CapacityPerDay = 3000, Cost = 40000, Upkeep = 3000,
             Icon = "Media/Game/Icons/WasteRecycling.svg",
             Goods = new[] { Resource.Furniture, Resource.Textiles }, GarbagePerGood = 5,
         };
 
         // Drop-off points (compost, glass, cardboard): households bring their sorted waste to the hub,
-        // whose own garbage storage then leaves by rail like the rest. Bounded by that storage's room.
+        // whose own garbage storage then leaves by rail like the rest. They fill no more than half of that
+        // storage: a full one stops the hub's own garbage trucks (GarbageFacilityAISystem, availableSpace).
         public static readonly Extension DropOffPoints = new Extension
         {
             NameSuffix = "DropOffPoints", CapacityPerDay = 6000, Cost = 25000, Upkeep = 1500,
@@ -179,7 +180,9 @@ namespace SolarpunkMod.Waste
             return active;
         }
 
-        /// <summary>A pass's share of the daily capacity, no more than the hub's garbage storage can still hold when the extension fills it.</summary>
+        private const int DropOffStorageShare = 2;
+
+        /// <summary>A pass's share of the daily capacity; for an extension filling the hub's garbage storage, no more than half of it.</summary>
         private int Budget(Entity hub, Extension extension)
         {
             var budget = extension.CapacityPerDay / PassesPerDay;
@@ -188,7 +191,7 @@ namespace SolarpunkMod.Waste
             var prefab = EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab;
             if (!EntityManager.HasComponent<GarbageFacilityData>(prefab) || !EntityManager.HasBuffer<Resources>(hub))
                 return 0;
-            var room = EntityManager.GetComponentData<GarbageFacilityData>(prefab).m_GarbageCapacity
+            var room = EntityManager.GetComponentData<GarbageFacilityData>(prefab).m_GarbageCapacity / DropOffStorageShare
                 - EconomyUtils.GetResources(Resource.Garbage, EntityManager.GetBuffer<Resources>(hub, true));
             return math.clamp(room, 0, budget);
         }
@@ -197,11 +200,14 @@ namespace SolarpunkMod.Waste
         {
             if (extension.Goods.Length == 0 || !EntityManager.HasBuffer<Resources>(hub))
                 return;
-            var goods = (int)(taken / extension.GarbagePerGood);
+            var resource = extension.Goods[m_NextGood++ % extension.Goods.Length];
+            var resources = EntityManager.GetBuffer<Resources>(hub);
+            var room = Hub.HubRooftopFarmSystem.StockLimitPerGood(EntityManager, EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab)
+                - EconomyUtils.GetResources(resource, resources);
+            var goods = math.clamp((int)(taken / extension.GarbagePerGood), 0, room);
             if (goods == 0)
                 return;
-            var resource = extension.Goods[m_NextGood++ % extension.Goods.Length];
-            EconomyUtils.AddResources(resource, goods, EntityManager.GetBuffer<Resources>(hub));
+            EconomyUtils.AddResources(resource, goods, resources);
         }
 
         /// <summary>Takes up to a pass's budget off the homes around one hub; returns what it took.</summary>

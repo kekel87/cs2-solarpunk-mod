@@ -82,7 +82,7 @@ namespace SolarpunkMod.Hub
                 if (!m_HubSystem.IsHub(prefab) || !HasActiveFarm(hub))
                     continue;
                 var resources = EntityManager.GetBuffer<Resources>(hub);
-                var room = StockLimitPerGood(prefab) - EconomyUtils.GetResources(Resource.Food, resources);
+                var room = StockLimitPerGood(EntityManager, prefab) - EconomyUtils.GetResources(Resource.Food, resources);
                 var grown = math.clamp(room, 0, FoodPerDay / PassesPerDay);
                 if (grown == 0)
                     continue;
@@ -109,11 +109,12 @@ namespace SolarpunkMod.Hub
         }
 
         /// <summary>The hub's storage limit shared between the goods it stores, as its info panel shows it.</summary>
-        private int StockLimitPerGood(Entity prefab)
+        /// <summary>How much of one good a hub of this prefab holds at most: its storage limit, shared by the goods it stores.</summary>
+        internal static int StockLimitPerGood(EntityManager entityManager, Entity prefab)
         {
-            if (!EntityManager.TryGetComponent<StorageLimitData>(prefab, out var limit))
+            if (!entityManager.TryGetComponent<StorageLimitData>(prefab, out var limit))
                 return 0;
-            var stored = EntityManager.TryGetComponent<StorageCompanyData>(prefab, out var storage) ? storage.m_StoredResources : Resource.NoResource;
+            var stored = entityManager.TryGetComponent<StorageCompanyData>(prefab, out var storage) ? storage.m_StoredResources : Resource.NoResource;
             return limit.m_Limit / math.max(1, EconomyUtils.CountResources(stored));
         }
     }

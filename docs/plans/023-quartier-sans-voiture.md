@@ -46,3 +46,7 @@ rues au chargement suivant. À l'activation ou la désactivation, les voies du d
   déchets. Sans le mod (dossier `Mods/SolarpunkMod` déplacé puis remis) : la partie se charge, **0 erreur** au
   journal ; la simulation n'a pas tourné, une fenêtre « Politique de confidentialité » Paradox attendait un clic
   (consentement, laissé à Michaël). Avec le mod, rechargée : 1 district sans voiture, composteur et quai présents.
+- 09/12 : **attente plafonnée (revue game-designer)**. Un hub sans quai fret n'est jamais approvisionné : l'attente
+  sans fin affamait ses commerces. Désormais : en quartier sans voiture, 5 jours si le hub a un quai fret actif, sinon
+  1 jour comme ailleurs ; ensuite un camion peut entrer (la règle est un coût, pas un mur). Vérifié : `HasFreightQuay`
+  vrai sur le hub avec quai, faux sur l'autre.

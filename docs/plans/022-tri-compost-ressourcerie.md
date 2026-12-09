@@ -58,3 +58,7 @@ Une seule ressource `Garbage` dans le jeu : le compost et la ressourcerie demand
   déchets. Sans le mod (dossier `Mods/SolarpunkMod` déplacé puis remis) : la partie se charge, **0 erreur** au
   journal ; la simulation n'a pas tourné, une fenêtre « Politique de confidentialité » Paradox attendait un clic
   (consentement, laissé à Michaël). Avec le mod, rechargée : 1 district sans voiture, composteur et quai présents.
+- 09/12 : **équilibrage (revue game-designer)**. Ressourcerie 1 500 → 3 000/j (elle était dominée par le
+  composteur), biens plafonnés à la limite de stock du hub comme le toit productif. Points d'apport plafonnés à la
+  **moitié** du stock de déchets du hub : un stock plein coupe les bennes du hub (`GarbageFacilityAISystem`,
+  `availableSpace`). Vérifié en jeu : hub à 184 264 / 200 000 → budget des points d'apport 0.

@@ -26,6 +26,12 @@ namespace SolarpunkMod.Info
         private const int ModalShareSampleCount = 10;
         // Hours of the city's consumption its storages should hold to count as fully backed up.
         private const float StorageHoursTarget = 4f;
+        // Score weights (game-designer, 09/12/2026, to calibrate on a vanilla save): mobility and freight
+        // first, as in the vision; storage last, the hardest share to fill.
+        private const float CarFreeWeight = 0.30f;
+        private const float SmallDeliveryWeight = 0.30f;
+        private const float RenewableWeight = 0.25f;
+        private const float StorageWeight = 0.15f;
 
         private UIUpdateState m_UpdateState;
         private readonly List<EventBindingBase> m_ValueBindings = new List<EventBindingBase>();
@@ -67,6 +73,8 @@ namespace SolarpunkMod.Info
 
         private readonly ModalCounts[] m_ModalSamples = new ModalCounts[ModalShareSampleCount];
         private int m_ModalSampleIndex;
+        private readonly DeliveryVehicleCount[] m_DeliverySamples = new DeliveryVehicleCount[ModalShareSampleCount];
+        private int m_DeliverySampleIndex;
 
         public override GameMode gameMode => GameMode.Game;
 
@@ -137,6 +145,7 @@ namespace SolarpunkMod.Info
             if (!IsPanelOpen())
             {
                 Array.Clear(m_ModalSamples, 0, m_ModalSamples.Length);
+                Array.Clear(m_DeliverySamples, 0, m_DeliverySamples.Length);
                 m_UpdateState.ForceUpdate();
                 return;
             }
@@ -160,19 +169,30 @@ namespace SolarpunkMod.Info
         }
 
         /// <summary>
-        /// The "solarpunk city" score (module 20), 0 to 1: the mean of four shares, each 1 at best. Trips
-        /// not made by car, renewable power, deliveries by small vehicle rather than truck, and storages
-        /// able to carry the city's consumption for StorageHoursTarget hours. Read from the figures above.
+        /// The "solarpunk city" score (module 20), 0 to 1: four shares, each 1 at best, weighted. Trips
+        /// not made by car, deliveries by small vehicle rather than truck (over the same samples as the
+        /// modal share, so it does not flicker), renewable power, and storages able to carry the city's
+        /// consumption for StorageHoursTarget hours. Read from the figures above.
         /// </summary>
         private void UpdateScore(DeliveryVehicleCount deliveryVehicles)
         {
-            var deliveries = deliveryVehicles.Trucks + deliveryVehicles.SmallVehicles;
-            var smallDeliveryShare = deliveries > 0 ? (float)deliveryVehicles.SmallVehicles / deliveries : 1f;
+            m_DeliverySamples[m_DeliverySampleIndex] = deliveryVehicles;
+            m_DeliverySampleIndex = (m_DeliverySampleIndex + 1) % ModalShareSampleCount;
+            int trucks = 0, smallVehicles = 0;
+            foreach (var sample in m_DeliverySamples)
+            {
+                trucks += sample.Trucks;
+                smallVehicles += sample.SmallVehicles;
+            }
+            var smallDeliveryShare = trucks + smallVehicles > 0 ? (float)smallVehicles / (trucks + smallVehicles) : 1f;
             var consumption = m_ElectricityStatisticsSystem.consumption;
             var storageShare = consumption > 0
                 ? Math.Min(1f, m_ElectricityStatisticsSystem.batteryCapacity / (consumption * StorageHoursTarget))
                 : 1f;
-            m_ScoreBinding.Update((1f - m_CarShareBinding.value + m_RenewableElectricityShareBinding.value + smallDeliveryShare + storageShare) / 4f);
+            m_ScoreBinding.Update(CarFreeWeight * (1f - m_CarShareBinding.value)
+                + SmallDeliveryWeight * smallDeliveryShare
+                + RenewableWeight * m_RenewableElectricityShareBinding.value
+                + StorageWeight * storageShare);
         }
 
         /// <summary>The last game day of electricity, oldest reading first, as the game's electricity info view gives it.</summary>

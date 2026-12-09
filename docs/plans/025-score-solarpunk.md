@@ -30,3 +30,6 @@ parts, chacune à 1 au mieux.
 
 - 09/12 : étape 1. Vérifié en jeu en appelant `UpdateScore` par le débogueur (panneau fermé) : 0,636 = (1 + 0 + 1 +
   500 000 / (229 092 × 4)) / 4. Rendu dans le panneau pas vu (ouvrir le panneau demande un clic).
+- 09/12 : **pondération (revue game-designer)** 30/30/25/15 (sans voiture, petites livraisons, renouvelable,
+  stockage) au lieu de la moyenne ; part des livraisons lissée sur les mêmes 10 échantillons que la part modale (elle
+  clignotait). Vérifié : 0,683 = 0,30 + 0,30 + 0,15 × 0,553. À calibrer sur une sauvegarde vanilla.
