@@ -136,13 +136,13 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
             binding={bindings.publicTransportShare}
           />
           <ShareRow labelKey="WALKING" binding={bindings.walkingShare} />
-        </PanelSection>
-        <PanelSection>
-          <PanelSectionRow uppercase left={infoText("VEHICLES")} />
           <CountRow
             labelKey="PERSONAL_CARS"
             binding={bindings.personalCarCount}
           />
+        </PanelSection>
+        <PanelSection tooltip={infoText("HUBS_TOOLTIP")}>
+          <PanelSectionRow uppercase left={infoText("HUBS")} />
           <CountRow
             labelKey="DELIVERY_TRUCKS"
             binding={bindings.deliveryTruckCount}
@@ -152,16 +152,23 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
             binding={bindings.smallDeliveryVehicleCount}
           />
           <CountRow
-            labelKey="GARBAGE_TRUCKS"
-            binding={bindings.garbageTruckCount}
-          />
-          <CountRow
             labelKey="CARGO_TRAINS"
             binding={bindings.cargoTrainCount}
           />
+          <CountRow labelKey="HUB_COUNT" binding={bindings.hubCount} />
+          <CountRow
+            labelKey="TRUCK_TRIPS_AVOIDED"
+            binding={bindings.hubTruckTripsAvoided}
+          />
+          <CountRow labelKey="SHOPS_WAITED" binding={bindings.hubShopsWaited} />
+          <CountRow labelKey="SHORT_HUBS" binding={bindings.shortHubCount} />
         </PanelSection>
         <PanelSection tooltip={infoText("GARBAGE_ON_TRAINS_TOOLTIP")}>
           <PanelSectionRow uppercase left={infoText("GARBAGE_ON_TRAINS")} />
+          <CountRow
+            labelKey="GARBAGE_TRUCKS"
+            binding={bindings.garbageTruckCount}
+          />
           <CountRow
             labelKey="GARBAGE_TRAINS"
             binding={bindings.garbageTrainCount}
@@ -175,16 +182,6 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
               />
             }
           />
-        </PanelSection>
-        <PanelSection tooltip={infoText("HUBS_TOOLTIP")}>
-          <PanelSectionRow uppercase left={infoText("HUBS")} />
-          <CountRow labelKey="HUB_COUNT" binding={bindings.hubCount} />
-          <CountRow
-            labelKey="TRUCK_TRIPS_AVOIDED"
-            binding={bindings.hubTruckTripsAvoided}
-          />
-          <CountRow labelKey="SHOPS_WAITED" binding={bindings.hubShopsWaited} />
-          <CountRow labelKey="SHORT_HUBS" binding={bindings.shortHubCount} />
         </PanelSection>
         <PanelSection tooltip={infoText("RENEWABLE_TOOLTIP")}>
           <PanelSectionRow uppercase left={infoText("ELECTRICITY")} />

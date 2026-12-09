@@ -10,7 +10,7 @@ export const CityInfoPanelToggle = () => {
   return (
     <>
       <FloatingButton
-        src="Media/Game/Icons/CityPark.svg"
+        src="coui://ui-mods/images/SolarpunkEmblem.png"
         selected={isOpen}
         tooltipLabel={infoText("TITLE")}
         onSelect={() => setIsOpen(!isOpen)}
