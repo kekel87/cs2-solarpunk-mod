@@ -41,7 +41,7 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
 - [~] 3. Modèles propres (aujourd'hui : le modèle vanilla de la batterie de secours pour les 7)
 - [~] 4. Coups durs désactivables dans les options : panne aléatoire de centrale, sécheresse des barrages, nuit sans vent
 - [ ] 5. Batteries des bus et trams au dépôt (9e stockage)
-- [ ] 6. Panneau production / consommation / stockage sur 24 h
+- [x] 6. Panneau production / consommation / stockage sur 24 h
 - [ ] 7. Retrait du mod : un stockage posé devient un objet manquant
 
 ## Suivi
@@ -80,3 +80,9 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
     sauvegarde de test).
   - Panne : seulement parmi les centrales qui produisent, et pas s'il y en a moins de 2.
   - Sécheresse : 3 %, 2 à 4 jours, barrages à 50 %.
+- 09/12 : étape 6. `Energy/EnergyHistorySystem` relève `ElectricityStatisticsSystem` (production, consommation,
+  charge et capacité des batteries) toutes les 8 192 ticks (45 min de jeu ; le jeu exige une puissance de 2), 32
+  relevés gardés en mémoire, vidés au chargement. Section « Électricité, dernières 24 h » du panneau de ville :
+  trois rangées de barres (production, consommation sur la même échelle, charge des stockages en %).
+  Vérifié en jeu : 3 relevés en ~24 000 ticks, dernier : production 1 553 100, consommation 235 393, charge
+  500 000 / 500 000. Rendu de la section pas vu (ouvrir le panneau demande un clic).

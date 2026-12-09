@@ -9,6 +9,7 @@ using Game.Economy;
 using Game.Tools;
 using Game.UI;
 using Game.Vehicles;
+using SolarpunkMod.Energy;
 using SolarpunkMod.Hub;
 using Unity.Collections;
 using Unity.Entities;
@@ -37,6 +38,7 @@ namespace SolarpunkMod.Info
 
         private TravelModeClassifier m_TravelModeClassifier;
         private HubSaleSystem m_HubSaleSystem;
+        private EnergyHistorySystem m_EnergyHistorySystem;
 
         private ValueBinding<float> m_CarShareBinding;
         private ValueBinding<float> m_BicycleShareBinding;
@@ -54,6 +56,7 @@ namespace SolarpunkMod.Info
         private ValueBinding<int> m_HubTruckTripsAvoidedBinding;
         private ValueBinding<int> m_HubShopsWaitedBinding;
         private ValueBinding<int> m_ShortHubCountBinding;
+        private RawValueBinding m_EnergyHistoryBinding;
 
         private BufferLookup<LayoutElement> m_LayoutLookup;
         private BufferLookup<Resources> m_ResourcesLookup;
@@ -96,6 +99,7 @@ namespace SolarpunkMod.Info
 
             m_TravelModeClassifier = new TravelModeClassifier(this);
             m_HubSaleSystem = World.GetOrCreateSystemManaged<HubSaleSystem>();
+            m_EnergyHistorySystem = World.GetOrCreateSystemManaged<EnergyHistorySystem>();
             m_LayoutLookup = GetBufferLookup<LayoutElement>(true);
             m_ResourcesLookup = GetBufferLookup<Resources>(true);
 
@@ -115,6 +119,9 @@ namespace SolarpunkMod.Info
             m_HubTruckTripsAvoidedBinding = Bind("hubTruckTripsAvoided", 0);
             m_HubShopsWaitedBinding = Bind("hubShopsWaited", 0);
             m_ShortHubCountBinding = Bind("shortHubCount", 0);
+            m_EnergyHistoryBinding = new RawValueBinding(Mod.Id, "energyHistory", WriteEnergyHistory);
+            AddBinding(m_EnergyHistoryBinding);
+            m_ValueBindings.Add(m_EnergyHistoryBinding);
         }
 
         protected override void OnUpdate()
@@ -142,6 +149,28 @@ namespace SolarpunkMod.Info
             UpdateCargoTrains();
             m_RenewableElectricityShareBinding.Update(Share(SumCapacity(m_RenewableElectricityProducerQuery), SumCapacity(m_ElectricityProducerQuery)));
             UpdateHubs();
+            m_EnergyHistoryBinding.Update();
+        }
+
+        /// <summary>The last game day of electricity, oldest reading first, as the game's electricity info view gives it.</summary>
+        private void WriteEnergyHistory(IJsonWriter writer)
+        {
+            writer.ArrayBegin(m_EnergyHistorySystem.Count);
+            for (var index = 0; index < m_EnergyHistorySystem.Count; index++)
+            {
+                var reading = m_EnergyHistorySystem[index];
+                writer.TypeBegin("EnergyReading");
+                writer.PropertyName("production");
+                writer.Write(reading.Production);
+                writer.PropertyName("consumption");
+                writer.Write(reading.Consumption);
+                writer.PropertyName("batteryCharge");
+                writer.Write(reading.BatteryCharge);
+                writer.PropertyName("batteryCapacity");
+                writer.Write(reading.BatteryCapacity);
+                writer.TypeEnd();
+            }
+            writer.ArrayEnd();
         }
 
         /// <summary>Local Hubs of the city, from HubSaleSystem's counts since the city was loaded.</summary>

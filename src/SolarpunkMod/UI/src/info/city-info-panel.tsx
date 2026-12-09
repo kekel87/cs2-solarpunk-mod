@@ -5,6 +5,7 @@ import * as bindings from "info/city-info-bindings";
 import { useInfoText } from "info/city-info-text";
 import styles from "info/city-info-panel.module.scss";
 import { LocalizedNumber } from "info/localized-number";
+import { EnergyHistorySection } from "energy/energy-history";
 
 type RowProps = { labelKey: string; binding: ValueBinding<number> };
 
@@ -57,6 +58,7 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
         <PanelSectionRow uppercase left={infoText("ELECTRICITY")} />
         <ShareRow labelKey="RENEWABLE_SHARE" binding={bindings.renewableElectricityShare} />
       </PanelSection>
+      <EnergyHistorySection />
     </Panel>
   );
 };

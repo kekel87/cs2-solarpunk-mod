@@ -75,6 +75,11 @@ namespace SolarpunkMod.Info
             ["SIDING_EXPECTED"] = "Garbage on its way by train",
             ["SIDING_DELIVERIES"] = "Deliveries under way",
             ["SIDING_HUBS"] = "Hubs sending",
+            ["ENERGY_24H"] = "Electricity, last 24 hours",
+            ["ENERGY_24H_TOOLTIP"] = "City production, consumption and charge of all storages, read every 45 game minutes since the city was loaded. Oldest reading on the left.",
+            ["ENERGY_PRODUCTION"] = "Production",
+            ["ENERGY_CONSUMPTION"] = "Consumption",
+            ["ENERGY_STORAGE"] = "Storage charge",
         };
 
         private static readonly Dictionary<string, string> French = new Dictionary<string, string>
@@ -126,6 +131,11 @@ namespace SolarpunkMod.Info
             ["SIDING_EXPECTED"] = "Déchets en route par train",
             ["SIDING_DELIVERIES"] = "Livraisons en cours",
             ["SIDING_HUBS"] = "Hubs expéditeurs",
+            ["ENERGY_24H"] = "Électricité, dernières 24 h",
+            ["ENERGY_24H_TOOLTIP"] = "Production et consommation de la ville et charge de tous les stockages, relevées toutes les 45 minutes de jeu depuis le chargement. Le relevé le plus ancien à gauche.",
+            ["ENERGY_PRODUCTION"] = "Production",
+            ["ENERGY_CONSUMPTION"] = "Consommation",
+            ["ENERGY_STORAGE"] = "Charge des stockages",
         };
     }
 }
