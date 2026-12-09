@@ -72,7 +72,17 @@ namespace SolarpunkMod.Waste
             Props = new[] { "BarrelPile01", "BarrelPile02", "BarrelPile03" }, Side = 1f, BackFromStreet = 3f,
         };
 
-        public static readonly Extension[] Extensions = { Composter, ReuseCentre, DropOffPoints };
+        // Deposit return (Germany's Pfand, idea 21): households bring back bottles and crates, which the hub's
+        // cargo bikes already carry; washed and refilled, they go back into the hub's stock as drinks.
+        public static readonly Extension DepositReturn = new Extension
+        {
+            NameSuffix = "DepositReturn", CapacityPerDay = 2000, Cost = 20000, Upkeep = 1500,
+            Icon = ModIcons.Path("SolarpunkDepositReturn"),
+            Goods = new[] { Resource.Beverages }, GarbagePerGood = 4,
+            Props = new[] { "Barrel01", "Barrel01", "Barrel01" }, Side = -1f, BackFromStreet = 12f,
+        };
+
+        public static readonly Extension[] Extensions = { Composter, ReuseCentre, DropOffPoints, DepositReturn };
 
         private const int PassesPerDay = 16;
         private const float LotCellSize = 8f;

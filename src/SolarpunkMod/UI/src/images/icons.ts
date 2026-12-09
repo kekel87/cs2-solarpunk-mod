@@ -2,6 +2,7 @@
 // image generator. Imported only so that webpack copies them into the mod's images folder.
 import "images/icons/SolarpunkComposter.png";
 import "images/icons/SolarpunkDropOffPoints.png";
+import "images/icons/SolarpunkDepositReturn.png";
 import "images/icons/SolarpunkReuseCentre.png";
 import "images/icons/SolarpunkCargoTram.png";
 import "images/icons/SolarpunkEmblem.png";

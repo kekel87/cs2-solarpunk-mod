@@ -120,6 +120,7 @@ namespace SolarpunkMod
             updateSystem.World.GetOrCreateSystemManaged<ProductiveRoofsPolicySystem>();
             updateSystem.World.GetOrCreateSystemManaged<Climate.PermeableStreetsPolicySystem>();
             updateSystem.World.GetOrCreateSystemManaged<Climate.StormwaterWorksSystem>();
+            updateSystem.World.GetOrCreateSystemManaged<Climate.RiverCoolingSystem>();
             // After the game adds the day's garbage to each building, so the hub's extensions take their share of it.
             updateSystem.UpdateAfter<HubWasteExtensionSystem, GarbageAccumulationSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<UrbanFarmSystem>(SystemUpdatePhase.GameSimulation);

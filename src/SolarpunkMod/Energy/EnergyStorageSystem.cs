@@ -92,6 +92,15 @@ namespace SolarpunkMod.Energy
                 ModIcons.Path("SolarpunkHubFleetBattery")),
         };
 
+        // Balancing (Claude, 09/12/2026, to review): 1.5 MW of electric heating saved (game unit: 100 W), about
+        // three times what the station itself draws.
+        public const string MetroHeatRecoveryName = "SolarpunkMetroHeatRecovery";
+        private static readonly string[] MetroHeatRecoveryHosts = { "SubwayStation01", "SubwayStation02", "SubwayStation03" };
+        public const int MetroHeatRecoveryPower = 15000;
+        private const uint MetroHeatRecoveryCost = 25000;
+        private const string MetroHeatRecoveryIcon = "Media/Game/Icons/Heating.svg";
+        private const int MetroHeatRecoveryUpkeep = 1000;
+
         private PrefabSystem m_PrefabSystem;
         private EntityQuery m_SolarStationQuery;
         private bool m_Registered;
@@ -148,7 +157,9 @@ namespace SolarpunkMod.Energy
             }
             RegisterMoltenSalt(built);
             foreach (var upgrade in MarkedBatteryUpgrades)
-                RegisterMarkedBatteryUpgrades(upgrade, (BuildingPrefab)template, built);
+                RegisterMarkedUpgrades(upgrade.name, upgrade.hosts, (BuildingPrefab)template, built,
+                    (name, hosts) => CreateBatteryUpgrade(name, hosts, upgrade.power, upgrade.hours, upgrade.cost, upgrade.upkeep, upgrade.icon));
+            RegisterMarkedUpgrades(MetroHeatRecoveryName, MetroHeatRecoveryHosts, (BuildingPrefab)template, built, CreateMetroHeatRecovery);
             OurStorageNames.UnionWith(built);
             EnergyStorageLocale.Register(built);
             Mod.Log.Info($"Energy storages built on {TemplateName}: {string.Join(", ", built)}");
@@ -211,8 +222,8 @@ namespace SolarpunkMod.Energy
             AddUpgrade(CreateBatteryUpgrade(MoltenSaltName, hosts, MoltenSaltPower, MoltenSaltHours, MoltenSaltCost, MoltenSaltUpkeep, MoltenSaltIcon), hosts, built);
         }
 
-        private void RegisterMarkedBatteryUpgrades((string name, string[] hosts, int power, float hours, uint cost, int upkeep, string icon) upgrade,
-            BuildingPrefab template, List<string> built)
+        private void RegisterMarkedUpgrades(string upgradeName, string[] hostNames, BuildingPrefab template, List<string> built,
+            System.Func<string, List<BuildingPrefab>, BuildingExtensionPrefab> create)
         {
             // A building joins the grid only through its own or its upgrades' power line markers
             // (ElectricityBuildingGraphSystem.FindMarkerNodes): each upgrade brings a low voltage one of the
@@ -222,7 +233,7 @@ namespace SolarpunkMod.Energy
                 .FirstOrDefault(subNet => subNet.m_NetPrefab is PowerLinePrefab && subNet.m_NodeIndex.x == subNet.m_NodeIndex.y && subNet.m_BezierCurve.a.z >= 0f);
             if (lowVoltageMarker == null)
             {
-                Mod.Log.Error($"No {upgrade.name}: no low voltage marker on {TemplateName}");
+                Mod.Log.Error($"No {upgradeName}: no low voltage marker on {TemplateName}");
                 return;
             }
             var cabinets = new List<ObjectPrefab>();
@@ -231,17 +242,17 @@ namespace SolarpunkMod.Energy
                 if (m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(StaticObjectPrefab), propName), out var prop) && prop is ObjectPrefab cabinet)
                     cabinets.Add(cabinet);
                 else
-                    Mod.Log.Warn($"{upgrade.name}: prop {propName} not found, no cabinet in its place");
+                    Mod.Log.Warn($"{upgradeName}: prop {propName} not found, no cabinet in its place");
             }
-            foreach (var hostName in upgrade.hosts)
+            foreach (var hostName in hostNames)
             {
                 if (!m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingPrefab), hostName), out var prefab) || !(prefab is BuildingPrefab host))
                 {
-                    Mod.Log.Warn($"No {upgrade.name} on {hostName}: prefab not found");
+                    Mod.Log.Warn($"No {upgradeName} on {hostName}: prefab not found");
                     continue;
                 }
                 var hosts = new List<BuildingPrefab> { host };
-                var extension = CreateBatteryUpgrade(upgrade.name + hostName, hosts, upgrade.power, upgrade.hours, upgrade.cost, upgrade.upkeep, upgrade.icon);
+                var extension = create(upgradeName + hostName, hosts);
                 var position = new float3(0f, 0f, host.m_LotDepth * 4f - 1f);
                 if (cabinets.Count > 0)
                     extension.AddComponent<ObjectSubObjects>().m_SubObjects = Cabinets(cabinets, host.m_LotDepth * 4f - CabinetSetback);
@@ -274,6 +285,24 @@ namespace SolarpunkMod.Energy
                 };
             }
             return infos;
+        }
+
+        /// <summary>
+        /// Heat recovered from the metro's tunnels (London's Bunhill 2): heat pumps in the station's ventilation
+        /// warm the homes around, which no longer heat with electricity. The game has no heat network, so the
+        /// saved power counts as the station's own production on the grid.
+        /// </summary>
+        private static BuildingExtensionPrefab CreateMetroHeatRecovery(string name, List<BuildingPrefab> hosts)
+        {
+            var extension = PrefabBase.Create<BuildingExtensionPrefab>(name);
+            var upgrade = extension.AddComponent<ServiceUpgrade>();
+            upgrade.m_Buildings = hosts.ToArray();
+            upgrade.m_UpgradeCost = MetroHeatRecoveryCost;
+            upgrade.m_XPReward = 20;
+            extension.AddComponent<ServiceConsumption>().m_Upkeep = MetroHeatRecoveryUpkeep;
+            extension.AddComponent<PowerPlant>().m_ElectricityProduction = MetroHeatRecoveryPower;
+            extension.AddComponent<UIObject>().m_Icon = MetroHeatRecoveryIcon;
+            return extension;
         }
 
         private BuildingExtensionPrefab CreateBatteryUpgrade(string name, List<BuildingPrefab> hosts, int power, float hours, uint cost, int upkeep, string icon)

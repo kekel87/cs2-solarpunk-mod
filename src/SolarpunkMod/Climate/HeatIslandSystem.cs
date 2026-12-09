@@ -90,6 +90,8 @@ namespace SolarpunkMod.Climate
         /// <summary>Green cells in the largest corridor, side by side.</summary>
         public int LargestCorridorCellCount { get; private set; }
 
+        private RiverCoolingSystem m_RiverCoolingSystem;
+        private readonly List<int> m_CooledCells = new List<int>();
         private readonly bool[] m_Visited = new bool[GridSize * GridSize];
         private readonly Stack<int> m_Corridor = new Stack<int>();
 
@@ -111,6 +113,7 @@ namespace SolarpunkMod.Climate
             m_EndFrameBarrier = World.GetOrCreateSystemManaged<EndFrameBarrier>();
             m_BiotopeSystem = World.GetOrCreateSystemManaged<BiotopeFactorPolicySystem>();
             m_HeatPlanSystem = World.GetOrCreateSystemManaged<HeatPlanPolicySystem>();
+            m_RiverCoolingSystem = World.GetOrCreateSystemManaged<RiverCoolingSystem>();
             m_BuildingQuery = GetEntityQuery(ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<Transform>(),
                 ComponentType.ReadOnly<PrefabRef>(), ComponentType.Exclude<Destroyed>(), ComponentType.Exclude<Temp>(), ComponentType.Exclude<Deleted>());
             m_TreeQuery = GetEntityQuery(ComponentType.ReadOnly<Tree>(), ComponentType.ReadOnly<Transform>(),
@@ -166,6 +169,8 @@ namespace SolarpunkMod.Climate
         {
             Array.Clear(m_Built, 0, m_Built.Length);
             Array.Clear(m_Green, 0, m_Green.Length);
+            m_CooledCells.Clear();
+            var coolingPlant = m_RiverCoolingSystem.PrefabEntity;
             using (var buildings = m_BuildingQuery.ToEntityArray(Allocator.Temp))
             using (var transforms = m_BuildingQuery.ToComponentDataArray<Transform>(Allocator.Temp))
             using (var prefabs = m_BuildingQuery.ToComponentDataArray<PrefabRef>(Allocator.Temp))
@@ -175,6 +180,8 @@ namespace SolarpunkMod.Climate
                 {
                     var prefab = prefabs[i].m_Prefab;
                     var cell = CellIndex(transforms[i].m_Position);
+                    if (prefab == coolingPlant && coolingPlant != Entity.Null)
+                        m_CooledCells.Add(cell);
                     if (EntityManager.HasComponent<ParkData>(prefab))
                     {
                         if (EntityManager.TryGetComponent<BuildingData>(prefab, out var park))
@@ -201,8 +208,20 @@ namespace SolarpunkMod.Climate
             }
             for (var cell = 0; cell < m_Heat.Length; cell++)
                 m_Heat[cell] = math.saturate(SealedGroundOfCell(cell) / CellArea / FullHeatBuiltShare);
+            foreach (var cell in m_CooledCells)
+            {
+                var x = cell % GridSize;
+                var z = cell / GridSize;
+                Cool(cell);
+                if (x > 0) Cool(cell - 1);
+                if (x < GridSize - 1) Cool(cell + 1);
+                if (z > 0) Cool(cell - GridSize);
+                if (z < GridSize - 1) Cool(cell + GridSize);
+            }
             MeasureGreenNetwork();
         }
+
+        private void Cool(int cell) => m_Heat[cell] = math.max(0f, m_Heat[cell] - RiverCoolingSystem.HeatReduction);
 
         private bool IsGreenCell(int cell) => m_Built[cell] > 0f && m_Green[cell] >= GreenCellShare * CellArea;
 
