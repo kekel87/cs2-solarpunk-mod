@@ -77,6 +77,9 @@ namespace SolarpunkMod.Hub
                 AddUpgrade(english, french, size.PrefabName + Waste.HubWasteExtensionSystem.DropOffPoints.NameSuffix,
                     ("Drop-off points", $"Sorted waste containers (compost, glass, cardboard) at the hub: households around bring up to {Waste.HubWasteExtensionSystem.DropOffPoints.CapacityPerDay} units of garbage a day, which leave by rail with the hub's own, while the hub has room for it."),
                     ("Points d'apport", $"Des conteneurs de tri (compost, verre, carton) au hub : les ménages alentour y apportent jusqu'à {Waste.HubWasteExtensionSystem.DropOffPoints.CapacityPerDay} unités de déchets par jour, qui partent par le rail avec ceux du hub, tant qu'il a de la place."));
+                AddUpgrade(english, french, size.PrefabName + HubRooftopFarmSystem.NameSuffix,
+                    ("Productive roof", $"A market garden on the hub's roof: up to {HubRooftopFarmSystem.FoodPerDay} units of food a day go straight into the hub's stock, for the shops around. Food the city no longer brings in by truck."),
+                    ("Toit productif", $"Un potager sur le toit du hub : jusqu'à {HubRooftopFarmSystem.FoodPerDay} unités de nourriture par jour vont directement dans le stock du hub, pour les commerces alentour. Autant que la ville ne fait plus venir en camion."));
                 AddUpgrade(english, french, size.BusQuayPrefabName,
                     ("Bus quay", "A bus stop on the pavement in front of the hub: add it to a bus line so people reach the hub and the streets around without a car."),
                     ("Quai bus", "Un arrêt de bus sur le trottoir devant le hub : ajoutez-le à une ligne de bus pour que l'on rejoigne le hub et les rues alentour sans voiture."));

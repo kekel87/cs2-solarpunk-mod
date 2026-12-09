@@ -101,17 +101,8 @@ namespace SolarpunkMod.Waste
         }
 
         /// <summary>One extension for one hub size, offered in the hub's extension panel.</summary>
-        public static BuildingExtensionPrefab Build(BuildingPrefab hub, Extension extension)
-        {
-            var prefab = PrefabBase.Create<BuildingExtensionPrefab>(hub.name + extension.NameSuffix);
-            var upgrade = prefab.AddComponent<Game.Prefabs.ServiceUpgrade>();
-            upgrade.m_Buildings = new[] { hub };
-            upgrade.m_UpgradeCost = extension.Cost;
-            upgrade.m_XPReward = 20;
-            prefab.AddComponent<ServiceConsumption>().m_Upkeep = extension.Upkeep;
-            prefab.AddComponent<UIObject>().m_Icon = extension.Icon;
-            return prefab;
-        }
+        public static BuildingExtensionPrefab Build(BuildingPrefab hub, Extension extension) =>
+            HubExtensionPrefab.Build(hub, extension.NameSuffix, extension.Cost, extension.Upkeep, extension.Icon);
 
         protected override void OnGameLoaded(Context serializationContext)
         {
