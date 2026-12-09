@@ -25,8 +25,8 @@ namespace SolarpunkMod.Climate
     /// by its roof area (its footprint, not its lot, which counts gardens), each tree and each park
     /// cools it. On hot days, residents of a hot cell may get
     /// heatstroke: the game's own sickness (AddHealthProblem event), so ambulances and hospitals take
-    /// it from there. Old people are three times as exposed. The Biotope factor policy cools its
-    /// districts' homes, the Heatwave plan halves its residents' heatstrokes.
+    /// it from there. Old people are three times as exposed. Under the Biotope factor policy, part of
+    /// each roof is green and counts as such in the grid; the Heatwave plan halves its residents' heatstrokes.
     /// The grid is recomputed every pass and never saved: removing the mod leaves nothing behind but
     /// the sick citizens the game itself heals.
     /// </summary>
@@ -133,8 +133,10 @@ namespace SolarpunkMod.Climate
         {
             Array.Clear(m_Built, 0, m_Built.Length);
             Array.Clear(m_Green, 0, m_Green.Length);
+            using (var buildings = m_BuildingQuery.ToEntityArray(Allocator.Temp))
             using (var transforms = m_BuildingQuery.ToComponentDataArray<Transform>(Allocator.Temp))
             using (var prefabs = m_BuildingQuery.ToComponentDataArray<PrefabRef>(Allocator.Temp))
+            using (var biotopeDistricts = m_BiotopeSystem.GetActiveDistricts(Allocator.Temp))
             {
                 for (var i = 0; i < transforms.Length; i++)
                 {
@@ -147,7 +149,11 @@ namespace SolarpunkMod.Climate
                     }
                     else if (EntityManager.TryGetComponent<ObjectGeometryData>(prefab, out var geometry))
                     {
-                        m_Built[cell] += geometry.m_Size.x * geometry.m_Size.z;
+                        var roof = geometry.m_Size.x * geometry.m_Size.z;
+                        m_Built[cell] += roof;
+                        if (biotopeDistricts.Count > 0 && EntityManager.TryGetComponent<CurrentDistrict>(buildings[i], out var district)
+                            && biotopeDistricts.Contains(district.m_District))
+                            m_Green[cell] += roof * BiotopeFactorPolicySystem.GreenRoofShare;
                     }
                 }
             }
@@ -171,7 +177,6 @@ namespace SolarpunkMod.Climate
             var residents = 0;
             var hotResidents = 0;
             using var households = m_HouseholdQuery.ToEntityArray(Allocator.Temp);
-            using var biotopeDistricts = m_BiotopeSystem.GetActiveDistricts(Allocator.Temp);
             using var heatPlanDistricts = m_HeatPlanSystem.GetActiveDistricts(Allocator.Temp);
             foreach (var household in households)
             {
@@ -179,7 +184,7 @@ namespace SolarpunkMod.Climate
                 if (!EntityManager.TryGetComponent<Transform>(home, out var transform))
                     continue;
                 var district = EntityManager.TryGetComponent<CurrentDistrict>(home, out var current) ? current.m_District : Entity.Null;
-                var heat = HeatAt(transform.m_Position) * (biotopeDistricts.Contains(district) ? BiotopeFactorPolicySystem.HeatFactor : 1f);
+                var heat = HeatAt(transform.m_Position);
                 var districtExposure = exposure * (heatPlanDistricts.Contains(district) ? HeatPlanPolicySystem.HeatstrokeFactor : 1f);
                 var members = EntityManager.GetBuffer<HouseholdCitizen>(household, true);
                 residents += members.Length;

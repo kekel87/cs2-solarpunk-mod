@@ -9,7 +9,7 @@ namespace SolarpunkMod.Climate
     /// share of green and permeable ground, green roofs and facades. The district stays cooler, so its
     /// buildings need less power for cooling, and its residents live better. Both through the game's
     /// own district modifiers: EnergyConsumptionAwareness (AdjustElectricityConsumptionSystem) and
-    /// Wellbeing (CitizenHappinessSystem). HeatIslandSystem also cools its heat islands.
+    /// Wellbeing (CitizenHappinessSystem). HeatIslandSystem counts part of each roof as green.
     /// </summary>
     public partial class BiotopeFactorPolicySystem : DistrictPolicySystemBase
     {
@@ -19,8 +19,10 @@ namespace SolarpunkMod.Climate
         // runs around 50, so +5 is felt without beating a park next door.
         public const float ElectricityConsumptionChange = -0.10f;
         public const float WellbeingBonus = 5f;
-        // Green roofs and permeable ground take a third off the district's heat.
-        public const float HeatFactor = 0.7f;
+        // Share of each roof that is green (roofs, facades, permeable yard): counted as green in the heat
+        // grid, so the district cools by what it actually builds. With green worth 1.5 times a roof, a
+        // block of nothing but buildings loses three quarters of its net heat.
+        public const float GreenRoofShare = 0.5f;
 
         protected override string Name => PolicyName;
         protected override PolicyCategory Category => PolicyCategory.Services;
