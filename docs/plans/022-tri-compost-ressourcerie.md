@@ -53,3 +53,8 @@ Une seule ressource `Garbage` dans le jeu : le compost et la ressourcerie demand
   le buffer `Resources` (Garbage) du hub, dans la limite de `GarbageFacilityData.m_GarbageCapacity`, et partent
   avec ceux du hub. Vérifié en jeu (point d'arrêt sur `StockGoods`) : 374 unités prises en un passage, stock du hub
   155 730 → 156 104.
+- 09/12 : retrait du mod, premier essai. Sauvegarde « Solarpunk retrait 026 » écrite par `GameManager.Save` (eval) avec :
+  sans voiture, tri et coefficient de biotope actifs, une extension composteur, un quai fret, l'embranchement
+  déchets. Sans le mod (dossier `Mods/SolarpunkMod` déplacé puis remis) : la partie se charge, **0 erreur** au
+  journal ; la simulation n'a pas tourné, une fenêtre « Politique de confidentialité » Paradox attendait un clic
+  (consentement, laissé à Michaël). Avec le mod, rechargée : 1 district sans voiture, composteur et quai présents.

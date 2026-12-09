@@ -41,3 +41,8 @@ rues au chargement suivant. À l'activation ou la désactivation, les voies du d
   stocke pas (ou hors rayon) reste au jeu. `HubSaleSystem.ShouldWait` reçoit `carFree` (district du bâtiment via
   `CurrentDistrict`). Vérifié en jeu : politique activée sur le district du hub 85835, un acheteur du district
   arrive dans `ShouldWait` avec `carFree = true` (bien non stocké : laissé au jeu).
+- 09/12 : retrait du mod, premier essai. Sauvegarde « Solarpunk retrait 026 » écrite par `GameManager.Save` (eval) avec :
+  sans voiture, tri et coefficient de biotope actifs, une extension composteur, un quai fret, l'embranchement
+  déchets. Sans le mod (dossier `Mods/SolarpunkMod` déplacé puis remis) : la partie se charge, **0 erreur** au
+  journal ; la simulation n'a pas tourné, une fenêtre « Politique de confidentialité » Paradox attendait un clic
+  (consentement, laissé à Michaël). Avec le mod, rechargée : 1 district sans voiture, composteur et quai présents.
