@@ -16,7 +16,8 @@ namespace SolarpunkMod.Rail
     /// A terminal reaches its stops from cargo loading markers (a cargo spawn location for cars), which
     /// the game links to the stops of the same building (RoadConnectionSystem.cs:1055-1135): the quay
     /// takes one too, so a transfer can go by rail alone.
-    /// Shared by the Local Hub's freight quay and the waste rail siding.
+    /// Shared by the Local Hub's freight quay, its cargo tram quay (another track and stop) and the
+    /// waste rail siding.
     /// </summary>
     internal static class RailQuayBuilder
     {
@@ -32,9 +33,11 @@ namespace SolarpunkMod.Rail
         /// The quay, or null when the template has no train track or stop. The track runs along x at
         /// <paramref name="trackZ"/>, from -<paramref name="trackHalfLength"/> to +<paramref name="trackHalfLength"/>,
         /// <paramref name="trackDepth"/> metres under the ground (a tunnel, as under the game's underground stations).
+        /// <paramref name="track"/> and <paramref name="cargoStop"/> replace the terminal's train track and stop.
         /// </summary>
         public static BuildingExtensionPrefab Build(PrefabBase terminal, PrefabBase terminalTracks, string name, BuildingPrefab[] hosts,
-            uint cost, int upkeep, float trackZ, float trackHalfLength, string icon, float trackDepth = 0f, ObjectPrefab passengerStop = null)
+            uint cost, int upkeep, float trackZ, float trackHalfLength, string icon, float trackDepth = 0f, ObjectPrefab passengerStop = null,
+            NetPrefab track = null, ObjectPrefab cargoStop = null)
         {
             var templateTrack = terminalTracks.GetComponent<ObjectSubNets>().m_SubNets
                 .FirstOrDefault(subNet => subNet.m_NetPrefab is TrackPrefab track && track.m_TrackType == Game.Net.TrackTypes.Train);
@@ -73,19 +76,20 @@ namespace SolarpunkMod.Rail
             {
                 new ObjectSubNetInfo
                 {
-                    m_NetPrefab = templateTrack.m_NetPrefab,
-                    m_Upgrades = templateTrack.m_Upgrades,
+                    m_NetPrefab = track ?? templateTrack.m_NetPrefab,
+                    m_Upgrades = track == null ? templateTrack.m_Upgrades : default,
                     m_BezierCurve = new Bezier4x3(start, math.lerp(start, end, 1f / 3f), math.lerp(start, end, 2f / 3f), end),
                     m_ParentMesh = new int2(parentMesh),
                 },
             };
 
             // The stop keeps its offset from the template's track. A passenger quay takes no cargo marker.
+            var stop = passengerStop ?? cargoStop ?? templateStop.m_Object;
             var subObjects = new List<ObjectSubObjectInfo>
             {
                 new ObjectSubObjectInfo
                 {
-                    m_Object = passengerStop ?? templateStop.m_Object,
+                    m_Object = stop,
                     m_Position = new float3(0f, templateStop.m_Position.y - trackDepth, trackZ + templateStop.m_Position.z - templateTrack.m_BezierCurve.a.z),
                     m_Rotation = templateStop.m_Rotation,
                     m_ParentMesh = parentMesh,
@@ -106,7 +110,7 @@ namespace SolarpunkMod.Rail
 
             quay.AddComponent<UIObject>().m_Icon = icon;
             QuayNames.Add(name);
-            Mod.Log.Info($"{name} built, track {templateTrack.m_NetPrefab.name} at z={trackZ} y={-trackDepth}, stop {(passengerStop ?? templateStop.m_Object).name}");
+            Mod.Log.Info($"{name} built, track {(track ?? templateTrack.m_NetPrefab).name} at z={trackZ} y={-trackDepth}, stop {stop.name}");
             return quay;
         }
 

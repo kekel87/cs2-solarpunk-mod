@@ -83,12 +83,22 @@ namespace SolarpunkMod.Hub
                 AddUpgrade(english, french, size.BusQuayPrefabName,
                     ("Bus quay", "A bus stop on the pavement in front of the hub: add it to a bus line so people reach the hub and the streets around without a car."),
                     ("Quai bus", "Un arrêt de bus sur le trottoir devant le hub : ajoutez-le à une ligne de bus pour que l'on rejoigne le hub et les rues alentour sans voiture."));
+                AddUpgrade(english, french, size.PrefabName + LocalHubBuildingSystem.CargoTramQuaySuffix,
+                    ("Cargo tram quay", "A double tram track behind the hub with a cargo tram stop and a loading bay: connect the track to the tram network, add the stop to a cargo tram line, and freight trams carry goods between the hub and the other hubs of the line, without a truck."),
+                    ("Quai tram fret", "Une double voie de tram derrière le hub, avec un arrêt de tram de fret et un quai de chargement : raccordez la voie au réseau de tram, ajoutez l'arrêt à une ligne de tram de fret, et des trams de marchandises font circuler les biens entre ce hub et les autres hubs de la ligne, sans camion."));
                 if (size.RoadAccessPrefabName != null)
                     AddUpgrade(english, french, size.RoadAccessPrefabName,
                         ("Underground delivery access", "A road in a tunnel 10 m under the hub with a loading bay: connect it with a tunnel road and the trucks delivering the hub drive underground instead of stopping in the street."),
                         ("Accès livraison souterrain", "Une route en tunnel à 10 m sous le hub avec un quai de chargement : raccordez-la par une route en tunnel et les camions qui livrent le hub passent sous terre au lieu de s'arrêter dans la rue."));
             }
 
+            Add(english, french, Rail.CargoTramSystem.LineName,
+                ("Cargo tram line", "A freight line on tram tracks: draw it between the cargo tram quays of Local Hubs. The tram depot sends electric freight trams that load and unload in the hubs' stock."),
+                ("Ligne de tram de fret", "Une ligne de marchandises sur rails de tram : tracez-la entre les quais tram fret des Local Hubs. Le dépôt de tram envoie des trams de fret électriques qui chargent et déchargent dans le stock des hubs."));
+            english[$"Assets.NAME[{Rail.CargoTramSystem.EngineName}]"] = "Freight tram";
+            french[$"Assets.NAME[{Rail.CargoTramSystem.EngineName}]"] = "Tram de fret";
+            english[$"Assets.NAME[{Rail.CargoTramSystem.WagonName}]"] = "Freight tram wagon";
+            french[$"Assets.NAME[{Rail.CargoTramSystem.WagonName}]"] = "Wagon de tram de fret";
             Add(english, french, HubRooftopFarmSystem.VerticalFarmName,
                 ("Vertical farm", $"Five storeys of growing racks under grow lights, a greenhouse on the roof and a farm shop on the street: up to {HubRooftopFarmSystem.VerticalFarmFoodPerDay} units of food a day go by cargo bike to the nearest Local Hub within {HubRooftopFarmSystem.VerticalFarmReach / 1000f:0.#} km, for the shops around. Build it near a hub."),
                 ("Ferme verticale", $"Cinq étages de cultures sous lampes, une serre sur le toit et une boutique sur la rue : jusqu'à {HubRooftopFarmSystem.VerticalFarmFoodPerDay} unités de nourriture par jour partent en vélo-cargo vers le Local Hub le plus proche à moins de {HubRooftopFarmSystem.VerticalFarmReach / 1000f:0.#} km, pour les commerces alentour. À construire près d'un hub."));

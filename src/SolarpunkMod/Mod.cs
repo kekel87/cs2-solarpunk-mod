@@ -103,6 +103,7 @@ namespace SolarpunkMod
             // No phase: it only registers the sidings and their names on game preload.
             updateSystem.World.GetOrCreateSystemManaged<RailSidingSystem>();
             updateSystem.World.GetOrCreateSystemManaged<GarbageWagonSystem>();
+            updateSystem.World.GetOrCreateSystemManaged<CargoTramSystem>();
             updateSystem.World.GetOrCreateSystemManaged<NoGarbageByRoadSystem>();
 
             // No phase: it only registers the policy prefab on game preload.

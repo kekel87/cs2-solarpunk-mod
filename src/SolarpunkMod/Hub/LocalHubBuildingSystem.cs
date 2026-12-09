@@ -34,6 +34,15 @@ namespace SolarpunkMod.Hub
         private const string BusQuayIcon = "Media/Game/Icons/BusStop.svg";
         private const uint BusQuayCost = 5000;
         private const int BusQuayUpkeep = 300;
+        public const string CargoTramQuaySuffix = "CargoTramQuay";
+        private const string CargoTramQuayIcon = "Media/Game/Icons/TramLine.svg";
+        // Balancing (Claude, 09/12/2026, to review): a stop and a loading bay, less than the rail quay.
+        private const uint CargoTramQuayCost = 15000;
+        private const int CargoTramQuayUpkeep = 1500;
+        private const string CargoTramTrackName = "Double Tram Track";
+        // Metres from the back of the lot to the track, and beyond each side of the lot, to connect it.
+        private const float CargoTramTrackBehindLot = 6f;
+        private const float CargoTramTrackOverhang = 8f;
         // Balancing (game-designer, 08/12/2026): a short tunnel and a loading bay, 80 % of a surface quay.
         private const uint RoadAccessCost = 20000;
         private const int RoadAccessUpkeep = 1500;
@@ -219,6 +228,7 @@ namespace SolarpunkMod.Hub
                     size.LotDepth, BusQuayIcon));
             else
                 Mod.Log.Warn($"No {size.BusQuayPrefabName}: missing {BusQuayBuilder.StopName}");
+            BuildCargoTramQuay(size, hub, terminal, terminalTracks);
             foreach (var extension in Waste.HubWasteExtensionSystem.Extensions)
                 Register(Waste.HubWasteExtensionSystem.Build(hub, extension));
             Register(HubExtensionBuilder.Build(hub, HubRooftopFarmSystem.NameSuffix, HubRooftopFarmSystem.Cost,
@@ -245,6 +255,27 @@ namespace SolarpunkMod.Hub
             }
             Register(UndergroundRoadAccessBuilder.Build((NetPrefab)road, loadingMarker, size.RoadAccessPrefabName, new[] { hub }, RoadAccessCost, RoadAccessUpkeep,
                 size.RoadZ, size.TrackHalfLength, size.RoadDepth, RoadAccessIcon));
+        }
+
+        /// <summary>
+        /// The cargo tram quay (plan 028): a double tram track just behind the lot with our cargo tram
+        /// stop, built like the rail quay. A stop of a building only takes lanes from its own tracks (it
+        /// is not attached to the street: Game.Routes.ValidationHelpers.ValidateStop), so the quay brings
+        /// its track, which the player connects to the tram network.
+        /// </summary>
+        private void BuildCargoTramQuay(HubSize size, BuildingPrefab hub, PrefabBase terminal, PrefabBase terminalTracks)
+        {
+            var cargoTram = World.GetOrCreateSystemManaged<CargoTramSystem>();
+            cargoTram.EnsureRegistered();
+            var name = size.PrefabName + CargoTramQuaySuffix;
+            if (cargoTram.Stop == null || !m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(TrackPrefab), CargoTramTrackName), out var track))
+            {
+                Mod.Log.Warn($"No {name}: no cargo tram stop or {CargoTramTrackName}");
+                return;
+            }
+            Register(RailQuayBuilder.Build(terminal, terminalTracks, name, new[] { hub }, CargoTramQuayCost, CargoTramQuayUpkeep,
+                -size.LotDepth * 4f - CargoTramTrackBehindLot, size.LotWidth * 4f + CargoTramTrackOverhang, CargoTramQuayIcon,
+                track: (NetPrefab)track, cargoStop: cargoTram.Stop));
         }
 
         /// <summary>Our tab in the Transportation menu, next to the cargo terminal's.</summary>
