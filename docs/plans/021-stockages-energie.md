@@ -86,3 +86,11 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
   trois rangées de barres (production, consommation sur la même échelle, charge des stockages en %).
   Vérifié en jeu : 3 relevés en ~24 000 ticks, dernier : production 1 553 100, consommation 235 393, charge
   500 000 / 500 000. Rendu de la section pas vu (ouvrir le panneau demande un clic).
+- 09/12 : **raccordement vérifié**. Batterie sodium posée avec le vrai outil (souris virtuelle) au bord de la rue des
+  Saules : `Building.m_RoadEdge` non nul, `ElectricityBuildingConnection` présent, modèle « parc de batteries »
+  visible, efficacité 101 %. Après ~40 s à vitesse 8 : stock 68 000 000 → 116 661 438, flux +338 913 (charge sur le
+  surplus). Le drapeau `Game.Tools.Hidden` présent sur le bâtiment ne le cache pas (vu à l'écran).
+- 09/12 : **icônes du menu**. Les 7 clones n'avaient pas d'icône (`UIObject.m_Icon` vide → vignette vivante du jeu,
+  image vide ; les vignettes vanilla venaient ici du mod Asset Icon Library). Chaque stockage reçoit une icône SVG du
+  jeu (rotor, éclair, niveau de bâtiment, chauffage, barrage, air, électricité avancée). Vu dans le menu.
+

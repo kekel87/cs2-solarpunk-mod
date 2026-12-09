@@ -26,17 +26,18 @@ namespace SolarpunkMod.Energy
 
         /// <summary>
         /// Prefab name (a save identifier: never rename), power, hours at full power, cost, monthly
-        /// upkeep, and whether it takes our battery yard model.
+        /// upkeep, whether it takes our battery yard model, and its menu icon (a clone has none: the
+        /// game would try a live thumbnail of the model and show an empty picture).
         /// </summary>
-        public static readonly (string name, int power, float hours, uint cost, int upkeep, bool batteryYard)[] Storages =
+        public static readonly (string name, int power, float hours, uint cost, int upkeep, bool batteryYard, string icon)[] Storages =
         {
-            ("SolarpunkFlywheelStorage", 2000000, 0.25f, 45000, 3000, true),
-            ("SolarpunkSodiumBattery", 2000000, 4f, 200000, 20000, true),
-            ("SolarpunkGravityTower", 1500000, 6f, 360000, 25000, false),
-            ("SolarpunkSandBattery", 500000, 24f, 120000, 8000, true),
-            ("SolarpunkPumpedHydro", 2500000, 10f, 560000, 38000, false),
-            ("SolarpunkCompressedAir", 2000000, 12f, 400000, 27000, false),
-            ("SolarpunkGreenHydrogen", 500000, 48f, 270000, 20000, false),
+            ("SolarpunkFlywheelStorage", 2000000, 0.25f, 45000, 3000, true, "Media/Game/Icons/AdvancedRotorSystem.svg"),
+            ("SolarpunkSodiumBattery", 2000000, 4f, 200000, 20000, true, "Media/Game/Icons/Electricity.svg"),
+            ("SolarpunkGravityTower", 1500000, 6f, 360000, 25000, false, "Media/Game/Icons/BuildingLevel.svg"),
+            ("SolarpunkSandBattery", 500000, 24f, 120000, 8000, true, "Media/Game/Icons/Heating.svg"),
+            ("SolarpunkPumpedHydro", 2500000, 10f, 560000, 38000, false, "Media/Game/Icons/Dam.svg"),
+            ("SolarpunkCompressedAir", 2000000, 12f, 400000, 27000, false, "Media/Game/Icons/AdvancedAirRecycling.svg"),
+            ("SolarpunkGreenHydrogen", 500000, 48f, 270000, 20000, false, "Media/Game/Icons/AdvancedElectricity.svg"),
         };
 
         /// <summary>
@@ -101,6 +102,7 @@ namespace SolarpunkMod.Energy
                 battery.m_Capacity = Capacity(storage.name, storage.power, storage.hours);
                 prefab.GetComponent<PlaceableObject>().m_ConstructionCost = storage.cost;
                 prefab.GetComponent<ServiceConsumption>().m_Upkeep = storage.upkeep;
+                prefab.GetComponent<UIObject>().m_Icon = storage.icon;
                 if (m_PrefabSystem.AddPrefab(prefab))
                     built.Add(storage.name);
                 else
