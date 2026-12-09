@@ -145,6 +145,13 @@ vie, garde le verrou et bloque les builds suivants (débloquer : `dotnet build-s
 - **Résolution** : en mode Claude la fenêtre démarre en 640×350 ; `Screen.SetResolution(1600, 900, Windowed)` met
   quelques images à s'appliquer (relire `Screen.width` avant de viser) [V 08/12].
 - **Ranger l'outil** : `ToolSystem.activeTool = world.GetExistingSystemManaged<Game.Tools.DefaultToolSystem>()`.
+- **Changer d'outil peut figer le jeu** [V 09/12, 2 fois sur ~10] : `ActivatePrefabTool` ou `activeTool = …` lancé
+  par `eval` reste bloqué dans `cohtmlNative.EndEvent` (rafraîchissement de la liaison `tool.activeTool` par
+  `ToolUISystem.OnToolChanged`). L'eval ne répond plus, la session tombe, le jeu est à tuer (`stop`) et relancer.
+  Rien ne débloque : réduire le nombre de changements d'outil par séance. Le clavier virtuel ne passe pas par `eval`
+  (`KeyboardState` a un tampon fixe), donc pas d'Échap ; le clic droit ne range pas l'outil.
+- **Requête sans les aperçus** : le paramètre `none` d'`ecs_query` n'exclut pas `Temp` ; ajouter `Game.Tools.Temp`
+  dans `select` et ignorer la ligne où il est présent [V 09/12].
 - **Ville de test** : `MapTilePurchaseSystem.UnlockMapTiles()` débloque toutes les tuiles, mais leur entretien vide
   la caisse. Il faut aussi `CityConfigurationSystem.unlockMapTiles = true` et `unlimitedMoney = true`.
   `unlockAll = true` plus `UnlockAllSystem.Enabled = true` débloque les menus.

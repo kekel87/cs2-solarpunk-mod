@@ -40,7 +40,7 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
 - [x] 2. Sels fondus, amélioration des centrales solaires (`ServiceUpgrade` + `Battery`, combinés par le jeu)
 - [~] 3. Modèles propres (aujourd'hui : le modèle vanilla de la batterie de secours pour les 7)
 - [~] 4. Coups durs désactivables dans les options : panne aléatoire de centrale, sécheresse des barrages, nuit sans vent
-- [ ] 5. Batteries des bus et trams au dépôt (9e stockage)
+- [x] 5. Batteries des bus et trams au dépôt (9e stockage)
 - [x] 6. Panneau production / consommation / stockage sur 24 h
 - [ ] 7. Retrait du mod : un stockage posé devient un objet manquant
 
@@ -93,4 +93,12 @@ Logique : courte durée = forte puissance pas chère ; longue durée = cher, sau
 - 09/12 : **icônes du menu**. Les 7 clones n'avaient pas d'icône (`UIObject.m_Icon` vide → vignette vivante du jeu,
   image vide ; les vignettes vanilla venaient ici du mod Asset Icon Library). Chaque stockage reçoit une icône SVG du
   jeu (rotor, éclair, niveau de bâtiment, chauffage, barrage, air, électricité avancée). Vu dans le menu.
+- 09/12 : **étape 5**. `SolarpunkDepotBatteries` (« Batteries de seconde vie »), amélioration de `BusDepot01` et
+  `TramDepot01` : 1 MW, 4 h, 70 000, entretien 4 000, icône éclair (celle des bus électriques est déjà prise par
+  l'amélioration vanilla du même dépôt). Le jeu donne la batterie à l'hôte (`Battery.GetUpgradeComponents`), mais un
+  bâtiment ne rejoint le réseau que par des **marqueurs de ligne électrique**, les siens ou ceux de ses améliorations
+  (`ElectricityBuildingGraphSystem.FindMarkerNodes`). Un dépôt n'en a pas : sans marqueur, la batterie ne faisait
+  qu'alimenter le dépôt (îlot, flux −2 267). L'amélioration porte donc un marqueur basse tension de la batterie de
+  secours, 1 m à l'intérieur de l'avant du terrain de chaque hôte (côté rue). Vérifié en jeu : dépôt posé et amélioré
+  avec les vrais outils, raccordé, flux +337 251, stock 34 M → 97,7 M en 60 s à vitesse 8.
 

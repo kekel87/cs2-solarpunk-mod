@@ -59,6 +59,20 @@ namespace SolarpunkMod.Energy
         private const int MoltenSaltUpkeep = 6000;
         private const string MoltenSaltIcon = "Media/Game/Icons/Electricity.svg";
 
+        /// <summary>
+        /// Second-life batteries, an upgrade of the bus and tram depots: the packs of the electric fleet,
+        /// worn for driving, still hold most of their charge. The game gives the host a battery of its own
+        /// (Battery.GetUpgradeComponents), and any building with one joins the grid (ElectricityBuildingGraphSystem).
+        /// </summary>
+        public const string DepotBatteriesName = "SolarpunkDepotBatteries";
+        private static readonly string[] DepotBatteriesHosts = { "BusDepot01", "TramDepot01" };
+        private const int DepotBatteriesPower = 1000000;
+        private const float DepotBatteriesHours = 4f;
+        private const uint DepotBatteriesCost = 70000;
+        private const int DepotBatteriesUpkeep = 4000;
+        // Not ElectricBuses.svg: the vanilla electric buses upgrade of the same depot has it.
+        private const string DepotBatteriesIcon = "Media/Game/Icons/Electricity.svg";
+
         private PrefabSystem m_PrefabSystem;
         private EntityQuery m_SolarStationQuery;
         private bool m_Registered;
@@ -109,6 +123,7 @@ namespace SolarpunkMod.Energy
                     Mod.Log.Error($"Could not register the {storage.name} prefab");
             }
             RegisterMoltenSalt();
+            RegisterDepotBatteries((BuildingPrefab)template);
             EnergyStorageLocale.Register();
             Mod.Log.Info($"Energy storages built on {TemplateName}: {string.Join(", ", built)}");
         }
@@ -167,20 +182,66 @@ namespace SolarpunkMod.Energy
                 Mod.Log.Warn($"No {MoltenSaltName}: no solar power station found");
                 return;
             }
-            var tank = PrefabBase.Create<BuildingExtensionPrefab>(MoltenSaltName);
-            var upgrade = tank.AddComponent<ServiceUpgrade>();
+            AddUpgrade(CreateBatteryUpgrade(MoltenSaltName, hosts, MoltenSaltPower, MoltenSaltHours, MoltenSaltCost, MoltenSaltUpkeep, MoltenSaltIcon), hosts);
+        }
+
+        private void RegisterDepotBatteries(BuildingPrefab template)
+        {
+            var hosts = new List<BuildingPrefab>();
+            foreach (var name in DepotBatteriesHosts)
+            {
+                if (m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingPrefab), name), out var prefab) && prefab is BuildingPrefab host)
+                    hosts.Add(host);
+            }
+            if (hosts.Count == 0)
+            {
+                Mod.Log.Warn($"No {DepotBatteriesName}: no bus or tram depot found");
+                return;
+            }
+            var extension = CreateBatteryUpgrade(DepotBatteriesName, hosts, DepotBatteriesPower, DepotBatteriesHours, DepotBatteriesCost, DepotBatteriesUpkeep, DepotBatteriesIcon);
+            // A depot has no power line marker, and a building joins the grid only through its own or its
+            // upgrades' markers (ElectricityBuildingGraphSystem.FindMarkerNodes): the rack brings a low
+            // voltage one of the vanilla battery station, a metre inside the front of each host's lot, by
+            // the street, as on our battery yard. On the other host's lot, a marker off the street stays unused.
+            var lowVoltageMarker = template.GetComponent<ObjectSubNets>().m_SubNets
+                .First(subNet => subNet.m_NetPrefab is PowerLinePrefab && subNet.m_NodeIndex.x == subNet.m_NodeIndex.y && subNet.m_BezierCurve.a.z >= 0f);
+            var markers = hosts.Select(host => host.m_LotDepth).Distinct().Select((lotDepth, index) =>
+            {
+                var position = new float3(0f, 0f, lotDepth * 4f - 1f);
+                return new ObjectSubNetInfo
+                {
+                    m_NetPrefab = lowVoltageMarker.m_NetPrefab,
+                    m_BezierCurve = new Bezier4x3(position, position, position, position),
+                    m_NodeIndex = new int2(index, index),
+                    m_ParentMesh = lowVoltageMarker.m_ParentMesh,
+                    m_Upgrades = lowVoltageMarker.m_Upgrades,
+                };
+            }).ToArray();
+            extension.AddComponent<ObjectSubNets>().m_SubNets = markers;
+            AddUpgrade(extension, hosts);
+        }
+
+        private BuildingExtensionPrefab CreateBatteryUpgrade(string name, List<BuildingPrefab> hosts, int power, float hours, uint cost, int upkeep, string icon)
+        {
+            var extension = PrefabBase.Create<BuildingExtensionPrefab>(name);
+            var upgrade = extension.AddComponent<ServiceUpgrade>();
             upgrade.m_Buildings = hosts.ToArray();
-            upgrade.m_UpgradeCost = MoltenSaltCost;
+            upgrade.m_UpgradeCost = cost;
             upgrade.m_XPReward = 20;
-            tank.AddComponent<ServiceConsumption>().m_Upkeep = MoltenSaltUpkeep;
-            var battery = tank.AddComponent<Battery>();
-            battery.m_PowerOutput = MoltenSaltPower;
-            battery.m_Capacity = Capacity(MoltenSaltName, MoltenSaltPower, MoltenSaltHours);
-            tank.AddComponent<UIObject>().m_Icon = MoltenSaltIcon;
-            if (m_PrefabSystem.AddPrefab(tank))
-                Mod.Log.Info($"{MoltenSaltName} offered on {string.Join(", ", hosts.ConvertAll(host => host.name))}");
+            extension.AddComponent<ServiceConsumption>().m_Upkeep = upkeep;
+            var battery = extension.AddComponent<Battery>();
+            battery.m_PowerOutput = power;
+            battery.m_Capacity = Capacity(name, power, hours);
+            extension.AddComponent<UIObject>().m_Icon = icon;
+            return extension;
+        }
+
+        private void AddUpgrade(BuildingExtensionPrefab extension, List<BuildingPrefab> hosts)
+        {
+            if (m_PrefabSystem.AddPrefab(extension))
+                Mod.Log.Info($"{extension.name} offered on {string.Join(", ", hosts.ConvertAll(host => host.name))}");
             else
-                Mod.Log.Error($"Could not register the {MoltenSaltName} upgrade");
+                Mod.Log.Error($"Could not register the {extension.name} upgrade");
         }
     }
 }
