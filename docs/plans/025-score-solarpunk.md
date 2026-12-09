@@ -24,7 +24,7 @@ parts, chacune à 1 au mieux.
 
 - [x] 1. Score à 4 parts dans le panneau de ville, textes FR/EN
 - [ ] 2. Parts suivantes quand leurs modules existeront : déchets par rail, chaleur, verdure
-- [ ] 3. Scénario « transformer une ville » (objectifs de score par palier)
+- [~] 3. Scénario « transformer une ville » (objectifs de score par palier)
 
 ## Suivi
 
@@ -33,3 +33,8 @@ parts, chacune à 1 au mieux.
 - 09/12 : **pondération (revue game-designer)** 30/30/25/15 (sans voiture, petites livraisons, renouvelable,
   stockage) au lieu de la moyenne ; part des livraisons lissée sur les mêmes 10 échantillons que la part modale (elle
   clignotait). Vérifié : 0,683 = 0,30 + 0,30 + 0,15 × 0,553. À calibrer sur une sauvegarde vanilla.
+- 09/12 : étape 3, premier pas. Sous le score, le nom du palier atteint : ville carbonée (< 25 %), en transition
+  (dès 25 %), ville verte (dès 50 %), ville solarpunk (dès 75 %). Infobulle corrigée (elle disait « moyenne »,
+  c'est une pondération 30/30/25/15). Textes FR/EN vérifiés dans le dictionnaire actif ; rendu pas vu. Reste à
+  décider avec Michaël : un vrai scénario (sauvegarde de départ, objectifs, récompense) ou seulement les paliers.
+

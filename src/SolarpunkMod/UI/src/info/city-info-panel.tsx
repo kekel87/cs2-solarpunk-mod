@@ -19,6 +19,21 @@ const CountRow = ({ labelKey, binding }: RowProps) => {
   return <PanelSectionRow left={infoText(labelKey)} right={<LocalizedNumber value={useValue(binding)} unit={Unit.Integer} />} />;
 };
 
+/** Score tiers, lowest first: the name of the step the city has reached (plan 025, step 3). */
+const ScoreTiers = [
+  { from: 0, key: "SCORE_TIER_CARBON" },
+  { from: 0.25, key: "SCORE_TIER_TRANSITION" },
+  { from: 0.5, key: "SCORE_TIER_GREEN" },
+  { from: 0.75, key: "SCORE_TIER_SOLARPUNK" },
+];
+
+const ScoreTierRow = () => {
+  const infoText = useInfoText();
+  const score = useValue(bindings.solarpunkScore);
+  const tier = ScoreTiers.filter((candidate) => score >= candidate.from).pop() ?? ScoreTiers[0];
+  return <PanelSectionRow subRow left={infoText(tier.key)} />;
+};
+
 export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
   const infoText = useInfoText();
 
@@ -26,6 +41,7 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
     <Panel className={styles.panel} header={infoText("TITLE")} onClose={onClose}>
       <PanelSection tooltip={infoText("SCORE_TOOLTIP")}>
         <ShareRow labelKey="SCORE" binding={bindings.solarpunkScore} />
+        <ScoreTierRow />
       </PanelSection>
       <PanelSection tooltip={infoText("TRIPS_TOOLTIP")}>
         <PanelSectionRow uppercase left={infoText("TRIPS")} />
