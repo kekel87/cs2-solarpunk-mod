@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Colossal.Entities;
 using Colossal.UI.Binding;
 using Game;
 using Game.Buildings;
@@ -67,18 +68,30 @@ namespace SolarpunkMod.Info
         private ValueBinding<float> m_RenewableElectricityShareBinding;
         private ValueBinding<int> m_HubCountBinding;
         private ValueBinding<int> m_HubTruckTripsAvoidedBinding;
+        private ValueBinding<float> m_Co2AvoidedBinding;
+        // A delivery truck round trip in town, about 8 km at 0.9 kg of CO2 a km (Claude, 09/12/2026, to review).
+        public const float TruckTripCo2Kilograms = 7f;
         private ValueBinding<int> m_HubShopsWaitedBinding;
         private ValueBinding<int> m_ShortHubCountBinding;
         private RawValueBinding m_EnergyHistoryBinding;
         private RawValueBinding m_HardTimesBinding;
         private RawValueBinding m_ScorePartsBinding;
         private RawValueBinding m_ScenarioBinding;
+        private RawValueBinding m_FreeTransitBinding;
+        private RawValueBinding m_DistrictHeatBinding;
+        private NameSystem m_NameSystem;
+        private const int DistrictHeatRows = 5;
+        private readonly List<(string Name, float HotShare, int Residents)> m_DistrictHeat = new List<(string, float, int)>();
+        private readonly FreeTransitShift m_FreeTransit = new FreeTransitShift();
+        private EntityQuery m_TransportLineQuery;
         private readonly ScenarioObjectives m_Scenario = new ScenarioObjectives();
         private CarFreeDistrictPolicySystem m_CarFreePolicy;
         private readonly (string Key, float Weight, float Share)[] m_ScoreParts = new (string, float, float)[5];
         private EnergyHardshipSystem m_EnergyHardshipSystem;
         private HeatIslandSystem m_HeatIslandSystem;
         private ValueBinding<float> m_HotResidentShareBinding;
+        private ValueBinding<int> m_GreenCellCountBinding;
+        private ValueBinding<float> m_GreenConnectivityBinding;
         private ValueBinding<bool> m_HeatwaveBinding;
         private ValueBinding<int> m_HeatstrokeCountBinding;
         private ValueBinding<int> m_ClimateMapBinding;
@@ -86,7 +99,6 @@ namespace SolarpunkMod.Info
         private StormwaterSystem m_StormwaterSystem;
         private ValueBinding<float> m_FloodProneShareBinding;
         private ValueBinding<int> m_FloodedBuildingCountBinding;
-        private NameSystem m_NameSystem;
         private ValueBinding<float> m_ScoreBinding;
         private int m_ClosedPanelUpdates;
 
@@ -160,10 +172,13 @@ namespace SolarpunkMod.Info
             m_RenewableElectricityShareBinding = Bind("renewableElectricityShare", 0f);
             m_HubCountBinding = Bind("hubCount", 0);
             m_HubTruckTripsAvoidedBinding = Bind("hubTruckTripsAvoided", 0);
+            m_Co2AvoidedBinding = Bind("co2AvoidedTonnes", 0f);
             m_HubShopsWaitedBinding = Bind("hubShopsWaited", 0);
             m_ShortHubCountBinding = Bind("shortHubCount", 0);
             m_ScoreBinding = Bind("solarpunkScore", 0f);
             m_HotResidentShareBinding = Bind("hotResidentShare", 0f);
+            m_GreenCellCountBinding = Bind("greenCellCount", 0);
+            m_GreenConnectivityBinding = Bind("greenConnectivity", 0f);
             m_HeatwaveBinding = Bind("heatwave", false);
             m_HeatstrokeCountBinding = Bind("heatstrokeCount", 0);
             m_StormwaterSystem = World.GetOrCreateSystemManaged<StormwaterSystem>();
@@ -183,6 +198,13 @@ namespace SolarpunkMod.Info
             m_ScenarioBinding = new RawValueBinding(Mod.Id, "scenarioObjectives", m_Scenario.Write);
             AddBinding(m_ScenarioBinding);
             m_ValueBindings.Add(m_ScenarioBinding);
+            m_DistrictHeatBinding = new RawValueBinding(Mod.Id, "districtHeat", WriteDistrictHeat);
+            AddBinding(m_DistrictHeatBinding);
+            m_ValueBindings.Add(m_DistrictHeatBinding);
+            m_FreeTransitBinding = new RawValueBinding(Mod.Id, "freeTransitShift", m_FreeTransit.Write);
+            AddBinding(m_FreeTransitBinding);
+            m_ValueBindings.Add(m_FreeTransitBinding);
+            m_TransportLineQuery = LiveQuery(ComponentType.ReadOnly<Game.Routes.TransportLine>(), ComponentType.ReadOnly<Game.Prefabs.PrefabRef>());
             m_HardTimesBinding = new RawValueBinding(Mod.Id, "hardTimes", WriteHardTimes);
             AddBinding(m_HardTimesBinding);
             m_ValueBindings.Add(m_HardTimesBinding);
@@ -213,6 +235,10 @@ namespace SolarpunkMod.Info
             m_EnergyHistoryBinding.Update();
             m_HardTimesBinding.Update();
             m_HotResidentShareBinding.Update(m_HeatIslandSystem.HotResidentShare);
+            UpdateDistrictHeat();
+            var greenCells = m_HeatIslandSystem.GreenCellCount;
+            m_GreenCellCountBinding.Update(greenCells);
+            m_GreenConnectivityBinding.Update(greenCells > 0 ? (float)m_HeatIslandSystem.LargestCorridorCellCount / greenCells : 0f);
             m_HeatwaveBinding.Update(m_HeatIslandSystem.HotDay);
             m_FloodProneShareBinding.Update(m_StormwaterSystem.FloodProneShare);
             m_FloodedBuildingCountBinding.Update(m_StormwaterSystem.FloodedBuildingCount);
@@ -323,6 +349,7 @@ namespace SolarpunkMod.Info
             var sales = m_HubSaleSystem.CitySaleCount();
             m_HubCountBinding.Update(m_HubSaleSystem.CountHubs());
             m_HubTruckTripsAvoidedBinding.Update(sales.TruckTripsAvoided);
+            m_Co2AvoidedBinding.Update(sales.TruckTripsAvoided * TruckTripCo2Kilograms / 1000f);
             m_HubShopsWaitedBinding.Update(sales.ShopsWaited);
             m_ShortHubCountBinding.Update(m_HubSaleSystem.ShortHubCount());
         }
@@ -369,6 +396,62 @@ namespace SolarpunkMod.Info
             m_BicycleShareBinding.Update(total.ShareOf(total.Bicycle));
             m_PublicTransportShareBinding.Update(total.ShareOf(total.PublicTransport));
             m_WalkingShareBinding.Update(total.ShareOf(total.Walking));
+            if (m_HasTravellers)
+            {
+                m_FreeTransit.Update(AllPassengerLinesFree(), m_CarShareBinding.value, m_BicycleShareBinding.value,
+                    m_PublicTransportShareBinding.value, m_WalkingShareBinding.value);
+                m_FreeTransitBinding.Update();
+            }
+        }
+
+        /// <summary>The districts whose residents live most in heat islands, the hottest first.</summary>
+        private void UpdateDistrictHeat()
+        {
+            m_DistrictHeat.Clear();
+            foreach (var pair in m_HeatIslandSystem.DistrictResidents)
+            {
+                var count = pair.Value;
+                if (count.Residents > 0 && EntityManager.Exists(pair.Key))
+                    m_DistrictHeat.Add((m_NameSystem.GetRenderedLabelName(pair.Key), (float)count.Hot / count.Residents, count.Residents));
+            }
+            m_DistrictHeat.Sort((a, b) => b.HotShare.CompareTo(a.HotShare));
+            m_DistrictHeatBinding.Update();
+        }
+
+        private void WriteDistrictHeat(IJsonWriter writer)
+        {
+            var count = Math.Min(DistrictHeatRows, m_DistrictHeat.Count);
+            writer.ArrayBegin(count);
+            for (var index = 0; index < count; index++)
+            {
+                var district = m_DistrictHeat[index];
+                writer.TypeBegin("DistrictHeat");
+                writer.PropertyName("name");
+                writer.Write(district.Name);
+                writer.PropertyName("hotShare");
+                writer.Write(district.HotShare);
+                writer.PropertyName("residents");
+                writer.Write(district.Residents);
+                writer.TypeEnd();
+            }
+            writer.ArrayEnd();
+        }
+
+        /// <summary>Whether the city has passenger lines and none of them charges a fare.</summary>
+        private bool AllPassengerLinesFree()
+        {
+            using var lines = m_TransportLineQuery.ToComponentDataArray<Game.Routes.TransportLine>(Allocator.Temp);
+            using var prefabs = m_TransportLineQuery.ToComponentDataArray<Game.Prefabs.PrefabRef>(Allocator.Temp);
+            var passengerLines = 0;
+            for (var index = 0; index < lines.Length; index++)
+            {
+                if (!EntityManager.TryGetComponent<Game.Prefabs.TransportLineData>(prefabs[index].m_Prefab, out var lineData) || !lineData.m_PassengerTransport)
+                    continue;
+                if (lines[index].m_TicketPrice > 0)
+                    return false;
+                passengerLines++;
+            }
+            return passengerLines > 0;
         }
 
         private ModalCounts SampleModalCounts()

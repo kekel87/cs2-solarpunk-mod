@@ -25,6 +25,12 @@ namespace SolarpunkMod.Policies
         private const string PermeableDescription = "Policy.DESCRIPTION[" + Climate.PermeableStreetsPolicySystem.PolicyName + "]";
         private const string CitizenSolarTitle = "Policy.TITLE[" + Energy.CitizenSolarPolicySystem.PolicyName + "]";
         private const string CitizenSolarDescription = "Policy.DESCRIPTION[" + Energy.CitizenSolarPolicySystem.PolicyName + "]";
+        private const string SchoolStreetsTitle = "Policy.TITLE[" + SchoolStreetPolicySystem.PolicyName + "]";
+        private const string SchoolStreetsDescription = "Policy.DESCRIPTION[" + SchoolStreetPolicySystem.PolicyName + "]";
+        private const string CicloviaTitle = "Policy.TITLE[" + CicloviaPolicySystem.PolicyName + "]";
+        private const string CicloviaDescription = "Policy.DESCRIPTION[" + CicloviaPolicySystem.PolicyName + "]";
+        private const string NightDeliveriesTitle = "Policy.TITLE[" + NightDeliveryPolicySystem.PolicyName + "]";
+        private const string NightDeliveriesDescription = "Policy.DESCRIPTION[" + NightDeliveryPolicySystem.PolicyName + "]";
 
         public static void Register()
         {
@@ -47,6 +53,12 @@ namespace SolarpunkMod.Policies
                 [PermeableDescription] = $"Grassed swales along the streets and permeable paving let the rain soak in: the district's streets keep only {Percent(Climate.PermeableStreetsPolicySystem.PavingKept)} % of their runoff and the swales take in {Percent(Climate.PermeableStreetsPolicySystem.RoofRunoffCaught)} % of the roofs' rain, and its paved blocks flood less in a storm. The city pays {Climate.PermeableStreetsPolicySystem.CostPerKilometrePerDay} a day per kilometre of street.",
                 [CitizenSolarTitle] = "Citizen Solar Roofs",
                 [CitizenSolarDescription] = $"Residents and shops put solar panels on their roofs and balconies as a cooperative and use their own power first: the district's buildings draw {Percent(-Energy.CitizenSolarPolicySystem.ElectricityConsumptionChange)} % less electricity from the grid, and residents' wellbeing rises by {Energy.CitizenSolarPolicySystem.WellbeingBonus}.",
+                [SchoolStreetsTitle] = "School Streets",
+                [SchoolStreetsDescription] = "The streets the district's schools stand on close to cars from 7:30 to 9:00 and from 15:30 to 17:00: children walk and cycle to school in quiet streets. Buses and services still pass.",
+                [CicloviaTitle] = "Ciclovía",
+                [CicloviaDescription] = $"One day in {TimedStreetClosures.CicloviaDayInterval}, from 8:00 to 14:00, the district's streets close to cars and belong to bicycles, skaters and walkers, as in Bogotá. Buses and services still pass.",
+                [NightDeliveriesTitle] = "Quiet Night Deliveries",
+                [NightDeliveriesDescription] = $"The Local Hub delivers the district's shops at night only, from 22:00 to 6:00, with its quiet electric vans and cargo bikes: no delivery in the day streets. The residents mind noise {Percent(-NightDeliveryPolicySystem.NoiseSensitivityChange)} % less.",
             }));
             localizationManager.AddSource("fr-FR", new MemorySource(new Dictionary<string, string>
             {
@@ -66,6 +78,12 @@ namespace SolarpunkMod.Policies
                 [PermeableDescription] = $"Des noues enherbées le long des rues et des revêtements perméables laissent la pluie s'infiltrer : les rues du district ne gardent que {Percent(Climate.PermeableStreetsPolicySystem.PavingKept)} % de leur ruissellement et les noues recueillent {Percent(Climate.PermeableStreetsPolicySystem.RoofRunoffCaught)} % de la pluie des toits, et ses îlots imperméabilisés sont moins inondés par les orages. La ville paie {Climate.PermeableStreetsPolicySystem.CostPerKilometrePerDay} par jour et par kilomètre de rue.",
                 [CitizenSolarTitle] = "Toits solaires citoyens",
                 [CitizenSolarDescription] = $"Habitants et commerces posent des panneaux solaires sur leurs toits et balcons, en coopérative, et consomment d'abord leur propre production : les bâtiments du district tirent {Percent(-Energy.CitizenSolarPolicySystem.ElectricityConsumptionChange)} % d'électricité en moins sur le réseau, et le bien-être de leurs habitants gagne {Energy.CitizenSolarPolicySystem.WellbeingBonus} points.",
+                [SchoolStreetsTitle] = "Rues aux écoles",
+                [SchoolStreetsDescription] = "Les rues où se trouvent les écoles du district ferment aux voitures de 7 h 30 à 9 h et de 15 h 30 à 17 h : les enfants vont à l'école à pied et à vélo dans des rues calmes. Les bus et les services passent toujours.",
+                [CicloviaTitle] = "Ciclovía",
+                [CicloviaDescription] = $"Un jour sur {TimedStreetClosures.CicloviaDayInterval}, de 8 h à 14 h, les rues du district ferment aux voitures et appartiennent aux vélos, aux rollers et aux piétons, comme à Bogotá. Les bus et les services passent toujours.",
+                [NightDeliveriesTitle] = "Livraisons de nuit silencieuses",
+                [NightDeliveriesDescription] = $"Le Local Hub livre les commerces du district la nuit seulement, de 22 h à 6 h, avec ses utilitaires électriques et ses vélos-cargos silencieux : aucune livraison dans les rues le jour. Les habitants sont {Percent(-NightDeliveryPolicySystem.NoiseSensitivityChange)} % moins sensibles au bruit.",
             }));
         }
 

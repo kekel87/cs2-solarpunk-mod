@@ -96,15 +96,32 @@ const StormwaterSection = () => {
 };
 
 /** Urban heat (plan 026): residents in a heat island, and the heatwave warning while one is on. */
+/** A district's residents in heat islands, written by SolarpunkInfoUISystem.WriteDistrictHeat. */
+type DistrictHeat = { name: string; hotShare: number; residents: number };
+
+const districtHeat = bindValue<DistrictHeat[]>(mod.id, "districtHeat", []);
+
 const HeatSection = () => {
   const infoText = useInfoText();
   const heatwave = useValue(bindings.heatwave);
   const heatstrokes = useValue(bindings.heatstrokeCount);
+  const districts = useValue(districtHeat);
   return (
     <PanelSection tooltip={infoText("HEAT_TOOLTIP")}>
       <PanelSectionRow uppercase left={infoText("HEAT")} />
       <ShareRow labelKey="HOT_RESIDENTS" binding={bindings.hotResidentShare} />
       <MapToggleRow labelKey="HEAT_MAP" map={HeatMap} />
+      {districts.length > 0 && (
+        <PanelSectionRow subRow left={infoText("HEAT_BY_DISTRICT")} />
+      )}
+      {districts.map((district, index) => (
+        <PanelSectionRow
+          key={index}
+          subRow
+          left={district.name}
+          right={<LocalizedPercentage value={district.hotShare} max={1} />}
+        />
+      ))}
       {heatwave && <WarningRow labelKey="HEATWAVE" count={heatstrokes} />}
     </PanelSection>
   );
@@ -205,6 +222,49 @@ const ScenarioSection = () => {
   );
 };
 
+/** Free transit, the honest version, written by FreeTransitShift.Write: shown once every passenger line is free. */
+type FreeTransitShift = {
+  free: boolean;
+  transit: number;
+  car: number;
+  bicycle: number;
+  walking: number;
+};
+
+const freeTransitShift = bindValue<FreeTransitShift>(
+  mod.id,
+  "freeTransitShift",
+  { free: false, transit: 0, car: 0, bicycle: 0, walking: 0 },
+);
+
+const formatPoints = (change: number) =>
+  `${change >= 0 ? "+" : ""}${(100 * change).toFixed(1)} pts`;
+
+const FreeTransitSection = () => {
+  const infoText = useInfoText();
+  const shift = useValue(freeTransitShift);
+  if (!shift.free) return null;
+  const rows: [string, number][] = [
+    ["FREE_TRANSIT_RIDERS", shift.transit],
+    ["FREE_TRANSIT_FROM_CAR", shift.car],
+    ["FREE_TRANSIT_FROM_BICYCLE", shift.bicycle],
+    ["FREE_TRANSIT_FROM_WALKING", shift.walking],
+  ];
+  return (
+    <PanelSection tooltip={infoText("FREE_TRANSIT_TOOLTIP")}>
+      <PanelSectionRow uppercase left={infoText("FREE_TRANSIT")} />
+      {rows.map(([key, change]) => (
+        <PanelSectionRow
+          key={key}
+          subRow
+          left={infoText(key)}
+          right={formatPoints(change)}
+        />
+      ))}
+    </PanelSection>
+  );
+};
+
 export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
   const infoText = useInfoText();
 
@@ -238,6 +298,7 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
             binding={bindings.personalCarCount}
           />
         </PanelSection>
+        <FreeTransitSection />
         <PanelSection tooltip={infoText("HUBS_TOOLTIP")}>
           <PanelSectionRow uppercase left={infoText("HUBS")} />
           <CountRow
@@ -256,6 +317,15 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
           <CountRow
             labelKey="TRUCK_TRIPS_AVOIDED"
             binding={bindings.hubTruckTripsAvoided}
+          />
+          <PanelSectionRow
+            left={infoText("CO2_AVOIDED")}
+            right={
+              <LocalizedNumber
+                value={useValue(bindings.co2AvoidedTonnes)}
+                unit={Unit.FloatSingleFraction}
+              />
+            }
           />
           <CountRow labelKey="SHOPS_WAITED" binding={bindings.hubShopsWaited} />
           <CountRow labelKey="SHORT_HUBS" binding={bindings.shortHubCount} />
@@ -289,6 +359,14 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
         </PanelSection>
         <EnergyHistorySection />
         <HeatSection />
+        <PanelSection tooltip={infoText("GREEN_NETWORK_TOOLTIP")}>
+          <PanelSectionRow uppercase left={infoText("GREEN_NETWORK")} />
+          <CountRow labelKey="GREEN_CELLS" binding={bindings.greenCellCount} />
+          <ShareRow
+            labelKey="GREEN_CONNECTIVITY"
+            binding={bindings.greenConnectivity}
+          />
+        </PanelSection>
         <StormwaterSection />
       </Scrollable>
     </Panel>

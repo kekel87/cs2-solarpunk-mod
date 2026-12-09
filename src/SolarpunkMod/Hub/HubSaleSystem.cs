@@ -40,6 +40,8 @@ namespace SolarpunkMod.Hub
 
         private LocalHubBuildingSystem m_BuildingSystem;
         private Policies.CarFreeDistrictPolicySystem m_CarFreePolicySystem;
+        private Policies.NightDeliveryPolicySystem m_NightDeliveryPolicySystem;
+        private TimeSystem m_TimeSystem;
         private PrefabSystem m_PrefabSystem;
         private readonly HashSet<Entity> m_FreightQuayPrefabs = new HashSet<Entity>();
         private ResourceSystem m_ResourceSystem;
@@ -127,6 +129,8 @@ namespace SolarpunkMod.Hub
             m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
             m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
             m_CarFreePolicySystem = World.GetOrCreateSystemManaged<Policies.CarFreeDistrictPolicySystem>();
+            m_NightDeliveryPolicySystem = World.GetOrCreateSystemManaged<Policies.NightDeliveryPolicySystem>();
+            m_TimeSystem = World.GetOrCreateSystemManaged<TimeSystem>();
             m_DeliveryVehicles = new HubDeliveryVehicles(this);
             m_HubQuery = GetEntityQuery(
                 ComponentType.ReadOnly<Building>(),
@@ -198,6 +202,10 @@ namespace SolarpunkMod.Hub
             var commandBuffer = new EntityCommandBuffer(Allocator.Temp);
 
             using var carFreeDistricts = m_CarFreePolicySystem.GetActiveDistricts(Allocator.Temp);
+            // By day, the shops of night-delivery districts wait for the night (they ask again later).
+            using var dayQuietDistricts = Policies.NightDeliveryPolicySystem.IsNight(m_TimeSystem.normalizedTime)
+                ? new NativeHashSet<Entity>(0, Allocator.Temp)
+                : m_NightDeliveryPolicySystem.GetActiveDistricts(Allocator.Temp);
             using var buyers = m_BuyerQuery.ToEntityArray(Allocator.Temp);
             foreach (var buyer in buyers)
             {
@@ -218,6 +226,13 @@ namespace SolarpunkMod.Hub
                 var property = EntityManager.GetComponentData<PropertyRenter>(buyer).m_Property;
                 if (!EntityManager.TryGetComponent<Game.Objects.Transform>(property, out var shopTransform))
                     continue;
+                if (!dayQuietDistricts.IsEmpty && EntityManager.HasComponent<CommercialCompany>(buyer)
+                    && EntityManager.TryGetComponent<Game.Areas.CurrentDistrict>(property, out var quietDistrict)
+                    && dayQuietDistricts.Contains(quietDistrict.m_District))
+                {
+                    commandBuffer.RemoveComponent<ResourceBuyer>(buyer);
+                    continue;
+                }
                 if (!TryPickHub(resource, request.m_AmountNeeded, shopTransform.m_Position, smallVehicleRadius, out var hub, out var available, out var distance))
                 {
                     var carFree = EntityManager.TryGetComponent<Game.Areas.CurrentDistrict>(property, out var district)

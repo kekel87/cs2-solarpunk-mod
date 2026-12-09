@@ -13,33 +13,33 @@ tient ce fichier à jour (case cochée = codé, vérifié en jeu, commité).
 ## Lots, dans l'ordre
 
 ### A. Eaux pluviales jusqu'au bout (plan 029, suite)
-- [ ] Orage gradué : plus la pluie est forte, plus le seuil d'inondation baisse ; un bâtiment n'est compté
+- [x] Orage gradué : plus la pluie est forte, plus le seuil d'inondation baisse ; un bâtiment n'est compté
       qu'une fois par orage, mais l'orage qui forcit en inonde de nouveaux.
-- [ ] Effets : habitants d'un logement inondé perdent du bien-être (`Citizen.m_WellBeing`, valeur vanilla qui
+- [x] Effets : habitants d'un logement inondé perdent du bien-être (`Citizen.m_WellBeing`, valeur vanilla qui
       remonte d'elle-même) ; commerces et entreprises inondés perdent une part de leur stock. Pas de `Damaged` :
       le jeu ne répare jamais les dégâts des eaux d'un bâtiment (lu dans `WaterDamageSystem`).
-- [ ] Ouvrages (clones de parcs vanilla, rien d'autre de sauvegardé) : jardin de pluie (petit parc), bassin de
-      rétention (`DuckPond01`), place-bassin (`FountainPlaza01`) ; chacun absorbe le ruissellement d'une surface
-      donnée dans son rayon.
+- [x] Ouvrages (clones de parcs vanilla, rien d'autre de sauvegardé) : jardin de pluie (petit parc), bassin de
+      rétention et place-bassin. `DuckPond01` et `FountainPlaza01` sont absents de cette installation : clones de
+      parcs (`CityPark05`, `CityPark02`, `CityPark08`) ; chacun soustrait une surface imperméable de sa case.
 
 ### B. Score
-- [ ] Récompenses aux paliers (25/50/75 %) : un déblocage à 50 % et 75 %, un petit bonus à chaque palier.
-- [ ] Scénario « transformer une ville » : objectifs chiffrés suivis dans le panneau, à partir de n'importe
+- [x] Récompenses aux paliers (25/50/75 %) : un déblocage à 50 % et 75 %, un petit bonus à chaque palier.
+- [x] Scénario « transformer une ville » : objectifs chiffrés suivis dans le panneau, à partir de n'importe
       quelle ville (pas de sauvegarde livrée : une sauvegarde est un fichier lourd et non libre de droits ?
       à vérifier).
 
 ### C. Interface et visuels
-- [ ] Ranger nos bâtiments dans les menus de construction.
-- [ ] Modèles des extensions encore invisibles (batterie de quartier, quai bus…), props vanilla.
+- [x] Ranger nos bâtiments dans les menus de construction.
+- [x] Modèles des extensions encore invisibles (batterie de quartier, quai bus…), props vanilla.
 
 ### D. Idées sans nouveaux modèles
-- [ ] Rue-école : politique de district, voitures interdites autour des écoles aux heures d'entrée.
-- [ ] Ciclovía : rues fermées aux voitures le dimanche (politique de district).
-- [ ] Livraisons de nuit silencieuses : politique, livraisons des commerces la nuit.
-- [ ] Transports gratuits « version honnête » : gratuité financée et visible au budget.
-- [ ] Bilan carbone dans le panneau : CO₂ évité par le rail et les vélos-cargo.
-- [ ] Équité canopée et chaleur par district (panneau de district).
-- [ ] Trame verte et biodiversité.
+- [x] Rue-école : politique de district, voitures interdites autour des écoles aux heures d'entrée.
+- [x] Ciclovía : rues fermées aux voitures le dimanche (politique de district).
+- [x] Livraisons de nuit silencieuses : politique, livraisons des commerces la nuit.
+- [x] Transports gratuits « version honnête » : gratuité financée et visible au budget.
+- [x] Bilan carbone dans le panneau : CO₂ évité par le rail et les vélos-cargo.
+- [x] Équité canopée et chaleur par district (panneau de district).
+- [x] Trame verte et biodiversité.
 
 ### E. Idées avec bâtiments ou véhicules
 - [ ] Usine embranchée au rail.

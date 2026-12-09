@@ -65,6 +65,9 @@ namespace SolarpunkMod
             updateSystem.UpdateAt<ImpoundSystem>(SystemUpdatePhase.GameSimulation);
             // No phase: it only registers the policy prefab on game preload.
             updateSystem.World.GetOrCreateSystemManaged<CarFreeDistrictPolicySystem>();
+            updateSystem.World.GetOrCreateSystemManaged<SchoolStreetPolicySystem>();
+            updateSystem.World.GetOrCreateSystemManaged<CicloviaPolicySystem>();
+            updateSystem.World.GetOrCreateSystemManaged<NightDeliveryPolicySystem>();
             // Around the game's hand-over of lanes to the pathfinder: the flag only lives in between.
             updateSystem.UpdateBefore<CarFreeLaneSystem, LanesModifiedSystem>(SystemUpdatePhase.ModificationEnd);
             updateSystem.UpdateAfter<CarFreeLaneRestoreSystem, LanesModifiedSystem>(SystemUpdatePhase.ModificationEnd);

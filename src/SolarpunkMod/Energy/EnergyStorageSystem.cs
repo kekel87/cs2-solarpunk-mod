@@ -23,6 +23,11 @@ namespace SolarpunkMod.Energy
     public partial class EnergyStorageSystem : GameSystemBase
     {
         private const string TemplateName = "EmergencyBatteryStation01";
+        // Battery cabinets, side by side on the front of the host's lot, beside the power marker: vanilla props
+        // of the battery station.
+        private static readonly string[] CabinetProps = { "CommercialACMachineRoof05", "ElectricalBox01", "CommercialACMachineRoof05" };
+        private const float CabinetSpacing = 2.5f;
+        private const float CabinetSetback = 3f;
 
         /// <summary>The storages and battery upgrades of the mod, by prefab name, once registered.</summary>
         public static readonly HashSet<string> OurStorageNames = new HashSet<string>();
@@ -220,6 +225,14 @@ namespace SolarpunkMod.Energy
                 Mod.Log.Error($"No {upgrade.name}: no low voltage marker on {TemplateName}");
                 return;
             }
+            var cabinets = new List<ObjectPrefab>();
+            foreach (var propName in CabinetProps)
+            {
+                if (m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(StaticObjectPrefab), propName), out var prop) && prop is ObjectPrefab cabinet)
+                    cabinets.Add(cabinet);
+                else
+                    Mod.Log.Warn($"{upgrade.name}: prop {propName} not found, no cabinet in its place");
+            }
             foreach (var hostName in upgrade.hosts)
             {
                 if (!m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(BuildingPrefab), hostName), out var prefab) || !(prefab is BuildingPrefab host))
@@ -230,6 +243,8 @@ namespace SolarpunkMod.Energy
                 var hosts = new List<BuildingPrefab> { host };
                 var extension = CreateBatteryUpgrade(upgrade.name + hostName, hosts, upgrade.power, upgrade.hours, upgrade.cost, upgrade.upkeep, upgrade.icon);
                 var position = new float3(0f, 0f, host.m_LotDepth * 4f - 1f);
+                if (cabinets.Count > 0)
+                    extension.AddComponent<ObjectSubObjects>().m_SubObjects = Cabinets(cabinets, host.m_LotDepth * 4f - CabinetSetback);
                 extension.AddComponent<ObjectSubNets>().m_SubNets = new[]
                 {
                     new ObjectSubNetInfo
@@ -243,6 +258,22 @@ namespace SolarpunkMod.Energy
                 };
                 AddUpgrade(extension, hosts, built);
             }
+        }
+
+        private static ObjectSubObjectInfo[] Cabinets(List<ObjectPrefab> cabinets, float z)
+        {
+            var infos = new ObjectSubObjectInfo[cabinets.Count];
+            for (var index = 0; index < cabinets.Count; index++)
+            {
+                infos[index] = new ObjectSubObjectInfo
+                {
+                    m_Object = cabinets[index],
+                    m_Position = new float3((index - (cabinets.Count - 1) / 2f) * CabinetSpacing + CabinetSpacing * 2f, 0f, z),
+                    m_Rotation = quaternion.identity,
+                    m_ParentMesh = -1,
+                };
+            }
+            return infos;
         }
 
         private BuildingExtensionPrefab CreateBatteryUpgrade(string name, List<BuildingPrefab> hosts, int power, float hours, uint cost, int upkeep, string icon)

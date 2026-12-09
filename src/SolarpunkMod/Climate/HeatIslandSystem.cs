@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Diagnostics;
 using Colossal.Entities;
@@ -75,6 +76,26 @@ namespace SolarpunkMod.Climate
         public float HotResidentShare { get; private set; }
 
         public int ResidentCount { get; private set; }
+
+        /// <summary>
+        /// The urban green network (idea « trame verte »): built cells with at least this share of their ground
+        /// green (parks, tree canopy, green roofs) are green cells; neighbouring green cells make a corridor,
+        /// along which wildlife crosses the city (Claude, 09/12/2026, to review).
+        /// </summary>
+        public const float GreenCellShare = 0.1f;
+
+        /// <summary>Built cells green enough to count in the green network.</summary>
+        public int GreenCellCount { get; private set; }
+
+        /// <summary>Green cells in the largest corridor, side by side.</summary>
+        public int LargestCorridorCellCount { get; private set; }
+
+        private readonly bool[] m_Visited = new bool[GridSize * GridSize];
+        private readonly Stack<int> m_Corridor = new Stack<int>();
+
+        /// <summary>Residents of each district, and how many live in a hot cell, from the last pass.</summary>
+        public IReadOnlyDictionary<Entity, (int Residents, int Hot)> DistrictResidents => m_DistrictResidents;
+        private readonly Dictionary<Entity, (int Residents, int Hot)> m_DistrictResidents = new Dictionary<Entity, (int, int)>();
 
         /// <summary>Heatstrokes since the start of the current hot spell.</summary>
         public int HeatstrokeCount { get; private set; }
@@ -180,6 +201,48 @@ namespace SolarpunkMod.Climate
             }
             for (var cell = 0; cell < m_Heat.Length; cell++)
                 m_Heat[cell] = math.saturate(SealedGroundOfCell(cell) / CellArea / FullHeatBuiltShare);
+            MeasureGreenNetwork();
+        }
+
+        private bool IsGreenCell(int cell) => m_Built[cell] > 0f && m_Green[cell] >= GreenCellShare * CellArea;
+
+        /// <summary>Counts the green cells and the largest corridor of side-by-side green cells.</summary>
+        private void MeasureGreenNetwork()
+        {
+            Array.Clear(m_Visited, 0, m_Visited.Length);
+            var greenCells = 0;
+            var largest = 0;
+            for (var start = 0; start < m_Visited.Length; start++)
+            {
+                if (m_Visited[start] || !IsGreenCell(start))
+                    continue;
+                var size = 0;
+                m_Visited[start] = true;
+                m_Corridor.Push(start);
+                while (m_Corridor.Count > 0)
+                {
+                    var cell = m_Corridor.Pop();
+                    size++;
+                    var x = cell % GridSize;
+                    var z = cell / GridSize;
+                    VisitNeighbour(x > 0, cell - 1);
+                    VisitNeighbour(x < GridSize - 1, cell + 1);
+                    VisitNeighbour(z > 0, cell - GridSize);
+                    VisitNeighbour(z < GridSize - 1, cell + GridSize);
+                }
+                greenCells += size;
+                largest = math.max(largest, size);
+            }
+            GreenCellCount = greenCells;
+            LargestCorridorCellCount = largest;
+        }
+
+        private void VisitNeighbour(bool inside, int cell)
+        {
+            if (!inside || m_Visited[cell] || !IsGreenCell(cell))
+                return;
+            m_Visited[cell] = true;
+            m_Corridor.Push(cell);
         }
 
         /// <summary>Counts residents in hot cells and, on a hot day, gives some of them heatstroke.</summary>
@@ -188,6 +251,7 @@ namespace SolarpunkMod.Climate
             var commandBuffer = exposure > 0f ? m_EndFrameBarrier.CreateCommandBuffer() : default;
             var residents = 0;
             var hotResidents = 0;
+            m_DistrictResidents.Clear();
             using var households = m_HouseholdQuery.ToEntityArray(Allocator.Temp);
             using var heatPlanDistricts = m_HeatPlanSystem.GetActiveDistricts(Allocator.Temp);
             foreach (var household in households)
@@ -200,7 +264,13 @@ namespace SolarpunkMod.Climate
                 var districtExposure = exposure * (heatPlanDistricts.Contains(district) ? HeatPlanPolicySystem.HeatstrokeFactor : 1f);
                 var members = EntityManager.GetBuffer<HouseholdCitizen>(household, true);
                 residents += members.Length;
-                if (heat < HotCellHeat)
+                var hot = heat >= HotCellHeat;
+                if (district != Entity.Null)
+                {
+                    m_DistrictResidents.TryGetValue(district, out var count);
+                    m_DistrictResidents[district] = (count.Residents + members.Length, count.Hot + (hot ? members.Length : 0));
+                }
+                if (!hot)
                     continue;
                 hotResidents += members.Length;
                 if (exposure <= 0f)
