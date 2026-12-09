@@ -1,6 +1,6 @@
 import { ValueBinding, bindValue, useValue } from "cs2/api";
 import { LocalizedPercentage, Unit } from "cs2/l10n";
-import { Panel, PanelSection, PanelSectionRow } from "cs2/ui";
+import { Panel, PanelSection, PanelSectionRow, Scrollable } from "cs2/ui";
 import * as bindings from "info/city-info-bindings";
 import { useInfoText } from "info/city-info-text";
 import styles from "info/city-info-panel.module.scss";
@@ -12,12 +12,22 @@ type RowProps = { labelKey: string; binding: ValueBinding<number> };
 
 const ShareRow = ({ labelKey, binding }: RowProps) => {
   const infoText = useInfoText();
-  return <PanelSectionRow left={infoText(labelKey)} right={<LocalizedPercentage value={useValue(binding)} max={1} />} />;
+  return (
+    <PanelSectionRow
+      left={infoText(labelKey)}
+      right={<LocalizedPercentage value={useValue(binding)} max={1} />}
+    />
+  );
 };
 
 const CountRow = ({ labelKey, binding }: RowProps) => {
   const infoText = useInfoText();
-  return <PanelSectionRow left={infoText(labelKey)} right={<LocalizedNumber value={useValue(binding)} unit={Unit.Integer} />} />;
+  return (
+    <PanelSectionRow
+      left={infoText(labelKey)}
+      right={<LocalizedNumber value={useValue(binding)} unit={Unit.Integer} />}
+    />
+  );
 };
 
 /** Urban heat (plan 026): residents in a heat island, and the heatwave warning while one is on. */
@@ -32,7 +42,14 @@ const HeatSection = () => {
       {heatwave && (
         <PanelSectionRow
           subRow
-          left={<span className={styles.warning}>{(infoText("HEATWAVE") ?? "").replace("{COUNT}", `${heatstrokes}`)}</span>}
+          left={
+            <span className={styles.warning}>
+              {(infoText("HEATWAVE") ?? "").replace(
+                "{COUNT}",
+                `${heatstrokes}`,
+              )}
+            </span>
+          }
         />
       )}
     </PanelSection>
@@ -60,14 +77,24 @@ const ScoreTierRows = () => {
   const infoText = useInfoText();
   const score = useValue(bindings.solarpunkScore);
   const parts = useValue(scoreParts);
-  const tierIndex = Math.max(0, ScoreTiers.filter((candidate) => score >= candidate.from).length - 1);
+  const tierIndex = Math.max(
+    0,
+    ScoreTiers.filter((candidate) => score >= candidate.from).length - 1,
+  );
   const next = ScoreTiers[tierIndex + 1];
-  const lever = [...parts].sort((a, b) => b.weight * (1 - b.share) - a.weight * (1 - a.share))[0];
+  const lever = [...parts].sort(
+    (a, b) => b.weight * (1 - b.share) - a.weight * (1 - a.share),
+  )[0];
   return (
     <>
       <PanelSectionRow subRow left={infoText(ScoreTiers[tierIndex].key)} />
-      {parts.map((part) => (
-        <PanelSectionRow key={part.key} subRow left={infoText(part.key)} right={<LocalizedPercentage value={part.share} max={1} />} />
+      {parts.map((part, index) => (
+        <PanelSectionRow
+          key={index}
+          subRow
+          left={infoText(part.key)}
+          right={<LocalizedPercentage value={part.share} max={1} />}
+        />
       ))}
       {next && lever && (
         <PanelSectionRow
@@ -86,47 +113,89 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
   const infoText = useInfoText();
 
   return (
-    <Panel className={styles.panel} header={infoText("TITLE")} onClose={onClose}>
-      <PanelSection tooltip={infoText("SCORE_TOOLTIP")}>
-        <ShareRow labelKey="SCORE" binding={bindings.solarpunkScore} />
-        <ScoreTierRows />
-      </PanelSection>
-      <PanelSection tooltip={infoText("TRIPS_TOOLTIP")}>
-        <PanelSectionRow uppercase left={infoText("TRIPS")} />
-        <ShareRow labelKey="CAR" binding={bindings.carShare} />
-        <ShareRow labelKey="BICYCLE" binding={bindings.bicycleShare} />
-        <ShareRow labelKey="PUBLIC_TRANSPORT" binding={bindings.publicTransportShare} />
-        <ShareRow labelKey="WALKING" binding={bindings.walkingShare} />
-      </PanelSection>
-      <PanelSection>
-        <PanelSectionRow uppercase left={infoText("VEHICLES")} />
-        <CountRow labelKey="PERSONAL_CARS" binding={bindings.personalCarCount} />
-        <CountRow labelKey="DELIVERY_TRUCKS" binding={bindings.deliveryTruckCount} />
-        <CountRow labelKey="SMALL_DELIVERY_VEHICLES" binding={bindings.smallDeliveryVehicleCount} />
-        <CountRow labelKey="GARBAGE_TRUCKS" binding={bindings.garbageTruckCount} />
-        <CountRow labelKey="CARGO_TRAINS" binding={bindings.cargoTrainCount} />
-      </PanelSection>
-      <PanelSection tooltip={infoText("GARBAGE_ON_TRAINS_TOOLTIP")}>
-        <PanelSectionRow uppercase left={infoText("GARBAGE_ON_TRAINS")} />
-        <CountRow labelKey="GARBAGE_TRAINS" binding={bindings.garbageTrainCount} />
-        <PanelSectionRow
-          left={infoText("GARBAGE_ABOARD")}
-          right={<LocalizedNumber value={useValue(bindings.garbageOnTrains)} unit={Unit.Weight} />}
-        />
-      </PanelSection>
-      <PanelSection tooltip={infoText("HUBS_TOOLTIP")}>
-        <PanelSectionRow uppercase left={infoText("HUBS")} />
-        <CountRow labelKey="HUB_COUNT" binding={bindings.hubCount} />
-        <CountRow labelKey="TRUCK_TRIPS_AVOIDED" binding={bindings.hubTruckTripsAvoided} />
-        <CountRow labelKey="SHOPS_WAITED" binding={bindings.hubShopsWaited} />
-        <CountRow labelKey="SHORT_HUBS" binding={bindings.shortHubCount} />
-      </PanelSection>
-      <PanelSection tooltip={infoText("RENEWABLE_TOOLTIP")}>
-        <PanelSectionRow uppercase left={infoText("ELECTRICITY")} />
-        <ShareRow labelKey="RENEWABLE_SHARE" binding={bindings.renewableElectricityShare} />
-      </PanelSection>
-      <EnergyHistorySection />
-      <HeatSection />
+    <Panel
+      className={styles.panel}
+      header={infoText("TITLE")}
+      onClose={onClose}
+    >
+      <Scrollable
+        vertical
+        trackVisibility="scrollable"
+        className={styles.content}
+      >
+        <PanelSection tooltip={infoText("SCORE_TOOLTIP")}>
+          <ShareRow labelKey="SCORE" binding={bindings.solarpunkScore} />
+          <ScoreTierRows />
+        </PanelSection>
+        <PanelSection tooltip={infoText("TRIPS_TOOLTIP")}>
+          <PanelSectionRow uppercase left={infoText("TRIPS")} />
+          <ShareRow labelKey="CAR" binding={bindings.carShare} />
+          <ShareRow labelKey="BICYCLE" binding={bindings.bicycleShare} />
+          <ShareRow
+            labelKey="PUBLIC_TRANSPORT"
+            binding={bindings.publicTransportShare}
+          />
+          <ShareRow labelKey="WALKING" binding={bindings.walkingShare} />
+        </PanelSection>
+        <PanelSection>
+          <PanelSectionRow uppercase left={infoText("VEHICLES")} />
+          <CountRow
+            labelKey="PERSONAL_CARS"
+            binding={bindings.personalCarCount}
+          />
+          <CountRow
+            labelKey="DELIVERY_TRUCKS"
+            binding={bindings.deliveryTruckCount}
+          />
+          <CountRow
+            labelKey="SMALL_DELIVERY_VEHICLES"
+            binding={bindings.smallDeliveryVehicleCount}
+          />
+          <CountRow
+            labelKey="GARBAGE_TRUCKS"
+            binding={bindings.garbageTruckCount}
+          />
+          <CountRow
+            labelKey="CARGO_TRAINS"
+            binding={bindings.cargoTrainCount}
+          />
+        </PanelSection>
+        <PanelSection tooltip={infoText("GARBAGE_ON_TRAINS_TOOLTIP")}>
+          <PanelSectionRow uppercase left={infoText("GARBAGE_ON_TRAINS")} />
+          <CountRow
+            labelKey="GARBAGE_TRAINS"
+            binding={bindings.garbageTrainCount}
+          />
+          <PanelSectionRow
+            left={infoText("GARBAGE_ABOARD")}
+            right={
+              <LocalizedNumber
+                value={useValue(bindings.garbageOnTrains)}
+                unit={Unit.Weight}
+              />
+            }
+          />
+        </PanelSection>
+        <PanelSection tooltip={infoText("HUBS_TOOLTIP")}>
+          <PanelSectionRow uppercase left={infoText("HUBS")} />
+          <CountRow labelKey="HUB_COUNT" binding={bindings.hubCount} />
+          <CountRow
+            labelKey="TRUCK_TRIPS_AVOIDED"
+            binding={bindings.hubTruckTripsAvoided}
+          />
+          <CountRow labelKey="SHOPS_WAITED" binding={bindings.hubShopsWaited} />
+          <CountRow labelKey="SHORT_HUBS" binding={bindings.shortHubCount} />
+        </PanelSection>
+        <PanelSection tooltip={infoText("RENEWABLE_TOOLTIP")}>
+          <PanelSectionRow uppercase left={infoText("ELECTRICITY")} />
+          <ShareRow
+            labelKey="RENEWABLE_SHARE"
+            binding={bindings.renewableElectricityShare}
+          />
+        </PanelSection>
+        <EnergyHistorySection />
+        <HeatSection />
+      </Scrollable>
     </Panel>
   );
 };

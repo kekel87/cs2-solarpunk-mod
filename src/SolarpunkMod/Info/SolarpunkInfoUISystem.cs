@@ -234,12 +234,15 @@ namespace SolarpunkMod.Info
         /// <summary>The score's shares, each with its locale key, weight and value (0 to 1), in the score's order.</summary>
         private void WriteScoreParts(IJsonWriter writer)
         {
-            writer.ArrayBegin(m_ScoreParts.Length);
-            foreach (var part in m_ScoreParts)
+            // Empty until the first score update fills the parts.
+            var count = m_ScoreParts[0].Key == null ? 0 : m_ScoreParts.Length;
+            writer.ArrayBegin(count);
+            for (var index = 0; index < count; index++)
             {
+                var part = m_ScoreParts[index];
                 writer.TypeBegin("ScorePart");
                 writer.PropertyName("key");
-                writer.Write(part.Key ?? "");
+                writer.Write(part.Key);
                 writer.PropertyName("weight");
                 writer.Write(part.Weight);
                 writer.PropertyName("share");

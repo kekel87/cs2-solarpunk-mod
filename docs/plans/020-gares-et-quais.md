@@ -91,3 +91,8 @@ et `SolarpunkLoadingDock01` (quai camion à 1,2 m, butoirs, niveleur, auvent sol
   stockage que le quai fret, 90 000 / 6 000. Log `built` pour les 5 tailles, sans erreur. Non vérifié en jeu.
 - Étape 2 (quai voyageurs souterrain) reportée : sans essai à l'outil, le chemin piéton vers −20 m est trop
   incertain pour être codé à l'aveugle.
+- 09/12 : **étape 1 posée en jeu** par l'outil (eval : `selected` = gare, `ActivatePrefabTool`, clic) sur la gare
+  `TrainStation03` (lot 25 × 5) : aperçu vert ¢45 000, extension `SolarpunkPassengerQuay25x5` installée (Owner = la
+  gare), voie visible derrière le lot, entretien de la gare 12 700 → 19 200. Son arrêt porte `Active | AllowEnter`
+  comme les arrêts vanilla de la gare. Pas encore vu : une ligne de train qui le dessert, des voyageurs qui montent.
+

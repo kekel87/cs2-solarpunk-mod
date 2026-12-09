@@ -1,3 +1,8 @@
+/* The panel grows with its sections: past the screen, they scroll. */
+.content {
+  max-height: calc(100vh - 220rem);
+}
+
 .panel {
   position: absolute;
   top: 120rem;

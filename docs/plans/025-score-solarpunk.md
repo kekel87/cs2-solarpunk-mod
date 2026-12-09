@@ -43,4 +43,10 @@ parts, chacune à 1 au mieux.
   (poids × (1 − part)). Binding `scoreParts` (clé, poids, part). Vérifié : 0,94 / 0 / 0,88 / 0,55 / 0 juste après
   chargement (livraisons et chaleur pas encore mesurées). Rendu pas vu (bouton du panneau introuvable à l'aveugle :
   les boutons en haut à gauche ouvrent Placemaker).
+- 09/12 : **rendu vu** dans le panneau (FR) : 5 parts, « Ville verte : encore 1 %, meilleur levier : Livraisons sans
+  camion ». Corrigé au passage : textes FR des parts rangés par erreur dans le dictionnaire anglais ; 4 lignes
+  fantômes (clés React vides au premier rendu, désormais liste vide avant le premier calcul et clé = index) ;
+  pluriel « 1 points » (écart en %). Panneau rendu défilable (`Scrollable`, hauteur max écran − 220rem) : il dépassait
+  l'écran et cachait la section chaleur. Défilement pas vu (l'ordre des boutons en haut à gauche change d'un
+  lancement à l'autre avec Placemaker).
 
