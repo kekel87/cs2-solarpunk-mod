@@ -21,6 +21,8 @@ namespace SolarpunkMod.Policies
         private const string HeatPlanDescription = "Policy.DESCRIPTION[" + Climate.HeatPlanPolicySystem.PolicyName + "]";
         private const string RoofsTitle = "Policy.TITLE[" + Hub.ProductiveRoofsPolicySystem.PolicyName + "]";
         private const string RoofsDescription = "Policy.DESCRIPTION[" + Hub.ProductiveRoofsPolicySystem.PolicyName + "]";
+        private const string PermeableTitle = "Policy.TITLE[" + Climate.PermeableStreetsPolicySystem.PolicyName + "]";
+        private const string PermeableDescription = "Policy.DESCRIPTION[" + Climate.PermeableStreetsPolicySystem.PolicyName + "]";
         private const string CitizenSolarTitle = "Policy.TITLE[" + Energy.CitizenSolarPolicySystem.PolicyName + "]";
         private const string CitizenSolarDescription = "Policy.DESCRIPTION[" + Energy.CitizenSolarPolicySystem.PolicyName + "]";
 
@@ -41,6 +43,8 @@ namespace SolarpunkMod.Policies
                 [HeatPlanDescription] = $"On days above {Climate.HeatIslandSystem.HotDayTemperature} °C, the district's public buildings open air-conditioned rooms to everyone and neighbours check on old people: {Percent(1f - Climate.HeatPlanPolicySystem.HeatstrokeFactor)} % fewer heatstrokes.",
                 [RoofsTitle] = "Productive Roofs",
                 [RoofsDescription] = $"Homes and shops of the district grow vegetables on their roofs, about {Hub.ProductiveRoofsPolicySystem.FoodPerRoofSquareMetrePerDay} units of food a day per m² of roof. Cargo bikes take the crates to the nearest Local Hub within {Hub.UrbanFarmSystem.Reach / 1000f:0.#} km, for the shops around. The city pays {Hub.ProductiveRoofsPolicySystem.CostPerBuildingPerDay} a day per building for gardeners and soil.",
+                [PermeableTitle] = "Swales and Permeable Streets",
+                [PermeableDescription] = $"Grassed swales along the streets and permeable paving let the rain soak in: the district's streets keep only {Percent(Climate.PermeableStreetsPolicySystem.PavingKept)} % of their runoff, and its paved blocks flood less in a storm. The city pays {Climate.PermeableStreetsPolicySystem.CostPerKilometrePerDay} a day per kilometre of street.",
                 [CitizenSolarTitle] = "Citizen Solar Roofs",
                 [CitizenSolarDescription] = $"Residents and shops put solar panels on their roofs and balconies as a cooperative and use their own power first: the district's buildings draw {Percent(-Energy.CitizenSolarPolicySystem.ElectricityConsumptionChange)} % less electricity from the grid, and residents' wellbeing rises by {Energy.CitizenSolarPolicySystem.WellbeingBonus}.",
             }));
@@ -58,6 +62,8 @@ namespace SolarpunkMod.Policies
                 [HeatPlanDescription] = $"Les jours à plus de {Climate.HeatIslandSystem.HotDayTemperature} °C, les bâtiments publics du district ouvrent des salles climatisées à tous et les voisins veillent sur les personnes âgées : {Percent(1f - Climate.HeatPlanPolicySystem.HeatstrokeFactor)} % de coups de chaleur en moins.",
                 [RoofsTitle] = "Toits productifs",
                 [RoofsDescription] = $"Les logements et commerces du district cultivent des légumes sur leurs toits, environ {Hub.ProductiveRoofsPolicySystem.FoodPerRoofSquareMetrePerDay} unité de nourriture par jour et par m² de toit. Des vélos-cargo portent les cagettes au Local Hub le plus proche à moins de {Hub.UrbanFarmSystem.Reach / 1000f:0.#} km, pour les commerces alentour. La ville paie {Hub.ProductiveRoofsPolicySystem.CostPerBuildingPerDay} par jour et par immeuble pour les jardiniers et la terre.",
+                [PermeableTitle] = "Noues et sols perméables",
+                [PermeableDescription] = $"Des noues enherbées le long des rues et des revêtements perméables laissent la pluie s'infiltrer : les rues du district ne gardent que {Percent(Climate.PermeableStreetsPolicySystem.PavingKept)} % de leur ruissellement, et ses îlots imperméabilisés sont moins inondés par les orages. La ville paie {Climate.PermeableStreetsPolicySystem.CostPerKilometrePerDay} par jour et par kilomètre de rue.",
                 [CitizenSolarTitle] = "Toits solaires citoyens",
                 [CitizenSolarDescription] = $"Habitants et commerces posent des panneaux solaires sur leurs toits et balcons, en coopérative, et consomment d'abord leur propre production : les bâtiments du district tirent {Percent(-Energy.CitizenSolarPolicySystem.ElectricityConsumptionChange)} % d'électricité en moins sur le réseau, et le bien-être de leurs habitants gagne {Energy.CitizenSolarPolicySystem.WellbeingBonus} points.",
             }));

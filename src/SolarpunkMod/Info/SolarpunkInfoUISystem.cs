@@ -74,8 +74,11 @@ namespace SolarpunkMod.Info
         private ValueBinding<float> m_HotResidentShareBinding;
         private ValueBinding<bool> m_HeatwaveBinding;
         private ValueBinding<int> m_HeatstrokeCountBinding;
-        private ValueBinding<bool> m_HeatMapVisibleBinding;
-        private SolarpunkMod.Climate.HeatMapOverlaySystem m_HeatMapOverlaySystem;
+        private ValueBinding<int> m_ClimateMapBinding;
+        private SolarpunkMod.Climate.ClimateMapOverlaySystem m_ClimateMapOverlaySystem;
+        private SolarpunkMod.Climate.StormwaterSystem m_StormwaterSystem;
+        private ValueBinding<float> m_FloodProneShareBinding;
+        private ValueBinding<int> m_FloodedBuildingCountBinding;
         private NameSystem m_NameSystem;
         private ValueBinding<float> m_ScoreBinding;
         private Game.Simulation.ElectricityStatisticsSystem m_ElectricityStatisticsSystem;
@@ -152,10 +155,13 @@ namespace SolarpunkMod.Info
             m_HotResidentShareBinding = Bind("hotResidentShare", 0f);
             m_HeatwaveBinding = Bind("heatwave", false);
             m_HeatstrokeCountBinding = Bind("heatstrokeCount", 0);
-            m_HeatMapOverlaySystem = World.GetOrCreateSystemManaged<SolarpunkMod.Climate.HeatMapOverlaySystem>();
-            m_HeatMapVisibleBinding = new ValueBinding<bool>(Mod.Id, "heatMapVisible", false);
-            AddBinding(m_HeatMapVisibleBinding);
-            AddBinding(new TriggerBinding(Mod.Id, "toggleHeatMap", ToggleHeatMap));
+            m_StormwaterSystem = World.GetOrCreateSystemManaged<SolarpunkMod.Climate.StormwaterSystem>();
+            m_FloodProneShareBinding = Bind("floodProneShare", 0f);
+            m_FloodedBuildingCountBinding = Bind("floodedBuildingCount", 0);
+            m_ClimateMapOverlaySystem = World.GetOrCreateSystemManaged<SolarpunkMod.Climate.ClimateMapOverlaySystem>();
+            m_ClimateMapBinding = new ValueBinding<int>(Mod.Id, "climateMap", 0);
+            AddBinding(m_ClimateMapBinding);
+            AddBinding(new TriggerBinding<int>(Mod.Id, "toggleClimateMap", ToggleClimateMap));
             m_EnergyHistoryBinding = new RawValueBinding(Mod.Id, "energyHistory", WriteEnergyHistory);
             AddBinding(m_EnergyHistoryBinding);
             m_ValueBindings.Add(m_EnergyHistoryBinding);
@@ -197,6 +203,8 @@ namespace SolarpunkMod.Info
             m_HardTimesBinding.Update();
             m_HotResidentShareBinding.Update(m_HeatIslandSystem.HotResidentShare);
             m_HeatwaveBinding.Update(m_HeatIslandSystem.HotDay);
+            m_FloodProneShareBinding.Update(m_StormwaterSystem.FloodProneShare);
+            m_FloodedBuildingCountBinding.Update(m_StormwaterSystem.FloodedBuildingCount);
             m_HeatstrokeCountBinding.Update(m_HeatIslandSystem.HeatstrokeCount);
             UpdateScore(deliveryVehicles);
         }
@@ -442,10 +450,14 @@ namespace SolarpunkMod.Info
             return total > 0 ? (float)part / total : 0f;
         }
 
-        private void ToggleHeatMap()
+        /// <summary>Shows this map (a ClimateMapOverlaySystem.Map), or hides it when it is the one shown.</summary>
+        private void ToggleClimateMap(int map)
         {
-            m_HeatMapOverlaySystem.Visible = !m_HeatMapOverlaySystem.Visible;
-            m_HeatMapVisibleBinding.Update(m_HeatMapOverlaySystem.Visible);
+            var requested = (SolarpunkMod.Climate.ClimateMapOverlaySystem.Map)map;
+            m_ClimateMapOverlaySystem.Shown = m_ClimateMapOverlaySystem.Shown == requested
+                ? SolarpunkMod.Climate.ClimateMapOverlaySystem.Map.None
+                : requested;
+            m_ClimateMapBinding.Update((int)m_ClimateMapOverlaySystem.Shown);
         }
     }
 }

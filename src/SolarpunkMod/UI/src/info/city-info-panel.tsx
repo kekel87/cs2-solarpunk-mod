@@ -30,29 +30,63 @@ const CountRow = ({ labelKey, binding }: RowProps) => {
   );
 };
 
+const HeatMap = 1;
+const FloodMap = 2;
+
+/** A row with a button that shows its climate map on the terrain, or hides it. */
+const MapToggleRow = ({ labelKey, map }: { labelKey: string; map: number }) => {
+  const infoText = useInfoText();
+  const shown = useValue(bindings.climateMap) === map;
+  return (
+    <PanelSectionRow
+      subRow
+      left={infoText(labelKey)}
+      right={
+        <Button
+          variant="flat"
+          selected={shown}
+          onSelect={() => trigger(mod.id, "toggleClimateMap", map)}
+        >
+          {infoText(shown ? "MAP_HIDE" : "MAP_SHOW")}
+        </Button>
+      }
+    />
+  );
+};
+
+/** Stormwater (plan 029): buildings in a flood-prone cell, and the flooded ones while a storm lasts. */
+const StormwaterSection = () => {
+  const infoText = useInfoText();
+  const flooded = useValue(bindings.floodedBuildingCount);
+  return (
+    <PanelSection tooltip={infoText("STORMWATER_TOOLTIP")}>
+      <PanelSectionRow uppercase left={infoText("STORMWATER")} />
+      <ShareRow labelKey="FLOOD_PRONE" binding={bindings.floodProneShare} />
+      {flooded > 0 && (
+        <PanelSectionRow
+          subRow
+          left={
+            <span className={styles.warning}>
+              {(infoText("FLOODED") ?? "").replace("{COUNT}", `${flooded}`)}
+            </span>
+          }
+        />
+      )}
+      <MapToggleRow labelKey="FLOOD_MAP" map={FloodMap} />
+    </PanelSection>
+  );
+};
+
 /** Urban heat (plan 026): residents in a heat island, and the heatwave warning while one is on. */
 const HeatSection = () => {
   const infoText = useInfoText();
   const heatwave = useValue(bindings.heatwave);
   const heatstrokes = useValue(bindings.heatstrokeCount);
-  const heatMapVisible = useValue(bindings.heatMapVisible);
   return (
     <PanelSection tooltip={infoText("HEAT_TOOLTIP")}>
       <PanelSectionRow uppercase left={infoText("HEAT")} />
       <ShareRow labelKey="HOT_RESIDENTS" binding={bindings.hotResidentShare} />
-      <PanelSectionRow
-        subRow
-        left={infoText("HEAT_MAP")}
-        right={
-          <Button
-            variant="flat"
-            selected={heatMapVisible}
-            onSelect={() => trigger(mod.id, "toggleHeatMap")}
-          >
-            {infoText(heatMapVisible ? "HEAT_MAP_HIDE" : "HEAT_MAP_SHOW")}
-          </Button>
-        }
-      />
+      <MapToggleRow labelKey="HEAT_MAP" map={HeatMap} />
       {heatwave && (
         <PanelSectionRow
           subRow
@@ -206,6 +240,7 @@ export const CityInfoPanel = ({ onClose }: { onClose: () => void }) => {
         </PanelSection>
         <EnergyHistorySection />
         <HeatSection />
+        <StormwaterSection />
       </Scrollable>
     </Panel>
   );

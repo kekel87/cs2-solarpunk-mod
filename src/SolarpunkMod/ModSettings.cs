@@ -46,12 +46,16 @@ namespace SolarpunkMod
         /// <summary>On hot days, residents of heat islands can get heatstroke.</summary>
         public bool ClimateHeatstroke { get; set; }
 
+        /// <summary>Heavy rain floods the paved neighbourhoods; the city pays the clean-up.</summary>
+        public bool ClimateStorms { get; set; }
+
         public override void SetDefaults()
         {
             EnergyPlantOutage = true;
             EnergyDrought = true;
             EnergyWindlessNight = true;
             ClimateHeatstroke = true;
+            ClimateStorms = true;
             ElectricTrainsOnly = false;
             HubSmallVehicleRadius = 600;
             HubCargoBikeRadius = 300;
@@ -78,6 +82,8 @@ namespace SolarpunkMod
             var windlessDescription = GetOptionDescLocaleID(nameof(EnergyWindlessNight));
             var heatstrokeLabel = GetOptionLabelLocaleID(nameof(ClimateHeatstroke));
             var heatstrokeDescription = GetOptionDescLocaleID(nameof(ClimateHeatstroke));
+            var stormsLabel = GetOptionLabelLocaleID(nameof(ClimateStorms));
+            var stormsDescription = GetOptionDescLocaleID(nameof(ClimateStorms));
 
             var localizationManager = GameManager.instance.localizationManager;
             localizationManager.AddSource("en-US", new MemorySource(new Dictionary<string, string>
@@ -99,6 +105,8 @@ namespace SolarpunkMod
                 [windlessDescription] = "Once the city has one of the mod's energy storages: now and then a night goes without wind, wind turbines produce nothing from 8 pm to 6 am.",
                 [heatstrokeLabel] = "Heat islands: heatstroke",
                 [heatstrokeDescription] = $"On days above {Climate.HeatIslandSystem.HotDayTemperature} °C, residents of a neighbourhood with many buildings and few trees or parks can get heatstroke, old people most of all; the city's healthcare takes them in.",
+                [stormsLabel] = "Stormwater: floods",
+                [stormsDescription] = "During heavy rain, paved neighbourhoods with few trees, parks or permeable streets flood; the city pays the clean-up of each flooded building.",
             }));
             localizationManager.AddSource("fr-FR", new MemorySource(new Dictionary<string, string>
             {
@@ -119,6 +127,8 @@ namespace SolarpunkMod
                 [windlessDescription] = "Dès que la ville a un stockage d'énergie du mod : de temps en temps, une nuit passe sans vent, les éoliennes ne produisent rien de 20 h à 6 h.",
                 [heatstrokeLabel] = "Îlots de chaleur : coups de chaleur",
                 [heatstrokeDescription] = $"Les jours à plus de {Climate.HeatIslandSystem.HotDayTemperature} °C, les habitants d'un quartier très bâti, avec peu d'arbres ou de parcs, peuvent faire un coup de chaleur, les personnes âgées surtout ; les services de santé de la ville les prennent en charge.",
+                [stormsLabel] = "Eaux pluviales : inondations",
+                [stormsDescription] = "Par forte pluie, les quartiers très imperméabilisés, avec peu d'arbres, de parcs ou de rues perméables, sont inondés ; la ville paie le nettoyage de chaque bâtiment inondé.",
             }));
         }
     }

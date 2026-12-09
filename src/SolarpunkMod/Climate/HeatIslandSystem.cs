@@ -116,6 +116,20 @@ namespace SolarpunkMod.Climate
         /// <summary>Heat of a grid cell (x + y * GridSize) from the last pass, 0 (cool) to 1 (hot).</summary>
         public float HeatOfCell(int cell) => m_Heat[cell];
 
+        /// <summary>Roof area (m²) of a cell from the last pass, and its green area (parks, canopy, green roofs).</summary>
+        public float BuiltOfCell(int cell) => m_Built[cell];
+
+        public float GreenOfCell(int cell) => m_Green[cell];
+
+        /// <summary>The grid cell holding this position.</summary>
+        public static int CellOf(float3 position) => CellIndex(position);
+
+        /// <summary>Area of a grid cell, m².</summary>
+        public static float GridCellArea => CellArea;
+
+        /// <summary>The cell's green weighs this much more than the same area of roofs or pavement.</summary>
+        public const float GreenFactor = GreenCoolingFactor;
+
         /// <summary>Heat of the cell holding this position, 0 (cool) to 1 (hot).</summary>
         private float HeatAt(float3 position) => m_Heat[CellIndex(position)];
 

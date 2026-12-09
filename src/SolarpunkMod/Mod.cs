@@ -54,6 +54,8 @@ namespace SolarpunkMod
             selectedInfo.AddMiddleSection(updateSystem.World.GetOrCreateSystemManaged<SolarpunkSidingSection>());
             // Drawn into the overlay buffer before the game renders it, as its own guide lines are.
             updateSystem.UpdateBefore<HubRadiusOverlaySystem, OverlayRenderSystem>(SystemUpdatePhase.Rendering);
+            updateSystem.UpdateBefore<Climate.ClimateMapOverlaySystem, OverlayRenderSystem>(SystemUpdatePhase.Rendering);
+            updateSystem.UpdateBefore<Climate.RoofPolicyOverlaySystem, OverlayRenderSystem>(SystemUpdatePhase.Rendering);
 
             PolicyLocale.Register();
             // No phase: it only registers the policy prefab on game preload.
@@ -112,6 +114,7 @@ namespace SolarpunkMod
             updateSystem.World.GetOrCreateSystemManaged<Climate.HeatPlanPolicySystem>();
             updateSystem.World.GetOrCreateSystemManaged<Energy.CitizenSolarPolicySystem>();
             updateSystem.World.GetOrCreateSystemManaged<ProductiveRoofsPolicySystem>();
+            updateSystem.World.GetOrCreateSystemManaged<Climate.PermeableStreetsPolicySystem>();
             // After the game adds the day's garbage to each building, so the hub's extensions take their share of it.
             updateSystem.UpdateAfter<HubWasteExtensionSystem, GarbageAccumulationSystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<UrbanFarmSystem>(SystemUpdatePhase.GameSimulation);
@@ -122,6 +125,8 @@ namespace SolarpunkMod
             updateSystem.UpdateAfter<EnergyHardshipSystem, PowerPlantAISystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<EnergyHistorySystem>(SystemUpdatePhase.GameSimulation);
             updateSystem.UpdateAt<Climate.HeatIslandSystem>(SystemUpdatePhase.GameSimulation);
+            // After the heat islands, whose roofs and green it reads.
+            updateSystem.UpdateAfter<Climate.StormwaterSystem, Climate.HeatIslandSystem>(SystemUpdatePhase.GameSimulation);
         }
 
         public void OnDispose()
