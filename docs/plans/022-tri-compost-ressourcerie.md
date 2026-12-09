@@ -10,6 +10,8 @@ statut: in-progress (lancé en autonomie la nuit du 08/12, choix de gameplay à 
   moins de 300 m (rayon vélo-cargo) perdent jusqu'à 3 000 unités de déchets par jour, au prorata de ce qu'ils ont.
 - Dans les mêmes extensions, « Ressourcerie » (40 000, entretien 3 000) : jusqu'à 1 500 unités de déchets par jour,
   rendues au stock du hub en meubles et textiles (1 pour 5), que les commerces alentour achètent.
+- Dans les mêmes extensions, « Points d'apport » (25 000, entretien 1 500) : jusqu'à 6 000 unités de déchets par jour
+  passent des logements au stock de déchets du hub, qui part par le rail, tant que le hub a de la place.
 - Plus tard : des modèles pour le composteur et la ressourcerie.
 
 ## Mécanique (vérifiée dans le décompilé)
@@ -23,7 +25,7 @@ Une seule ressource `Garbage` dans le jeu : le compost et la ressourcerie demand
 - [x] 1. Politique « Tri à la source » (`SolarpunkSourceSorting`), −25 % en relatif, textes FR/EN
 - [x] 2. Composteur de quartier (extension du Local Hub) : traite sur place une part des déchets du quartier
 - [x] 3. Ressourcerie (extension du Local Hub) : détourne une part des déchets en biens revendus
-- [ ] 4. Points d'apport collectifs (compost, verre, carton) collectés par la ville
+- [x] 4. Points d'apport collectifs (compost, verre, carton) collectés par la ville
 - [ ] 5. Retrait du mod : le district perd la politique
 
 ## Suivi
@@ -46,3 +48,8 @@ Une seule ressource `Garbage` dans le jeu : le compost et la ressourcerie demand
   1 500 unités par jour, 1 bien pour 5 unités, meubles puis textiles en alternance, ajoutés au buffer `Resources`
   du hub. Vérifié en jeu : 184 unités prises en deux passages, +18 meubles, +18 textiles. Ordre de grandeur : le
   hub stocke ~75 000 par bien, donc 300 biens par jour pèsent peu (à revoir à l'équilibrage).
+- 09/12 : étape 4. Choix de Claude : troisième extension du hub, « Points d'apport », 6 000 unités par jour (le
+  double du composteur : simple dépôt, pas de traitement), coût 25 000, entretien 1 500. Les déchets pris vont dans
+  le buffer `Resources` (Garbage) du hub, dans la limite de `GarbageFacilityData.m_GarbageCapacity`, et partent
+  avec ceux du hub. Vérifié en jeu (point d'arrêt sur `StockGoods`) : 374 unités prises en un passage, stock du hub
+  155 730 → 156 104.

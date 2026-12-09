@@ -20,7 +20,8 @@ namespace SolarpunkMod.Waste
     /// hub's cargo bike radius bring part of their garbage: the extension takes it off their garbage,
     /// up to its daily capacity, shared in proportion to what each home holds. The neighbourhood
     /// composter turns it into compost for the gardens; the reuse centre repairs what can be and puts
-    /// it back in the hub's stock as goods, which the shops around buy. Nothing is stored: without the
+    /// it back in the hub's stock as goods, which the shops around buy; the drop-off points put it in
+    /// the hub's own garbage storage, which leaves by rail. Nothing is stored: without the
     /// mod, garbage simply builds up as before.
     /// </summary>
     public partial class HubWasteExtensionSystem : GameSystemBase
@@ -53,7 +54,16 @@ namespace SolarpunkMod.Waste
             Goods = new[] { Resource.Furniture, Resource.Textiles }, GarbagePerGood = 5,
         };
 
-        public static readonly Extension[] Extensions = { Composter, ReuseCentre };
+        // Drop-off points (compost, glass, cardboard): households bring their sorted waste to the hub,
+        // whose own garbage storage then leaves by rail like the rest. Bounded by that storage's room.
+        public static readonly Extension DropOffPoints = new Extension
+        {
+            NameSuffix = "DropOffPoints", CapacityPerDay = 6000, Cost = 25000, Upkeep = 1500,
+            Icon = "Media/Game/Icons/Garbage.svg",
+            Goods = new[] { Resource.Garbage }, GarbagePerGood = 1,
+        };
+
+        public static readonly Extension[] Extensions = { Composter, ReuseCentre, DropOffPoints };
 
         private const int PassesPerDay = 16;
 
@@ -141,7 +151,7 @@ namespace SolarpunkMod.Waste
                             homeTransforms = m_HomeQuery.ToComponentDataArray<Transform>(Allocator.Temp);
                         }
                         var taken = TakeGarbage(EntityManager.GetComponentData<Transform>(hub).m_Position, radius,
-                            extension.CapacityPerDay / PassesPerDay, homes, homeTransforms);
+                            Budget(hub, extension), homes, homeTransforms);
                         StockGoods(hub, extension, taken);
                         m_TakenSinceLog[extension] = m_TakenSinceLog.TryGetValue(extension, out var before) ? before + taken : taken;
                     }
@@ -176,6 +186,20 @@ namespace SolarpunkMod.Waste
                     active.Add(extension);
             }
             return active;
+        }
+
+        /// <summary>A pass's share of the daily capacity, no more than the hub's garbage storage can still hold when the extension fills it.</summary>
+        private int Budget(Entity hub, Extension extension)
+        {
+            var budget = extension.CapacityPerDay / PassesPerDay;
+            if (System.Array.IndexOf(extension.Goods, Resource.Garbage) < 0)
+                return budget;
+            var prefab = EntityManager.GetComponentData<PrefabRef>(hub).m_Prefab;
+            if (!EntityManager.HasComponent<GarbageFacilityData>(prefab) || !EntityManager.HasBuffer<Resources>(hub))
+                return 0;
+            var room = EntityManager.GetComponentData<GarbageFacilityData>(prefab).m_GarbageCapacity
+                - EconomyUtils.GetResources(Resource.Garbage, EntityManager.GetBuffer<Resources>(hub, true));
+            return math.clamp(room, 0, budget);
         }
 
         private void StockGoods(Entity hub, Extension extension, long taken)
