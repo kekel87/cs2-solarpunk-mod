@@ -40,7 +40,7 @@ namespace SolarpunkMod.Policies
         {
             // Lanes get updated by every car parking or leaving: leave before waiting on the
             // game's lane job when no district has the policy.
-            using var bannedDistricts = m_PolicySystem.GetBannedDistricts(Allocator.Temp);
+            using var bannedDistricts = m_PolicySystem.GetActiveDistricts(Allocator.Temp);
             if (bannedDistricts.IsEmpty)
                 return;
 

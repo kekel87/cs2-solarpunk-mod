@@ -76,7 +76,7 @@ namespace SolarpunkMod.Policies
             var query = loaded ? m_AllLaneQuery : m_ChangedLaneQuery;
             if (query.IsEmpty)
                 return;
-            using var carFreeDistricts = m_PolicySystem.GetCarFreeDistricts(Allocator.Temp);
+            using var carFreeDistricts = m_PolicySystem.GetActiveDistricts(Allocator.Temp);
             if (carFreeDistricts.IsEmpty)
                 return;
             using var lanes = query.ToEntityArray(Allocator.Temp);

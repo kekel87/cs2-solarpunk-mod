@@ -197,7 +197,7 @@ namespace SolarpunkMod.Hub
             var random = new Unity.Mathematics.Random(math.max(1u, m_SimulationSystem.frameIndex));
             var commandBuffer = new EntityCommandBuffer(Allocator.Temp);
 
-            using var carFreeDistricts = m_CarFreePolicySystem.GetCarFreeDistricts(Allocator.Temp);
+            using var carFreeDistricts = m_CarFreePolicySystem.GetActiveDistricts(Allocator.Temp);
             using var buyers = m_BuyerQuery.ToEntityArray(Allocator.Temp);
             foreach (var buyer in buyers)
             {

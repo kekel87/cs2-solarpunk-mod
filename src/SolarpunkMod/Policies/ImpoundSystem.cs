@@ -56,7 +56,7 @@ namespace SolarpunkMod.Policies
         protected override void OnUpdate()
         {
             var commandBuffer = m_EndFrameBarrier.CreateCommandBuffer();
-            using var bannedDistricts = m_PolicySystem.GetBannedDistricts(Allocator.Temp);
+            using var bannedDistricts = m_PolicySystem.GetActiveDistricts(Allocator.Temp);
             using var districtsPastNotice = UpdateBans(bannedDistricts, commandBuffer);
             if (!districtsPastNotice.IsEmpty)
                 TowCars(districtsPastNotice, commandBuffer);
